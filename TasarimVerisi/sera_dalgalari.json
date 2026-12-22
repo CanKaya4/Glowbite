@@ -1,0 +1,222 @@
+[
+  {
+    "wave": 1,
+    "xp": 10,
+    "spawn": "12 Bit",
+    "lesson": "Yürüyüş ve tek hedef. İlk üçlü güvenli duraklamada.",
+    "seconds": 20,
+    "area": 1,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 12
+    }
+  },
+  {
+    "wave": 2,
+    "xp": 12,
+    "spawn": "12 Bit, 2 Koşucu",
+    "lesson": "Çizgiyi gör, yana çık. İlk kutu düşmana yakın.",
+    "seconds": 20,
+    "area": 1,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 12,
+      "Koşucu": 2
+    }
+  },
+  {
+    "wave": 3,
+    "xp": 14,
+    "spawn": "10 Bit, 3 Koşucu, 1 Kabuk",
+    "lesson": "Sırtı açık Kabuk. Yan yol veya alan saldırısı.",
+    "seconds": 20,
+    "area": 1,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 10,
+      "Koşucu": 3,
+      "Kabuk": 1
+    }
+  },
+  {
+    "wave": 4,
+    "xp": 16,
+    "spawn": "14 Bit, 2 Tüküren, 2 Koşucu",
+    "lesson": "Bir arkadan atış. Destek ve yay ilk kez ayrışır.",
+    "seconds": 20,
+    "area": 1,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 14,
+      "Tüküren": 2,
+      "Koşucu": 2
+    }
+  },
+  {
+    "wave": 5,
+    "xp": 0,
+    "spawn": "1 Tokmak, 6 Bit",
+    "lesson": "İki vuruş arası açık sırt. Kazanınca köprüye geç.",
+    "seconds": null,
+    "area": 1,
+    "offer": true,
+    "offerOnBossKill": true,
+    "counts": {
+      "Tokmak": 1,
+      "Bit": 6
+    }
+  },
+  {
+    "wave": 6,
+    "xp": 16,
+    "spawn": "12 Bit, 2 Tüküren, 3 Kabuk",
+    "lesson": "İki giriş, iletken havuz arada.",
+    "seconds": 20,
+    "area": 2,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 12,
+      "Tüküren": 2,
+      "Kabuk": 3
+    }
+  },
+  {
+    "wave": 7,
+    "xp": 18,
+    "spawn": "12 Bit, 4 Koşucu, 2 Kazıcı",
+    "lesson": "Sıçrama öncesi yerde halka. İlk iki kaçış koridoru.",
+    "seconds": 20,
+    "area": 2,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 12,
+      "Koşucu": 4,
+      "Kazıcı": 2
+    }
+  },
+  {
+    "wave": 8,
+    "xp": 20,
+    "spawn": "14 Bit, 4 Tüküren, 2 Anaç",
+    "lesson": "Önce Anaç mı, menzilli mi? Kutu iki gruba da değer.",
+    "seconds": 20,
+    "area": 2,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 14,
+      "Tüküren": 4,
+      "Anaç": 2
+    }
+  },
+  {
+    "wave": 9,
+    "xp": 22,
+    "spawn": "16 Bit, 4 Kabuk, 3 Koşucu",
+    "lesson": "Dar tezgâh, geniş dış yol. İki güvenli çıkış.",
+    "seconds": 20,
+    "area": 2,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 16,
+      "Kabuk": 4,
+      "Koşucu": 3
+    }
+  },
+  {
+    "wave": 10,
+    "xp": 0,
+    "spawn": "1 Makaracı, 8 Bit",
+    "lesson": "İki ip kapısı dönüşümlü kapanır, açık kanadı takip et.",
+    "seconds": null,
+    "area": 2,
+    "offer": true,
+    "offerOnBossKill": true,
+    "counts": {
+      "Makaracı": 1,
+      "Bit": 8
+    }
+  },
+  {
+    "wave": 11,
+    "xp": 22,
+    "spawn": "16 Bit, 4 Kazıcı, 4 Koşucu",
+    "lesson": "Çatıya çıkış. Halka ile çizgi en az 1 sn aralıklı.",
+    "seconds": 20,
+    "area": 3,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 16,
+      "Kazıcı": 4,
+      "Koşucu": 4
+    }
+  },
+  {
+    "wave": 12,
+    "xp": 24,
+    "spawn": "14 Bit, 4 Tüküren, 3 Anaç",
+    "lesson": "Merkezde riskli kasa ve kenarda temiz dolaşım.",
+    "seconds": 20,
+    "area": 3,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 14,
+      "Tüküren": 4,
+      "Anaç": 3
+    }
+  },
+  {
+    "wave": 13,
+    "xp": 26,
+    "spawn": "20 Bit, 4 Kabuk, 3 Kazıcı",
+    "lesson": "Bölünen sürü. Tek geçit yerine iki köprü.",
+    "seconds": 20,
+    "area": 3,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 20,
+      "Kabuk": 4,
+      "Kazıcı": 3
+    }
+  },
+  {
+    "wave": 14,
+    "xp": 28,
+    "spawn": "18 Bit, 6 Koşucu, 3 Anaç, 4 Tüküren",
+    "lesson": "Dalgalı giriş. Final hamlesi güvenli aralıkta öğretilir.",
+    "seconds": 20,
+    "area": 3,
+    "offer": true,
+    "offerOnBossKill": false,
+    "counts": {
+      "Bit": 18,
+      "Koşucu": 6,
+      "Anaç": 3,
+      "Tüküren": 4
+    }
+  },
+  {
+    "wave": 15,
+    "xp": 0,
+    "spawn": "1 Çan Kanat, 10 Bit",
+    "lesson": "Ses halkası, kanat kırılması ve açık çekirdek.",
+    "seconds": null,
+    "area": 3,
+    "offer": false,
+    "offerOnBossKill": false,
+    "counts": {
+      "Çan Kanat": 1,
+      "Bit": 10
+    }
+  }
+]

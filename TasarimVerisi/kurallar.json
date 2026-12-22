@@ -1,0 +1,218 @@
+{
+  "version": "0.2-v2",
+  "campaign": {
+    "waveCount": 15,
+    "bossWaves": [
+      5,
+      10,
+      15
+    ],
+    "restoreRanges": [
+      [
+        1,
+        5,
+        1
+      ],
+      [
+        6,
+        10,
+        6
+      ],
+      [
+        11,
+        15,
+        11
+      ]
+    ],
+    "offersAfterBoss": [
+      5,
+      10
+    ],
+    "normalSeconds": 20,
+    "spawnAt": [
+      0,
+      5,
+      10,
+      15
+    ],
+    "extraXpPulse": 8,
+    "maxPulsePerWave": 1,
+    "pulseDamage": 12,
+    "pulseRadius": 2,
+    "firstOffer": [
+      "K1",
+      "N1",
+      "P1"
+    ],
+    "draftPolicy": "pin > catchup > alternative > need, unique legal IDs",
+    "fallbackOfferWaves": [
+      4,
+      9
+    ],
+    "maxRerollsPerRun": 1
+  },
+  "combat": {
+    "baseHp": 100,
+    "speed": 4.6,
+    "hurtIFrameSeconds": 0.65,
+    "shieldCap": 25,
+    "speedBonusCap": 0.8,
+    "magnet": 2.8,
+    "baseWeapons": [
+      {
+        "id": "needle",
+        "damage": 12,
+        "range": 6,
+        "period": 0.4
+      },
+      {
+        "id": "root",
+        "damage": 26,
+        "range": 2.2,
+        "period": 0.85,
+        "arc": 140
+      }
+    ],
+    "pet": {
+      "id": "pirpir",
+      "damage": 14,
+      "period": 1
+    },
+    "enemyStats": {
+      "Bit": {
+        "hp": 12,
+        "xp": 1
+      },
+      "Koşucu": {
+        "hp": 24,
+        "xp": 2
+      },
+      "Kabuk": {
+        "hp": 48,
+        "xp": 3
+      },
+      "Tüküren": {
+        "hp": 22,
+        "xp": 2
+      },
+      "Kazıcı": {
+        "hp": 30,
+        "xp": 3
+      },
+      "Anaç": {
+        "hp": 45,
+        "xp": 4
+      },
+      "Tokmak": {
+        "hp": 420,
+        "xp": 0
+      },
+      "Makaracı": {
+        "hp": 740,
+        "xp": 0
+      },
+      "Çan Kanat": {
+        "hp": 1100,
+        "xp": 0
+      }
+    }
+  },
+  "ranked": {
+    "waves": 10,
+    "bossWaves": [
+      5,
+      10
+    ],
+    "waveSeconds": 20,
+    "bossSeconds": 35,
+    "cardWindows": 9,
+    "pickSeconds": 5,
+    "visitorAfter": [
+      2,
+      6,
+      8
+    ],
+    "visitorPickSeconds": 3,
+    "visitorArrivesAt": 2,
+    "convertSeconds": 6,
+    "convertedAllySeconds": 5,
+    "ownAllySeconds": 6,
+    "boostRadius": 2,
+    "enemySpeedFactor": 1.15,
+    "allowedRerolls": 0,
+    "maxSeconds": 284,
+    "disconnectGrace": 10,
+    "timerAuthority": "server",
+    "ownedItemsAffectStats": false
+  },
+  "seedChallenge": {
+    "intervalsSeconds": [
+      25,
+      5,
+      25,
+      5,
+      30
+    ],
+    "ranked": false,
+    "prepareMainCount": 3,
+    "choices": 2
+  },
+  "economy": {
+    "name": "Polen",
+    "checkpoint": 60,
+    "firstBonus": 40,
+    "completedDuel": 60,
+    "closedRunPerUnpaidNormal": 10,
+    "closedRunLimit": 40,
+    "prices": {
+      "decor": 80,
+      "albumStyle": 120,
+      "seedBow": 300,
+      "citir": 420,
+      "demir": 600,
+      "lale": 600,
+      "glassDome": 1200,
+      "baseSkin": 240,
+      "baseMonsterPaint": 800
+    },
+    "warParticipationMin": 90,
+    "warWinnerBonus": 140
+  },
+  "club": {
+    "maxMembers": 16,
+    "weeklyPerAccount": 3,
+    "goalPerOptIn": 2,
+    "maxProjectsPerWeek": 1,
+    "carryOver": true
+  },
+  "seasonWeeks": 8,
+  "clanMonster": {
+    "threatBudgetMax": 100,
+    "mandatorySlots": 4,
+    "minTelegraphSeconds": 0.85,
+    "cosmeticStatBonus": 0
+  },
+  "clanWar": {
+    "brackets": [
+      5,
+      10,
+      16
+    ],
+    "prepHours": 24,
+    "warHours": 24,
+    "hpPerParticipant": 1500,
+    "ticketsPerPlayer": 2,
+    "raidSeconds": 90,
+    "maxCoopParty": 3,
+    "teamBreakBonus": 0.15,
+    "teamBreakSeconds": 3.0
+  },
+  "showcase": {
+    "affectsMatchmaking": false,
+    "affectsCombatStats": false,
+    "durationsDays": [
+      7,
+      30
+    ]
+  }
+}

@@ -1,0 +1,210 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Bug17_Mat
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _NORMALMAP
+  m_InvalidKeywords:
+  - _USE_CLAY_LIGHTING
+  - _USE_CORE_VOLUME
+  - _USE_EDGE_RIM
+  - _USE_MASKMAP
+  - _USE_NORMALMAP
+  - _USE_OUTLINE
+  - _USE_PBR_SPECULAR
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f69fe79c0f424a94f83b472ef758ff75, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 1200de69d007b3848ba961f85dee1bf6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: d8760129c50e4104f8605fa6193f9ca2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BottomShadowHeight: 0.18
+    - _BottomShadowIntensity: 0.45
+    - _BottomShadowOffset: 0
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Contrast: 1
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DesaturationIntensity: 0.85
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DissolveAmount: 0
+    - _DissolveEdgeWidth: 0.06
+    - _DissolveScale: 40
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _ElementalGloss: 0.5
+    - _ElementalStrength: 0.5
+    - _EmissionIntensity: 0
+    - _EnvironmentReflections: 1
+    - _FuzzIntensity: 0.05
+    - _FuzzPower: 3
+    - _GIMix: 0.35
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _HarmonyIntensity: 0.7
+    - _HighlightRollOff: 0.35
+    - _HitFlash: 0
+    - _LightWrap: 0.45
+    - _Metallic: 0
+    - _MetallicScale: 1
+    - _OcclusionStrength: 1
+    - _Opacity: 1
+    - _OutlineWidth: 0.0022
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveFog: 1
+    - _ReceiveShadows: 1
+    - _ReflectionIntensity: 0.5
+    - _RimIntensity: 0.9
+    - _RimLightAlign: 0.35
+    - _RimPower: 3
+    - _SHIntensity: 0.45
+    - _SSAOStrength: 1.2
+    - _Saturation: 1
+    - _SceneShadowLift: 0.06
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.4
+    - _SmoothnessScale: 0.9
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SpecularIntensity: 0.8
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _UseAlpha: 0
+    - _UseClayLighting: 1
+    - _UseCoreVolume: 1
+    - _UseCustomTint: 0
+    - _UseDissolve: 0
+    - _UseEdgeRim: 1
+    - _UseElemental: 0
+    - _UseEmission: 0
+    - _UseHarmony: 0
+    - _UseMaskMap: 1
+    - _UseNormalMap: 1
+    - _UseOutline: 1
+    - _UsePBRSpecular: 1
+    - _WarmEdgeWidth: 0.08
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BottomAOColor: {r: 0.55, g: 0.5, b: 0.56, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _CustomTintColor: {r: 1, g: 1, b: 1, a: 1}
+    - _DissolveEdgeColor: {r: 1.8, g: 0.95, b: 0.5, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
+    - _FuzzColor: {r: 1, g: 0.95, b: 0.9, a: 1}
+    - _GroundColor: {r: 0.78, g: 0.7, b: 0.74, a: 1}
+    - _HitFlashColor: {r: 1, g: 0.35, b: 0.2, a: 1}
+    - _OutlineTint: {r: 0.16, g: 0.12, b: 0.12, a: 1}
+    - _RimColor: {r: 0.55, g: 1, b: 0.9, a: 1}
+    - _SSAOTint: {r: 0.62, g: 0.56, b: 0.64, a: 1}
+    - _ShadowTint: {r: 0.44, g: 0.38, b: 0.52, a: 1}
+    - _SkyColor: {r: 0.98, g: 0.97, b: 1.05, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _TonalTintColor: {r: 0.95, g: 0.92, b: 0.88, a: 1}
+    - _WarmEdgeColor: {r: 0.9, g: 0.52, b: 0.32, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!114 &3403502145100686822
+MonoBehaviour:
+  m_ObjectHideFlags: 11
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Editor::UnityEditor.Rendering.Universal.AssetVersion
+  version: 11

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "K01",
+    "given": "KM_H2(30) + KM_B1(30) + KM_A3(30) + KM_L3(25) = 115 TP",
+    "expected": "Reddedilir. Toplam Tehdit Puanı 100 sınırını aşamaz."
+  },
+  {
+    "id": "K02",
+    "given": "KM_H1(25) + KM_B1(30) + KM_A1(25) + KM_L1(20) = 100 TP",
+    "expected": "Onaylanır. 4 zorunlu slot dolu ve bütçe tam 100."
+  },
+  {
+    "id": "K03",
+    "given": "Sadece 3 slot dolu (Bacak seçilmedi), toplam 80 TP",
+    "expected": "Reddedilir. 4 zorunlu mekanik slotun tamamı dolu olmalı."
+  },
+  {
+    "id": "K04",
+    "given": "100 TP canavara COS_SKIN_GOLD + COS_AURA_STORM + COS_ACC_CROWN takılır",
+    "expected": "Onaylanır. TP 100 kalır, can/hasar/hitbox/uyarı süresi değişmez."
+  },
+  {
+    "id": "K05",
+    "given": "Katalogdaki tüm 16 mekanik parçanın haberci süresi denetlenir",
+    "expected": "Tüm parçalar >= 0,85 sn haberci süresi kuralını sağlar."
+  },
+  {
+    "id": "K06",
+    "given": "İsim boş veya yasaklı/hakaret içeren bir klan canavarı kaydı",
+    "expected": "Reddedilir. Önceki geçerli ad korunur."
+  },
+  {
+    "id": "K07",
+    "given": "10v10 Büyük İstila eşleşmesi, Ağır Kök yok",
+    "expected": "İki tarafın canavarı da 15.000 HP başlar, her üyenin 2 bileti vardır."
+  },
+  {
+    "id": "K08",
+    "given": "Aynı oyuncunun 1. bileti iki cihazdan eşzamanlı tetiklenir",
+    "expected": "Tek işlem anahtarıyla yalnızca 1 baskın kabul edilir, çift hasar yazılmaz."
+  },
+  {
+    "id": "K09",
+    "given": "Savaşın 0. dakikasında ve 1. öncü baskınından sonra rakip canavar sorgusu",
+    "expected": "İlk baskından önce parçalar gizli; ilk baskın bitince 4 mekanik parça rapora düşer."
+  },
+  {
+    "id": "K10",
+    "given": "İki klan da 15.000 HP canavarı devirdi; A klanı 14 bilet, B klanı 16 bilet harcadı",
+    "expected": "A klanı kazanır, A istasyonuna B canavarının hatıra heykeli yazılır; B hasar payı Polen alır."
+  },
+  {
+    "id": "K11",
+    "given": "3 klan üyesi canlı co-op baskına birlikte girer",
+    "expected": "3 oyuncunun her birinden 1 bilet (toplam 3 bilet) atomik düşer; ortak kırılmada 3 sn +%15 hasar uygulanır."
+  },
+  {
+    "id": "K12",
+    "given": "A klanı 30 günlük İstasyon Feneri açtı, B klanı ücretsiz; aynı MMR ve N=10",
+    "expected": "Eşleştirme ve savaş istatistikleri tamamen özdeş; vitrin yalnızca Keşfet görünürlüğünü etkiler."
+  }
+]

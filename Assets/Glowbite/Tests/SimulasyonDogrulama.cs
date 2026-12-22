@@ -1,0 +1,406 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text.RegularExpressions;
+using Glowbite.Simulasyon;
+
+namespace Glowbite.Tests
+{
+    public static class SimulasyonDogrulama
+    {
+        public static string TumunuCalistir(string kurallarJsonYolu = null)
+        {
+            int gecen = 0;
+
+            Calistir("KurallarJsonUyumTesti", () => KurallarJsonUyumTesti(kurallarJsonYolu), ref gecen);
+            Calistir("SuruklemeYuzde0Testi", SuruklemeYuzde0Testi, ref gecen);
+            Calistir("SuruklemeYuzde50Testi", SuruklemeYuzde50Testi, ref gecen);
+            Calistir("SuruklemeYuzde100VeMerkezTakibiTesti", SuruklemeYuzde100VeMerkezTakibiTesti, ref gecen);
+            Calistir("ParmakKalkincaAnindaDurusTesti", ParmakKalkincaAnindaDurusTesti, ref gecen);
+            Calistir("KisaDokunmaAyrimiTesti", KisaDokunmaAyrimiTesti, ref gecen);
+            Calistir("IkinciParmakYonuCalmazTesti", IkinciParmakYonuCalmazTesti, ref gecen);
+            Calistir("FareVeDokunmaBirebirNiyetTesti", FareVeDokunmaBirebirNiyetTesti, ref gecen);
+            Calistir("KenarSiniriTitremesizKilitTesti", KenarSiniriTitremesizKilitTesti, ref gecen);
+            Calistir("BitTekIsabetteOlurVeTekrarTetiklenmezTesti", BitTekIsabetteOlurVeTekrarTetiklenmezTesti, ref gecen);
+            Calistir("HareketVeAtesBirbiriniKesmezTesti", HareketVeAtesBirbiriniKesmezTesti, ref gecen);
+            Calistir("TemasHasariVeKorumaSuresiTesti", TemasHasariVeKorumaSuresiTesti, ref gecen);
+            Calistir("DeterministikTekrarlanabilirlikVeSifirlamaTesti", DeterministikTekrarlanabilirlikVeSifirlamaTesti, ref gecen);
+            Calistir("BesDalgaVeBossOlusumTesti", BesDalgaVeBossOlusumTesti, ref gecen);
+            Calistir("IlkKartTeklifiK1N1P1Testi", IlkKartTeklifiK1N1P1Testi, ref gecen);
+            Calistir("KartEtkileriUygulanirTesti", KartEtkileriUygulanirTesti, ref gecen);
+            Calistir("BossUyariEnAz850MsTesti", BossUyariEnAz850MsTesti, ref gecen);
+            Calistir("ZaferOduluYuzPolenTesti", ZaferOduluYuzPolenTesti, ref gecen);
+
+            return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
+        }
+
+        private static void Calistir(string ad, Action test, ref int gecen)
+        {
+            try
+            {
+                test();
+                gecen++;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Test basarisiz [{ad}]: {ex.Message}", ex);
+            }
+        }
+
+        private static void Dogrula(bool kosul, string mesaj)
+        {
+            if (!kosul)
+            {
+                throw new InvalidOperationException(mesaj);
+            }
+        }
+
+        private static void Yakin(float gercek, float beklenen, float tolerans, string mesaj)
+        {
+            if (Math.Abs(gercek - beklenen) > tolerans)
+            {
+                throw new InvalidOperationException($"{mesaj} (beklenen={beklenen:0.####}, gercek={gercek:0.####})");
+            }
+        }
+
+        private static float JsonSayiOku(string json, string pattern, string alan)
+        {
+            Match m = Regex.Match(json, pattern, RegexOptions.Singleline);
+            Dogrula(m.Success, $"kurallar.json icinde '{alan}' alani bulunamadi.");
+            return float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+        }
+
+        private static void KurallarJsonUyumTesti(string kurallarJsonYolu)
+        {
+            if (string.IsNullOrEmpty(kurallarJsonYolu) || !File.Exists(kurallarJsonYolu))
+            {
+                return;
+            }
+
+            string json = File.ReadAllText(kurallarJsonYolu);
+            SavasSabitleri s = SavasSabitleri.Varsayilan();
+
+            Yakin(JsonSayiOku(json, "\"baseHp\"\\s*:\\s*([0-9.]+)", "baseHp"), s.OyuncuCan, 0.001f, "baseHp uyusmuyor");
+            Yakin(JsonSayiOku(json, "\"speed\"\\s*:\\s*([0-9.]+)", "speed"), s.OyuncuHiz, 0.001f, "speed uyusmuyor");
+            Yakin(JsonSayiOku(json, "\"hurtIFrameSeconds\"\\s*:\\s*([0-9.]+)", "hurtIFrameSeconds"), s.HasarKorumaSuresi, 0.001f, "hurtIFrameSeconds uyusmuyor");
+            Yakin(JsonSayiOku(json, "\"id\"\\s*:\\s*\"needle\"[^}]*\"damage\"\\s*:\\s*([0-9.]+)", "needle.damage"), s.IgneHasar, 0.001f, "needle.damage uyusmuyor");
+            Yakin(JsonSayiOku(json, "\"id\"\\s*:\\s*\"needle\"[^}]*\"range\"\\s*:\\s*([0-9.]+)", "needle.range"), s.IgneMenzil, 0.001f, "needle.range uyusmuyor");
+            Yakin(JsonSayiOku(json, "\"id\"\\s*:\\s*\"needle\"[^}]*\"period\"\\s*:\\s*([0-9.]+)", "needle.period"), s.IgnePeriyot, 0.001f, "needle.period uyusmuyor");
+            Yakin(JsonSayiOku(json, "\"Bit\"\\s*:\\s*\\{\\s*\"hp\"\\s*:\\s*([0-9.]+)", "Bit.hp"), s.BitCan, 0.001f, "Bit.hp uyusmuyor");
+        }
+
+        private static void SuruklemeYuzde0Testi()
+        {
+            TekParmakNiyet n = new TekParmakNiyet();
+            n.Basla(1, new SimVektor2(100f, 100f), 0f, 160f);
+
+            HareketNiyeti n0 = n.NiyetiTuket();
+            Yakin(n0.Buyukluk, 0f, 0.0001f, "0 dp surukleme %0 olmali");
+            Dogrula(n0.Yon.UzunlukKare < 1e-6f, "0 dp yon sifir olmali");
+
+            n.Tasi(1, new SimVektor2(105.9f, 100f), 160f);
+            HareketNiyeti n59 = n.NiyetiTuket();
+            Yakin(n59.Buyukluk, 0f, 0.0001f, "5.9 dp olu alan icinde %0 olmali");
+        }
+
+        private static void SuruklemeYuzde50Testi()
+        {
+            TekParmakNiyet n = new TekParmakNiyet();
+            n.Basla(1, new SimVektor2(100f, 100f), 0f, 320f); // 2 px = 1 dp
+            n.Tasi(1, new SimVektor2(154f, 100f), 320f);     // 27 dp => (27 - 6) / (48 - 6) = 0.50
+
+            HareketNiyeti niyet = n.NiyetiTuket();
+            Yakin(niyet.Buyukluk, 0.5f, 0.01f, "27 dp surukleme %50 olmali");
+            Yakin(niyet.Yon.X, 1f, 0.001f, "Yon +X olmali");
+            Yakin(niyet.Yon.Y, 0f, 0.001f, "Yon Y sifir olmali");
+        }
+
+        private static void SuruklemeYuzde100VeMerkezTakibiTesti()
+        {
+            TekParmakNiyet n = new TekParmakNiyet();
+            n.Basla(1, new SimVektor2(0f, 0f), 0f, 160f);
+            n.Tasi(1, new SimVektor2(48f, 0f), 160f);
+            HareketNiyeti n48 = n.NiyetiTuket();
+            Yakin(n48.Buyukluk, 1f, 0.001f, "48 dp tam hiz (%100) olmali");
+
+            n.Tasi(1, new SimVektor2(96f, 0f), 160f);
+            HareketNiyeti n96 = n.NiyetiTuket();
+            Yakin(n96.Buyukluk, 1f, 0.001f, "96 dp tam hiz (%100) olmali");
+            Yakin(n96.MerkezPx.X, 48f, 0.01f, "Dinamik merkez parmagi 48 dp geriden takip etmeli");
+        }
+
+        private static void ParmakKalkincaAnindaDurusTesti()
+        {
+            TekParmakNiyet n = new TekParmakNiyet();
+            OdaSimulasyonu sim = new OdaSimulasyonu();
+
+            n.Basla(1, new SimVektor2(0f, 0f), 0f, 160f);
+            n.Tasi(1, new SimVektor2(48f, 0f), 160f);
+            sim.Adim(0.02f, n.NiyetiTuket());
+            Dogrula(sim.Oyuncu.Hiz.Uzunluk > 4f, "Suruklerken oyuncu tam hiza ulasmali");
+
+            n.Bitir(1, new SimVektor2(48f, 0f), 0.30f, 160f);
+            HareketNiyeti dur = n.NiyetiTuket();
+            Yakin(dur.Buyukluk, 0f, 0.0001f, "Parmak kalkinca buyukluk 0 olmali");
+            sim.Adim(0.02f, dur);
+            Yakin(sim.Oyuncu.Hiz.Uzunluk, 0f, 0.0001f, "Parmak kalkinca oyuncu hizi aninda 0 olmali");
+        }
+
+        private static void KisaDokunmaAyrimiTesti()
+        {
+            TekParmakNiyet n = new TekParmakNiyet();
+            n.Basla(1, new SimVektor2(50f, 50f), 1.0f, 160f);
+            n.Tasi(1, new SimVektor2(52f, 51f), 160f);
+            n.Bitir(1, new SimVektor2(52f, 51f), 1.12f, 160f);
+
+            HareketNiyeti ilk = n.NiyetiTuket();
+            Dogrula(ilk.KisaDokunmaOldu, "180 ms alti ve <6 dp birakma kisa dokunma sayilmali");
+            Yakin(ilk.Buyukluk, 0f, 0.0001f, "Kisa dokunmada hareket olmamali");
+
+            HareketNiyeti ikinci = n.NiyetiTuket();
+            Dogrula(!ikinci.KisaDokunmaOldu, "Kisa dokunma bayragi tek kez tuketilmeli");
+        }
+
+        private static void IkinciParmakYonuCalmazTesti()
+        {
+            TekParmakNiyet n = new TekParmakNiyet();
+            n.Basla(1, new SimVektor2(0f, 0f), 0f, 160f);
+            n.Tasi(1, new SimVektor2(48f, 0f), 160f);
+
+            // Ikinci parmak sola surukleyip birakiyor
+            n.Basla(2, new SimVektor2(200f, 0f), 0.05f, 160f);
+            n.Tasi(2, new SimVektor2(100f, 0f), 160f);
+            n.Bitir(2, new SimVektor2(100f, 0f), 0.10f, 160f);
+
+            HareketNiyeti niyet = n.NiyetiTuket();
+            Dogrula(niyet.Surukleniyor, "Birinci parmak aktif kalmali");
+            Yakin(niyet.Yon.X, 1f, 0.001f, "Ikinci parmak yonu calmamali");
+            Yakin(niyet.Buyukluk, 1f, 0.001f, "Birinci parmak buyuklugu degismemeli");
+        }
+
+        private static void FareVeDokunmaBirebirNiyetTesti()
+        {
+            TekParmakNiyet dokunma = new TekParmakNiyet();
+            TekParmakNiyet fare = new TekParmakNiyet();
+
+            dokunma.Basla(7, new SimVektor2(120f, 300f), 0f, 240f);
+            dokunma.Tasi(7, new SimVektor2(160f, 340f), 240f);
+
+            fare.Basla(-1, new SimVektor2(120f, 300f), 0f, 240f);
+            fare.Tasi(-1, new SimVektor2(160f, 340f), 240f);
+
+            HareketNiyeti nd = dokunma.NiyetiTuket();
+            HareketNiyeti nf = fare.NiyetiTuket();
+
+            Yakin(nd.Yon.X, nf.Yon.X, 0.00001f, "Fare ve dokunma Yon.X birebir ayni olmali");
+            Yakin(nd.Yon.Y, nf.Yon.Y, 0.00001f, "Fare ve dokunma Yon.Y birebir ayni olmali");
+            Yakin(nd.Buyukluk, nf.Buyukluk, 0.00001f, "Fare ve dokunma Buyukluk birebir ayni olmali");
+        }
+
+        private static void KenarSiniriTitremesizKilitTesti()
+        {
+            OdaSimulasyonu sim = new OdaSimulasyonu();
+            float sinirX = sim.Sabitler.ArenaYariGenislik - sim.Sabitler.OyuncuYaricap;
+            float sinirY = sim.Sabitler.ArenaYariDerinlik - sim.Sabitler.OyuncuYaricap;
+
+            SimVektor2[] yonler =
+            {
+                new SimVektor2(1f, 0f),
+                new SimVektor2(-1f, 0f),
+                new SimVektor2(0f, 1f),
+                new SimVektor2(0f, -1f)
+            };
+
+            foreach (SimVektor2 yon in yonler)
+            {
+                sim.Sifirla();
+                HareketNiyeti n = new HareketNiyeti(yon, 1f, true, false, SimVektor2.Sifir, SimVektor2.Sifir, SimVektor2.Sifir, 1f);
+                SimVektor2 onceki = sim.Oyuncu.Konum;
+                bool siniraUlasti = false;
+
+                for (int i = 0; i < 180; i++)
+                {
+                    sim.Adim(1f / 60f, n);
+                    Dogrula(Math.Abs(sim.Oyuncu.Konum.X) <= sinirX + 0.0001f, "Oyuncu X sinirini asti");
+                    Dogrula(Math.Abs(sim.Oyuncu.Konum.Y) <= sinirY + 0.0001f, "Oyuncu Y sinirini asti");
+
+                    bool sinirda = Math.Abs(sim.Oyuncu.Konum.X - Math.Sign(yon.X) * sinirX) < 0.0001f && Math.Abs(yon.X) > 0.5f
+                        || Math.Abs(sim.Oyuncu.Konum.Y - Math.Sign(yon.Y) * sinirY) < 0.0001f && Math.Abs(yon.Y) > 0.5f;
+                    if (sinirda)
+                    {
+                        if (siniraUlasti)
+                        {
+                            Yakin(sim.Oyuncu.Konum.X, onceki.X, 0.00001f, "Kenarda X titremesi olmamali");
+                            Yakin(sim.Oyuncu.Konum.Y, onceki.Y, 0.00001f, "Kenarda Y titremesi olmamali");
+                        }
+                        siniraUlasti = true;
+                    }
+                    onceki = sim.Oyuncu.Konum;
+                }
+                Dogrula(siniraUlasti, "Oyuncu 2 saniyede sinira ulasmali");
+            }
+        }
+
+        private static void BitTekIsabetteOlurVeTekrarTetiklenmezTesti()
+        {
+            OdaSimulasyonu sim = new OdaSimulasyonu();
+            sim.Bit.Konum = sim.Oyuncu.Konum + new SimVektor2(0f, 5.0f);
+
+            List<SimulasyonOlayi> olaylar = new List<SimulasyonOlayi>();
+            sim.Adim(0.016f, HareketNiyeti.Bos, olaylar);
+
+            Dogrula(!sim.Bit.Hayatta, "Bit tek Igne isabetinde (12/12) olmali");
+            Dogrula(sim.Bit.Can == 0, "Bit cani 0 olmali");
+            Dogrula(sim.AtesSayisi == 1, "Ates sayisi 1 olmali");
+            Dogrula(sim.BitOlumSayisi == 1, "Bit olum sayisi 1 olmali");
+
+            int olumOlayi = 0;
+            foreach (SimulasyonOlayi o in olaylar)
+            {
+                if (o.Tur == SimulasyonOlayTuru.BitOldu) olumOlayi++;
+            }
+            Dogrula(olumOlayi == 1, "BitOldu olayi tam 1 kez uretilmeli");
+
+            olaylar.Clear();
+            for (int i = 0; i < 60; i++)
+            {
+                sim.Adim(0.016f, HareketNiyeti.Bos, olaylar);
+            }
+            Dogrula(olaylar.Count == 0, "Olu Bit icin yeni olay uretilmemeli");
+            Dogrula(sim.AtesSayisi == 1, "Olu Bit icin tekrar ates edilmemeli");
+        }
+
+        private static void HareketVeAtesBirbiriniKesmezTesti()
+        {
+            OdaSimulasyonu sim = new OdaSimulasyonu();
+            sim.Bit.Konum = sim.Oyuncu.Konum + new SimVektor2(0f, 4.5f);
+            float baslangicX = sim.Oyuncu.Konum.X;
+            float dt = 0.02f;
+
+            HareketNiyeti sagTam = new HareketNiyeti(SimVektor2.Sag, 1f, true, false, SimVektor2.Sifir, SimVektor2.Sifir, SimVektor2.Sifir, 1f);
+            List<SimulasyonOlayi> olaylar = new List<SimulasyonOlayi>();
+            sim.Adim(dt, sagTam, olaylar);
+
+            Dogrula(sim.AtesSayisi == 1, "Hareket ederken otomatik ates calismali");
+            Yakin(sim.Oyuncu.Konum.X, baslangicX + sim.Sabitler.OyuncuHiz * dt, 0.0001f, "Ates hareketi kesmemeli");
+        }
+
+        private static void TemasHasariVeKorumaSuresiTesti()
+        {
+            OdaSimulasyonu sim = new OdaSimulasyonu();
+            sim.Oyuncu.AtesSogumaKalan = 10f; // Sadece temas testi
+            sim.Bit.Konum = sim.Oyuncu.Konum + new SimVektor2(0f, 0.2f);
+
+            sim.Adim(0.016f, HareketNiyeti.Bos);
+            Dogrula(sim.Oyuncu.Can == sim.Sabitler.OyuncuCan - sim.Sabitler.BitTemasHasar, "Ilk temasta 6 hasar alinmali");
+
+            for (int i = 0; i < 10; i++)
+            {
+                sim.Adim(0.02f, HareketNiyeti.Bos);
+            }
+            Dogrula(sim.Oyuncu.Can == sim.Sabitler.OyuncuCan - sim.Sabitler.BitTemasHasar, "Koruma suresi (0.65 sn) icinde tekrar hasar alinmamali");
+
+            sim.Adim(0.05f, HareketNiyeti.Bos);
+            // Kalan sureyi tamamla
+            for (int i = 0; i < 10; i++)
+            {
+                sim.Adim(0.05f, HareketNiyeti.Bos);
+            }
+            Dogrula(sim.Oyuncu.Can == sim.Sabitler.OyuncuCan - 2 * sim.Sabitler.BitTemasHasar, "Koruma bitince temas tekrar hasar vermeli");
+        }
+
+        private static void DeterministikTekrarlanabilirlikVeSifirlamaTesti()
+        {
+            OdaSimulasyonu a = new OdaSimulasyonu();
+            OdaSimulasyonu b = new OdaSimulasyonu();
+
+            for (int i = 0; i < 100; i++)
+            {
+                SimVektor2 yon = i < 40 ? new SimVektor2(0.6f, 0.8f).Normalize() : new SimVektor2(-1f, 0f);
+                HareketNiyeti n = new HareketNiyeti(yon, i < 80 ? 0.8f : 0f, i < 80, false, SimVektor2.Sifir, SimVektor2.Sifir, SimVektor2.Sifir, 1f);
+                a.Adim(0.02f, n);
+                b.Adim(0.02f, n);
+            }
+
+            Dogrula(a.Oyuncu.Konum.Equals(b.Oyuncu.Konum), "Ayni girdi dizisi ayni oyuncu konumunu uretmeli");
+            Dogrula(a.Bit.Konum.Equals(b.Bit.Konum), "Ayni girdi dizisi ayni Bit konumunu uretmeli");
+            Dogrula(a.Bit.Hayatta == b.Bit.Hayatta, "Ayni girdi dizisi ayni Bit durumunu uretmeli");
+            Dogrula(a.AtesSayisi == b.AtesSayisi, "Ayni girdi dizisi ayni ates sayisini uretmeli");
+
+            a.Sifirla();
+            Dogrula(a.Bit.Hayatta && a.Bit.Can == a.Sabitler.BitCan, "Sifirla Bit durumunu basa sarmali");
+            Dogrula(a.Oyuncu.Can == a.Sabitler.OyuncuCan && a.AtesSayisi == 0, "Sifirla oyuncu durumunu basa sarmali");
+        }
+
+        private static void BesDalgaVeBossOlusumTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            Dogrula(sim.DalgaNo == 1 && sim.Dusmanlar.Count == 12, "Dalga 1 icinde 12 Bit olmali");
+
+            for (int d = 1; d < 5; d++)
+            {
+                for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+                sim.Adim(0.02f, HareketNiyeti.Bos);
+                Dogrula(sim.DalgaNo == d + 1, $"Dalga {d + 1} acilmali");
+            }
+
+            bool bossVar = false;
+            foreach (DusmanVarligi v in sim.Dusmanlar) if (v.Tur == DusmanTuru.Tokmak) bossVar = true;
+            Dogrula(bossVar, "Dalga 5 icinde Tokmak Boss olmali");
+        }
+
+        private static void IlkKartTeklifiK1N1P1Testi()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.ZorlaKartTeklifiAc();
+            Dogrula(sim.Durum == SavasDurumu.KartSecimi, "Kart secimi durumu acilmali");
+            Dogrula(sim.SunulanKartlar.Count == 3, "3 kart sunulmali");
+            Dogrula(sim.SunulanKartlar[0].Id == "K1" && sim.SunulanKartlar[1].Id == "N1" && sim.SunulanKartlar[2].Id == "P1", "Ilk teklif K1, N1, P1 olmali");
+        }
+
+        private static void KartEtkileriUygulanirTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            int oncekiCan = sim.OyuncuMaxCan;
+            sim.ZorlaKartTeklifiAc();
+            sim.KartSec("K1");
+            Dogrula(sim.OyuncuMaxCan == oncekiCan + 25 && sim.Durum == SavasDurumu.DevamEdiyor, "K1 maks cani 25 artirmali");
+
+            sim.ZorlaKartTeklifiAc();
+            sim.KartSec("N1");
+            Dogrula(sim.SaldiriHizCarpani > 1.19f, "N1 saldiri hizini artirmali");
+        }
+
+        private static void BossUyariEnAz850MsTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            for (int d = 1; d < 5; d++)
+            {
+                for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+                sim.Adim(0.02f, HareketNiyeti.Bos);
+            }
+            DusmanVarligi boss = sim.Dusmanlar.Find(x => x.Tur == DusmanTuru.Tokmak);
+            Dogrula(boss != null, "Boss bulunmali");
+            boss.SaldiriSoguma = 0f;
+            boss.Konum = sim.OyuncuKonum + new SimVektor2(0f, 3.0f);
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(boss.SaldiriHazirliyor && boss.UyariSuresi >= 0.85f, "Boss uyarisi en az 0.85 sn olmali");
+        }
+
+        private static void ZaferOduluYuzPolenTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            for (int d = 1; d < 5; d++)
+            {
+                for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+                sim.Adim(0.02f, HareketNiyeti.Bos);
+            }
+            for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            sim.Adim(0.02f, HareketNiyeti.Bos);
+            Dogrula(sim.Durum == SavasDurumu.Zafer && sim.KazanilanPolen == 100, "5. dalga sonunda Zafer ve +100 Polen verilmeli");
+        }
+    }
+}
+

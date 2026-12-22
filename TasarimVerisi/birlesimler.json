@@ -1,0 +1,77 @@
+[
+  {
+    "id": "MN",
+    "name": "Bumerang",
+    "effect": "Her üçüncü yay 5 m gidip dönen bir bıçak atar, gidiş ve dönüşte 14’er hasar."
+  },
+  {
+    "id": "MP",
+    "name": "İkiz Darbe",
+    "effect": "Her ikinci yayı pet 0,25 sn sonra öte taraftan %55 güçle tekrarlar."
+  },
+  {
+    "id": "ME",
+    "name": "Döner Testere",
+    "effect": "Kulenin her kuruluşunda 3 sn boyunca saniyede bir 18 hasarlı çember döner."
+  },
+  {
+    "id": "MZ",
+    "name": "Buz Kıran",
+    "effect": "Yay işaretli hedefi kırar, arkasına 3 adet 9 hasarlı buz parçası gönderir."
+  },
+  {
+    "id": "MK",
+    "name": "Koçbaşı",
+    "effect": "Her üçüncü yay koruyucu bir cephe açar. 1 sn bir mermiyi keser ve 20 hasar verir."
+  },
+  {
+    "id": "NP",
+    "name": "Ark Ağı",
+    "effect": "Her dördüncü ana atış petten geçerek iki hedefe 16’şar hasar taşır."
+  },
+  {
+    "id": "NE",
+    "name": "Çapraz Hat",
+    "effect": "Her üçüncü kule atışında oyuncuyla kule arasındaki hat bir kez 20 hasar verir."
+  },
+  {
+    "id": "NZ",
+    "name": "Gök Gürültüsü",
+    "effect": "İşaretli hedef her dördüncü ana atışta 28 hasar alır, yanına 14 hasar sıçrar."
+  },
+  {
+    "id": "NK",
+    "name": "Ayna Zırh",
+    "effect": "Her beşinci ana saldırı tek mermi kesen ve 20 hasar veren bir kalkan oku fırlatır."
+  },
+  {
+    "id": "PE",
+    "name": "Gezgin Yuva",
+    "effect": "Pet kuleyi taşır. Her altı saniyede yere 22 hasarlı bir halka bırakır."
+  },
+  {
+    "id": "PZ",
+    "name": "Kutup Sürüsü",
+    "effect": "Petin işaretliye her üçüncü vuruşu tek seferlik iki adet 12 hasarlı buz yavrusu çağırır."
+  },
+  {
+    "id": "PK",
+    "name": "Bekçi",
+    "effect": "Pet 6 sn’de bir yolunu süpürür, 18 hasar verir ve sahibine 5 kalkan getirir."
+  },
+  {
+    "id": "EZ",
+    "name": "Fırtına Direği",
+    "effect": "Kule 4 sn’de bir en yakın üç hedefe 16 hasarlı işaretli hat yollar."
+  },
+  {
+    "id": "EK",
+    "name": "Sığınak",
+    "effect": "Kule kurulurken 3 m içinde bir mermi siler. Halka içindeki ilk isabet 24 ek hasar verir."
+  },
+  {
+    "id": "ZK",
+    "name": "Kar Küresi",
+    "effect": "Her 6 sn’de 2,5 m alana 24 hasar verir, işaretli düşmanı bir kez daha 12 güçle vurur."
+  }
+]

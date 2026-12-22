@@ -1,0 +1,50 @@
+[
+  {
+    "id": "M",
+    "name": "Yakın dövüş",
+    "evo": "Hilal",
+    "effect": "Her 3. yay tam tur döner. Çekiç sapı bir halka açar.",
+    "pure": "Yörünge",
+    "end": "Tam turdan 0,45 sn sonra dış çemberde %55 güçte ikinci halka."
+  },
+  {
+    "id": "N",
+    "name": "Nişancı",
+    "evo": "Delici Ark",
+    "effect": "Her 4. atış iki hedef daha deler. Namlu ikiye açılır.",
+    "pure": "Kutupyıldızı",
+    "end": "Delen atış son noktada döner. Dönüşte %50 hasar, hedef başına tek isabet."
+  },
+  {
+    "id": "P",
+    "name": "Yoldaş",
+    "evo": "Sürü Bağı",
+    "effect": "Her 4. pet saldırısında yavru ikinci hedefe %60 güçte vurur.",
+    "pure": "Takımyıldız",
+    "end": "Yavru tek hedefte de vurur. Her 8. saldırıda iki ek hedefi tarar."
+  },
+  {
+    "id": "E",
+    "name": "Mühendis",
+    "evo": "Ray Ustası",
+    "effect": "Kule her 6. atışta yoluna 2 sn süren bir hat çizer.",
+    "pure": "Son Ekspres",
+    "end": "Birbirini izleyen iki hattı bir vagon bir kez tarar, gücü 2 kule atışı."
+  },
+  {
+    "id": "Z",
+    "name": "Element",
+    "evo": "Kırağı",
+    "effect": "Soğuk işaret 3. darbede çatlar, 1,8 m alana 18 hasar verir.",
+    "pure": "Kutup Baharı",
+    "end": "Çatlak 2 sn kalır, yeni giren her hedefe 1 kez 12 hasar verir."
+  },
+  {
+    "id": "K",
+    "name": "Koruyucu",
+    "evo": "Çan Kabuğu",
+    "effect": "Kalkan biterken veya 6 sn dolunca en yakına 32 güçte bir çan dalgası yayılır.",
+    "pure": "Katedral",
+    "end": "Dalga 0,5 sn sonra %60 güçte döner, her ikinci dönüş 6 kalkan verir."
+  }
+]

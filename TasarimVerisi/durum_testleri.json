@@ -1,0 +1,92 @@
+[
+  {
+    "id": "Q01",
+    "given": "5. dalgada yenil",
+    "expected": "Dönüş 1. Kart sayısı 0. İlk kazanımlar korunur."
+  },
+  {
+    "id": "Q02",
+    "given": "6. dalgada yenil",
+    "expected": "Dönüş 6. Kart sayısı 5. Ödül anahtarı bir kez."
+  },
+  {
+    "id": "Q03",
+    "given": "10. dalgada yenil",
+    "expected": "Dönüş 6. Kart sayısı 5. Teklif tohumu aynı."
+  },
+  {
+    "id": "Q04",
+    "given": "13. dalgada yenil",
+    "expected": "Dönüş 11. Kart sayısı 10. Aynı ekipman ve tam can."
+  },
+  {
+    "id": "Q05",
+    "given": "15. dalgayı kazan",
+    "expected": "Tek tarif. Yeni bölge 1 veya serbest devam. Yeni bir 15. kart yok."
+  },
+  {
+    "id": "Q06",
+    "given": "10. boss düştü, kart seçmeden kapat",
+    "expected": "Açılışta aynı seçim. Seçimden önce 11 başlamaz."
+  },
+  {
+    "id": "Q07",
+    "given": "13. dalgada arka plan ve geri yükleme",
+    "expected": "13. dalga giriş canı. Tercih anahtarları değişmez."
+  },
+  {
+    "id": "Q08",
+    "given": "Birden çok XP eşiği tek kare",
+    "expected": "Tek kart. 8 fazla XP için en çok tek darbe."
+  },
+  {
+    "id": "Q09",
+    "given": "Aynı istasyon olayını iki cihaz yolladı",
+    "expected": "Katkı en fazla bir. Üyelik değişse bile hesap haftalık sınırı 3."
+  },
+  {
+    "id": "Q10",
+    "given": "İki aktif + bir ara veren üye, 3 + 3",
+    "expected": "Hedef 6. Bir proje tamamlanır. Ek katkı ödülü yok."
+  },
+  {
+    "id": "Q11",
+    "given": "İki dereceli oyuncu aynı adımda ölür",
+    "expected": "Beraberlik. Ekipman mülkiyeti sonucu değiştirmez."
+  },
+  {
+    "id": "Q12",
+    "given": "A 60/100 ve B 75/125. Boss toplamları eşit",
+    "expected": "Oranlar eşit, sonuç beraberlik."
+  },
+  {
+    "id": "Q13",
+    "given": "Gönderilmiş yaratık tüm hasarı petten aldı",
+    "expected": "İlk 6 sn içinde etkisizse 5 sn müttefik. XP ve tekrar gönderim yok."
+  },
+  {
+    "id": "Q14",
+    "given": "Arka arkaya iki ödül teslim çağrısı",
+    "expected": "Bir hareket, bir bakiye değişimi. İlk tam bölge 300, üç yeniden geçiş 180."
+  },
+  {
+    "id": "Q15",
+    "given": "Gizlilik izni kaldırıldı",
+    "expected": "Eski davet yetki sağlamaz. Albümün sahibi kendi anısını görmeye devam eder."
+  },
+  {
+    "id": "Q16",
+    "given": "Kök Muhafızı 100 TP + efsanevi aura ile savaşa girer",
+    "expected": "Uyarı süresi >= 0,85 sn ve hasar/can/hitbox standart parça ile birebir aynı."
+  },
+  {
+    "id": "Q17",
+    "given": "Büyük İstila'da 2. biletini bitiren oyuncu 3. kez girmeye çalışır",
+    "expected": "Reddedilir. Kişi başı bilet tavanı 2; para ile ekstra bilet alınamaz."
+  },
+  {
+    "id": "Q18",
+    "given": "İstasyon Feneri süresi 7 gün sonunda biter",
+    "expected": "Klan vitrin şeridinden düşer, organik listede görünmeye devam eder; klan verisi silinmez."
+  }
+]

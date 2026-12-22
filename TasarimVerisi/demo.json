@@ -1,0 +1,41 @@
+{
+  "status": "T04–T05 | yalnızca beş dalgalık demo",
+  "ps": "Bu sabit sıra, öğretici ve test sahnesi içindir. Gerçek teklifte yasallık ve planlama kuralları uygulanır.",
+  "offers": [
+    [
+      "K1",
+      "N1",
+      "P1"
+    ],
+    [
+      "M1",
+      "E1",
+      "Z1"
+    ],
+    [
+      "M2",
+      "P2",
+      "N1"
+    ],
+    [
+      "M3",
+      "M4",
+      "P2"
+    ],
+    [
+      "P2",
+      "M4",
+      "K1"
+    ]
+  ],
+  "select": [
+    "P1",
+    "M1",
+    "M2",
+    "M3",
+    "P2"
+  ],
+  "closingSeconds": 20,
+  "closingReward": 0,
+  "closingWavesAddedToScore": 0
+}

@@ -1,0 +1,288 @@
+{
+  "version": 2,
+  "colorSpace": "sRGB",
+  "colors": [
+    {
+      "id": "ink",
+      "name": "Gece mürekkebi",
+      "hex": "#062533",
+      "usage": "Alt menü, savaş şeridi, açık yüzeyde yazı",
+      "source": "Ana ekran · alt menü"
+    },
+    {
+      "id": "slate",
+      "name": "Islak taş",
+      "hex": "#2E4D5A",
+      "usage": "Zemin ve ikincil koyu yüzeyler",
+      "source": "Cam Sera · zemin"
+    },
+    {
+      "id": "cream",
+      "name": "Kırık krem",
+      "hex": "#FCE7BE",
+      "usage": "Koyu zeminde yazı, çizgi ikonları ve kâğıt",
+      "source": "Ana ekran · logo"
+    },
+    {
+      "id": "sun",
+      "name": "Safran",
+      "hex": "#FCB82D",
+      "usage": "Mira, ana eylem bileti ve seçili sekme",
+      "source": "Ana ekran · bilet"
+    },
+    {
+      "id": "mint",
+      "name": "Nane",
+      "hex": "#67E5C8",
+      "usage": "Can, XP ve dost becerileri",
+      "source": "Cam Sera · can çubuğu"
+    },
+    {
+      "id": "danger",
+      "name": "Mercan",
+      "hex": "#F3805E",
+      "usage": "Saldırı yönü, tehlike şeridi ve düşman vurgusu",
+      "source": "Cam Sera · saldırı uyarısı"
+    },
+    {
+      "id": "plum",
+      "name": "Mürdüm",
+      "hex": "#5F4E6E",
+      "usage": "Düşman kabuğu ve iri düşmanların gölgeleri",
+      "source": "Cam Sera · böcek kabuğu"
+    },
+    {
+      "id": "leaf",
+      "name": "Adaçayı",
+      "hex": "#548372",
+      "usage": "Kapüşon yaması, filizler ve sessiz bitki örtüsü",
+      "source": "Tamamlayıcı öneri"
+    }
+  ],
+  "roles": {
+    "action": "sun",
+    "actionLabel": "ink",
+    "textOnDark": "cream",
+    "textOnPaper": "ink",
+    "warning": "danger",
+    "enemy": "plum",
+    "selected": "sun",
+    "xp": "mint",
+    "cover": "slate",
+    "foliage": "leaf"
+  },
+  "layout": {
+    "canvas": [
+      360,
+      640
+    ],
+    "origin": "top-left of safe content",
+    "units": "design units, measure touch targets in dp separately",
+    "minTargetDp": 48,
+    "grid": 4,
+    "margin": 16,
+    "icon": 26,
+    "bodySize": 16,
+    "navSize": 14,
+    "navItems": [
+      "Sera",
+      "Atölye",
+      "Oyna",
+      "İstasyon",
+      "Profil"
+    ],
+    "modes": [
+      "idle",
+      "down",
+      "active",
+      "disabled",
+      "loading",
+      "error"
+    ],
+    "menu": {
+      "account": [
+        0,
+        0,
+        360,
+        52
+      ],
+      "title": [
+        20,
+        52,
+        320,
+        70
+      ],
+      "ticket": [
+        60,
+        482,
+        240,
+        60
+      ],
+      "nav": [
+        0,
+        556,
+        360,
+        84
+      ]
+    },
+    "combat": {
+      "hud": [
+        0,
+        0,
+        360,
+        48
+      ],
+      "boss": [
+        68,
+        48,
+        224,
+        48
+      ],
+      "xp": [
+        14,
+        612,
+        332,
+        18
+      ],
+      "thumbDefaultCenter": [
+        52,
+        544
+      ],
+      "thumbMaxDp": 48,
+      "deadZoneDp": 6
+    },
+    "choice": {
+      "area": [
+        16,
+        164,
+        328,
+        356
+      ],
+      "gap": 12,
+      "reroll": [
+        104,
+        532,
+        152,
+        48
+      ],
+      "blockFirstMs": 180
+    },
+    "tolerances": {
+      "centerDp": 6,
+      "sizePercent": 5
+    }
+  },
+  "previewSizes": [
+    {
+      "id": "9x16",
+      "px": [
+        1080,
+        1920
+      ],
+      "safeLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "scalePxPerDp": 3
+    },
+    {
+      "id": "9x20",
+      "px": [
+        1080,
+        2400
+      ],
+      "safeLTRB": [
+        0,
+        96,
+        0,
+        72
+      ],
+      "scalePxPerDp": 3
+    }
+  ],
+  "screens": [
+    {
+      "id": "01",
+      "label": "Ana ekran",
+      "ref": "GorselV2/Referans/01_Ana_Ekran.png",
+      "type": "menu",
+      "activeTab": 2,
+      "focus": "Pırpır, Mira’nın avucuna konmuş. Çekiç de onunla birlikte dinleniyor. Dışarıdaki tramvay, aşağıdaki sarı biletin neden orada olduğunu anlatıyor.",
+      "check": "Mira’nın bakışından Pırpır’a, oradan bilete. Önce bu üç noktayı görmelisin."
+    },
+    {
+      "id": "02",
+      "label": "Sera",
+      "ref": "GorselV2/Referans/02_Sera.png",
+      "type": "menu",
+      "activeTab": 0,
+      "focus": "Saksılardaki üç türü Profil’de yeniden bulursun. Bir damla ve boş bir saksı, oyuncuya henüz tamamlamadığı işi hatırlatıyor.",
+      "check": "Yalnızca kullanılabilir yerleri etiketle. Boş saksıda tek bir artı yeterli."
+    },
+    {
+      "id": "03",
+      "label": "Atölye",
+      "ref": "GorselV2/Referans/03_Atolye.png",
+      "type": "menu",
+      "activeTab": 1,
+      "focus": "Kök Çekici’nin gravürü, teknik çizimi ve masadaki iki vidası aynı parçayı anlatıyor. Oyuncu silahı denemeden önce üç ölçüyü birlikte okuyabiliyor.",
+      "check": "Silahı değiştirdiğinde yalnızca görseli, ölçüleri ve seçili kutuyu güncelle."
+    },
+    {
+      "id": "04",
+      "label": "İstasyon",
+      "ref": "GorselV2/Referans/04_Istasyon.png",
+      "type": "menu",
+      "activeTab": 3,
+      "focus": "Mira ve arkadaşı aynı rayı taşıyor. Arka plandaki tramvay hattı bu işin sonucunu gösteriyor. Üye sayısı ve toplanan parça ayrı okunuyor.",
+      "check": "Katkı sonrası rayın yeni bir bölümünü yerleştir. Bir sonraki ziyarette yerinde kalsın."
+    },
+    {
+      "id": "05",
+      "label": "Profil",
+      "ref": "GorselV2/Referans/05_Profil.png",
+      "type": "menu",
+      "activeTab": 4,
+      "focus": "Kâğıt köşelerine tutturulan portre oyuncunun kimliğini, koyu mürekkepli satır başarılarını, altındaki bitkiler ise oynadığı rotaları gösteriyor.",
+      "check": "Sera’daki çiçeklerin biçimini burada aynen kullan. Birini seçince kazanıldığı koşuyu göster."
+    },
+    {
+      "id": "06",
+      "label": "Cam Sera",
+      "ref": "GorselV2/Referans/06_Cam_Sera.png",
+      "type": "combat",
+      "activeTab": null,
+      "focus": "Geniş nane yayı Mira’nın çekicinden çıkıyor. Pırpır, karşı taraftan kısa bir safran yayıyla aynı hedefe vuruyor. Kesik mercan oku ise sonraki tehdidi gösteriyor.",
+      "check": "Etkiler kapalıyken de düşmanın yönünü okuyabil. Alt solda başparmağa boşluk bırak."
+    },
+    {
+      "id": "07",
+      "label": "Kızıl Bahçe",
+      "ref": "GorselV2/Referans/07_Kizil_Bahce.png",
+      "type": "combat",
+      "activeTab": null,
+      "focus": "Düelloda ekranı ikiye bölmeden Ece’nin canı sağ üste taşınıyor. Ark Ağı, İğne Tüfeği’nin atışını Pırpır üzerinden iki ayrı düşmana iletiyor.",
+      "check": "Sonbahar yapraklarını sınırda tut. Mermiyle karışabilecek parlak, küçük yaprakları orta alandan çıkar."
+    },
+    {
+      "id": "08",
+      "label": "Kutup Hattı",
+      "ref": "GorselV2/Referans/08_Kutup_Hatti.png",
+      "type": "combat",
+      "activeTab": null,
+      "focus": "Buz Delici saldırmadan önce iki kesik çizgi, rayı tehlikeli bir koridora dönüştürüyor. Mira dışarı çıkmış, Tohum Yayı ve Cep Kulesi’yle karşılık veriyor.",
+      "check": "Şeridin iki yanında kaçış boşluğu bırak. Sinyal yönünü kar üzerinde düz bir okla da doğrula."
+    },
+    {
+      "id": "09",
+      "label": "Güç seçimi",
+      "ref": "GorselV2/Referans/09_Seviye_Secimi.png",
+      "type": "choice",
+      "activeTab": null,
+      "focus": "Üç koleksiyon kartı aynı kâğıttan kesilmiş gibi. Sarı etiket yalnızca mevcut dizilimle tamamlanacak İkiz Darbe’yi gösteriyor.",
+      "check": "Keskin Kanat’ı her koşuda altınla işaretleme. Etiketin görünürlüğünü açık birleşime bağla."
+    }
+  ]
+}

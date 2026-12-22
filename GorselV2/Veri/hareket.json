@@ -1,0 +1,151 @@
+{
+  "version": 2,
+  "timeUnit": "ms",
+  "origin": "Presentation time of an eligible attack. Primary hit at 180, equivalent to offset 0 from simulation contact.",
+  "sampleFps": [
+    30,
+    60
+  ],
+  "presentationToleranceFrames": 1,
+  "hammer": {
+    "windup": 110,
+    "swing": 70,
+    "holdOnHit": 35,
+    "return": 140,
+    "hit": 180,
+    "release": 215,
+    "end": 355,
+    "missEnd": 320,
+    "clock": "view-only",
+    "interpolation": "smoothstep",
+    "keyColumns": [
+      "timeMs",
+      "shaftDegreesFromRightInScreenSpace",
+      "chestDegrees",
+      "bodyDropPctHeight",
+      "scarfDegrees"
+    ],
+    "keys": [
+      [
+        0,
+        -52,
+        0,
+        0,
+        0
+      ],
+      [
+        70,
+        -92,
+        -10,
+        4,
+        -3
+      ],
+      [
+        110,
+        -128,
+        -17,
+        6,
+        -10
+      ],
+      [
+        145,
+        -68,
+        0,
+        0,
+        -17
+      ],
+      [
+        180,
+        -10,
+        13,
+        3,
+        -22
+      ],
+      [
+        215,
+        -10,
+        13,
+        3,
+        -22
+      ],
+      [
+        255,
+        3,
+        17,
+        5,
+        -9
+      ],
+      [
+        310,
+        -34,
+        6,
+        2,
+        9
+      ],
+      [
+        355,
+        -52,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "twin": {
+    "id": "MP",
+    "triggerArcModulo": 2,
+    "offset": 250,
+    "power": 0.55,
+    "echoInDemo": 430,
+    "recursion": false,
+    "drawPetFrom": 340,
+    "settle": 590
+  },
+  "note": "Sahne 06 poz etüdünde 2. yay çekiç temasıyla hizalanır. Gerçek MP yalnız uygun yaydan gelir. Her çekiç vuruşu MP değildir.",
+  "motion": {
+    "moveLean": 70,
+    "scarfFollow": 100,
+    "rifleKick": 50,
+    "rifleReturn": 90,
+    "pickup": [
+      120,
+      180
+    ],
+    "bossWarningMin": 850,
+    "evolution": [
+      250,
+      350
+    ],
+    "ticketPress": 75,
+    "ticketReturn": 125,
+    "ticketScale": 0.965,
+    "tabFade": 135,
+    "cardStagger": 35,
+    "cardReveal": 110,
+    "cardInputGuard": 180,
+    "homeBreath": 3600,
+    "fireflyBob": 2200,
+    "tram": 18000,
+    "profilePage": 260
+  },
+  "test": {
+    "clipMs": 800,
+    "poses": [
+      0,
+      110,
+      180,
+      215,
+      355,
+      430,
+      590
+    ],
+    "demoCards": [
+      "P1",
+      "M1",
+      "M2",
+      "M3",
+      "P2"
+    ],
+    "timeVerification": "Rendered frames within one frame of requested time. Validate simulation offsets separately using recorded events and source tests."
+  }
+}

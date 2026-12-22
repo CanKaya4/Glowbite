@@ -1,0 +1,250 @@
+{
+  "version": "2.0",
+  "threatBudgetMax": 100,
+  "mandatorySlots": [
+    "head",
+    "body",
+    "arms",
+    "legs"
+  ],
+  "cosmeticSlots": [
+    "accessory",
+    "aura",
+    "materialSkin",
+    "entryCinematic"
+  ],
+  "minTelegraphSeconds": 0.85,
+  "playerTestSpeedMetersPerSec": 4.6,
+  "cosmeticAffectsCombatStats": false,
+  "parts": [
+    {
+      "id": "KM_H1",
+      "slot": "head",
+      "name": "Çan Miğferi",
+      "threatPoints": 25,
+      "telegraphSeconds": 1.2,
+      "cooldownSeconds": 5.5,
+      "damage": 16,
+      "climateSynergy": "R",
+      "mechanic": "Genişleyen ses halkası yayar; iç çemberde güvenli pencere bırakır.",
+      "counterplay": "İç çembere girip hasar penceresini değerlendir."
+    },
+    {
+      "id": "KM_H2",
+      "slot": "head",
+      "name": "Asit Ağzı",
+      "threatPoints": 30,
+      "telegraphSeconds": 1.0,
+      "cooldownSeconds": 5.0,
+      "damage": 12,
+      "climateSynergy": "A",
+      "mechanic": "Oyuncunun koşu hattına 4 sn süren 3 zehir göleti bırakır.",
+      "counterplay": "Sabit durma, arenayı geniş çember çizerek dön."
+    },
+    {
+      "id": "KM_H3",
+      "slot": "head",
+      "name": "Fener Göz",
+      "threatPoints": 25,
+      "telegraphSeconds": 1.3,
+      "cooldownSeconds": 6.0,
+      "damage": 18,
+      "climateSynergy": "D",
+      "mechanic": "Düz bir ışık hattı çizer ve 1,3 sn sonra yüksek enerjili ışın atar.",
+      "counterplay": "Çizgiyi görünce dik açıyla yana çık; Ayna Çölü'nde aynaya yönlendir."
+    },
+    {
+      "id": "KM_H4",
+      "slot": "head",
+      "name": "Dikenli Taç",
+      "threatPoints": 20,
+      "telegraphSeconds": 0.9,
+      "cooldownSeconds": 4.2,
+      "damage": 11,
+      "climateSynergy": "O",
+      "mechanic": "Ön 90 dereceye 5 adet yavaş diken mermisi saçar.",
+      "counterplay": "Diken aralıklarından geç veya siper/pet kartıyla mermi sil."
+    },
+    {
+      "id": "KM_B1",
+      "slot": "body",
+      "name": "Demir Kabuk",
+      "threatPoints": 30,
+      "telegraphSeconds": 0.85,
+      "cooldownSeconds": 0.0,
+      "damage": 0,
+      "climateSynergy": "I",
+      "mechanic": "Ön 150 dereceden gelen hasarı %35 azaltır; sırt çekirdeği %15 ek hasar alır.",
+      "counterplay": "Pırpır ile arkaya dolaş veya ekip baskınında iki yönden sıkıştır."
+    },
+    {
+      "id": "KM_B2",
+      "slot": "body",
+      "name": "Kovan Gövde",
+      "threatPoints": 25,
+      "telegraphSeconds": 1.5,
+      "cooldownSeconds": 18.0,
+      "damage": 0,
+      "climateSynergy": "A",
+      "mechanic": "Her 18 sn'de 4 küçük Bit çağırır (XP vermez, baskı kurar).",
+      "counterplay": "Alan hasarlı silah (Kök Çekici) veya Cep Kulesi ile hızla süpür."
+    },
+    {
+      "id": "KM_B3",
+      "slot": "body",
+      "name": "Kristal Çekirdek",
+      "threatPoints": 25,
+      "telegraphSeconds": 1.1,
+      "cooldownSeconds": 9.0,
+      "damage": 14,
+      "climateSynergy": "D",
+      "mechanic": "Kısa süreli parlar ve 2 sn sonra 3,5 m etrafına kırık ışık parçaları saçar.",
+      "counterplay": "Parlama anında mesafe aç, patlama sonrası hemen geri gir."
+    },
+    {
+      "id": "KM_B4",
+      "slot": "body",
+      "name": "Yosun Zırh",
+      "threatPoints": 20,
+      "telegraphSeconds": 1.0,
+      "cooldownSeconds": 15.0,
+      "damage": 0,
+      "climateSynergy": "R",
+      "mechanic": "Her 15 sn'de ortak canın %2'si kadar geçici kabuk kalkanı açar (4 sn sürer).",
+      "counterplay": "Kalkanı kırmaya odaklan; kırılınca 2 sn sersemleme kazanırsın."
+    },
+    {
+      "id": "KM_A1",
+      "slot": "arms",
+      "name": "İkili Tokmak",
+      "threatPoints": 25,
+      "telegraphSeconds": 1.0,
+      "cooldownSeconds": 5.2,
+      "damage": 15,
+      "climateSynergy": "R",
+      "mechanic": "Önce iç çembere, 1 sn sonra dış halkaya vurur; ardından 2 sn açık sırt verir.",
+      "counterplay": "İlk darbeden sonra merkeze girip açık sırtı değerlendir."
+    },
+    {
+      "id": "KM_A2",
+      "slot": "arms",
+      "name": "İpek Ağı",
+      "threatPoints": 20,
+      "telegraphSeconds": 1.2,
+      "cooldownSeconds": 7.5,
+      "damage": 12,
+      "climateSynergy": "O",
+      "mechanic": "Arenayı bölen iki ip hattı gerer; açık geçit en az iki gövde genişliğindedir.",
+      "counterplay": "Açık geçitten süzül veya ipi keserek 2 sn açıklık yarat."
+    },
+    {
+      "id": "KM_A3",
+      "slot": "arms",
+      "name": "Kıskaç Halat",
+      "threatPoints": 30,
+      "telegraphSeconds": 1.05,
+      "cooldownSeconds": 6.5,
+      "damage": 14,
+      "climateSynergy": "I",
+      "mechanic": "Düz hat boyunca kıskaç fırlatır; ıskalarsa 1,2 sn kolunu geri toplar.",
+      "counterplay": "Yan adımla sıyrıl ve toparlanma süresinde maksimum hasar vur."
+    },
+    {
+      "id": "KM_A4",
+      "slot": "arms",
+      "name": "Fırtına Püskürtücü",
+      "threatPoints": 25,
+      "telegraphSeconds": 1.1,
+      "cooldownSeconds": 6.0,
+      "damage": 14,
+      "climateSynergy": "R",
+      "mechanic": "Zemine 3 sn süren dar elektrik şeridi bırakır; su havuzlarını tetikler.",
+      "counterplay": "Su birikintisinden uzak dur, kuru taş hattında pozisyon al."
+    },
+    {
+      "id": "KM_L1",
+      "slot": "legs",
+      "name": "Sıçrayan Pençe",
+      "threatPoints": 20,
+      "telegraphSeconds": 1.1,
+      "cooldownSeconds": 7.0,
+      "damage": 14,
+      "climateSynergy": "A",
+      "mechanic": "Yerde mercan halka açıp 1,1 sn sonra sıçrar; inişte 1 sn bekler.",
+      "counterplay": "Halka dışına çık, inişteki 1 sn beklemeyi vur."
+    },
+    {
+      "id": "KM_L2",
+      "slot": "legs",
+      "name": "Ağır Kök",
+      "threatPoints": 15,
+      "telegraphSeconds": 0.9,
+      "cooldownSeconds": 0.0,
+      "damage": 0,
+      "climateSynergy": "I",
+      "mechanic": "Hareket hızı %20 düşer ama itilemez ve taban cana +%10 bonus ekler.",
+      "counterplay": "Menzilli silah ve element işaretiyle kesintisiz hasar uygula."
+    },
+    {
+      "id": "KM_L3",
+      "slot": "legs",
+      "name": "Buz Kayağı",
+      "threatPoints": 25,
+      "telegraphSeconds": 0.95,
+      "cooldownSeconds": 6.2,
+      "damage": 13,
+      "climateSynergy": "I",
+      "mechanic": "Düz hatta kayarak hücum eder; duvara çarpınca 1,2 sn sersemler.",
+      "counterplay": "Duvara yakın konumlanıp yana sıyrıl, çarpma sersemlemesini kullan."
+    },
+    {
+      "id": "KM_L4",
+      "slot": "legs",
+      "name": "Kırkayak Adımı",
+      "threatPoints": 20,
+      "telegraphSeconds": 0.85,
+      "cooldownSeconds": 0.0,
+      "damage": 0,
+      "climateSynergy": "O",
+      "mechanic": "Dönüş ve takip çevikliği %18 artar, sırtını daha hızlı kapatır.",
+      "counterplay": "Yavaşlatma (Soğuk Mühür) veya çift yönlü pet/ekip baskısı kur."
+    }
+  ],
+  "cosmeticExamples": [
+    {
+      "id": "COS_SKIN_GOLD",
+      "slot": "materialSkin",
+      "name": "Altın Polen Zırhı",
+      "threatPoints": 0,
+      "statBonus": 0
+    },
+    {
+      "id": "COS_SKIN_OBSIDIAN",
+      "slot": "materialSkin",
+      "name": "Obsidyen Cam",
+      "threatPoints": 0,
+      "statBonus": 0
+    },
+    {
+      "id": "COS_AURA_STORM",
+      "slot": "aura",
+      "name": "Fener Kıvılcımı Aurası",
+      "threatPoints": 0,
+      "statBonus": 0
+    },
+    {
+      "id": "COS_ACC_CROWN",
+      "slot": "accessory",
+      "name": "Klan Sancağı ve Tacı",
+      "threatPoints": 0,
+      "statBonus": 0
+    },
+    {
+      "id": "COS_ENTRY_BELL",
+      "slot": "entryCinematic",
+      "name": "Katedral Çanı İnişi",
+      "threatPoints": 0,
+      "statBonus": 0
+    }
+  ]
+}

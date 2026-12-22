@@ -1,0 +1,63 @@
+{
+  "version": "2.0",
+  "currency": "Polen",
+  "hardInvariants": {
+    "payToWinStats": false,
+    "paidLootboxes": false,
+    "paidExtraWarTickets": false,
+    "paidThreatBudgetIncrease": false,
+    "showcaseAffectsMatchmaking": false,
+    "deathScreenAds": false
+  },
+  "polenUnlockables": [
+    "all_characters",
+    "all_weapons_and_workshop_variants",
+    "all_pets",
+    "all_16_monster_mechanical_parts",
+    "base_player_and_weapon_skins",
+    "sera_decor_and_base_domes",
+    "base_monster_paints"
+  ],
+  "realMoneyCatalog": [
+    {
+      "id": "RM_PLAYER_LEGENDARY",
+      "category": "player_cosmetic",
+      "description": "Efsanevi yağmurluk, özel vuruş izi ve pet kostümleri",
+      "combatAdvantage": false
+    },
+    {
+      "id": "RM_SERA_THEME",
+      "category": "sera_cosmetic",
+      "description": "Kış Bahçesi / Yıldız Kubbesi gibi üst düzey sera temaları",
+      "combatAdvantage": false
+    },
+    {
+      "id": "RM_MONSTER_PRESTIGE",
+      "category": "clan_monster_cosmetic",
+      "description": "Kök Muhafızı efsanevi kaplama, aura, sancak ve giriş sinematiği (Klan Sandığı ortak katkısı destekli)",
+      "combatAdvantage": false
+    },
+    {
+      "id": "RM_STATION_BEACON_7D",
+      "category": "clan_showcase",
+      "durationDays": 7,
+      "description": "7 günlük İstasyon Feneri: Keşfet şeridinde 3B canavar önizlemesi ve işe alım vitrini",
+      "combatAdvantage": false,
+      "matchmakingEffect": false
+    },
+    {
+      "id": "RM_STATION_BEACON_30D",
+      "category": "clan_showcase",
+      "durationDays": 30,
+      "description": "30 günlük İstasyon Feneri: Öne çıkan istasyon vitrini ve özel işe alım etiketleri",
+      "combatAdvantage": false,
+      "matchmakingEffect": false
+    }
+  ],
+  "showcaseTransparencyFields": [
+    "weeklyActiveMemberPercent",
+    "last5WarRecord",
+    "clanLeagueTier",
+    "freeOrganicListVisibleBelow"
+  ]
+}

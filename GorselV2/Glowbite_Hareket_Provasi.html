@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GLOWBITE · İkiz Darbe</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071f2d;color:#fce7be;font:16px/1.5 system-ui, sans-serif}main{max-width:940px;padding:24px 24px 40px;margin:auto}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:18px}.over{font:bold 12px system-ui;color:#67e5c8;letter-spacing:2px}h1{margin:4px 0;font:700 clamp(27px,4.7vw,42px) Georgia,serif;letter-spacing:-1px}p{margin:6px 0 14px;color:#bdd1d0}button,select{font:inherit;cursor:pointer;border-radius:9px;color:#fce7be;border:1px solid #517381;background:#123443;font-size:15px;padding:9px 15px;font-weight:600}button:hover,button:focus-visible,select:focus-visible{border-color:#67e5c8}#play{background:#fcb82d;color:#062533;min-width:116px;border-color:#fcb82d}.num{font: bold 28px ui-monospace,monospace;color:#67e5c8}#scene{display:block;width:100%;height:auto;border-radius:14px;background:#153749}.bar{padding:18px 0 4px}input[type=range]{accent-color:#67e5c8;width:100%;margin:15px 0 0;cursor:pointer;height:24px}nav{gap:5px;margin:14px 0}nav button{flex:1;font-size:13px;line-height:1.3;padding:10px 4px;min-width:82px}nav b{display:block;font-size:16px;color:#67e5c8;margin-bottom:3px}button.sel{border-color:#fcb82d;background:#39433f}button.sel b{color:#fcb82d}.info{border-top:1px solid #43636b;padding-top:14px}.info strong{font-size:20px}small{font-size:13px;color:#a3bfbd}label{display:flex;align-items:center;gap:5px}input{accent-color:#fcb82d}#note{min-height:48px}#moves{display:flex;gap:7px;flex-wrap:wrap}#moves button{padding:8px 12px} @media(max-width:560px){main{padding:16px 12px}nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{font-size:12px;min-width:0}.num{font-size:22px} .row{gap:7px}small{line-height:1.35} #play{min-width:90px}}
+</style>
+<main><header><div><div class="over">GLOWBITE &nbsp; / &nbsp; 06 &nbsp; • &nbsp; HAREKET PROVASI</div><h1>İkiz Darbe</h1></div><div><label><input type=checkbox id="echo" checked> İkinci yay</label><label><input type=checkbox id="reduce"> Az hareket</label></div></header>
+<svg viewBox="0 -25 720 355" id="scene" role="img" aria-label="Mira’nın çekici ve Pırpır’ın yankısı için yandan zamanlama şeması">
+<defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#0e2f42"/><stop offset="1" stop-color="#295462"/></linearGradient>
+<linearGradient id="coat" x2=".28" y2="1"><stop stop-color="#ffd568"/><stop offset="1" stop-color="#ec9923"/></linearGradient>
+<linearGradient id="shell" x2=".4" y2="1"><stop stop-color="#966e94"/><stop offset="1" stop-color="#4c3a5a"/></linearGradient>
+<path id="glint" d="M0 -14L3 -3 11 0 3 3 0 14 -3 3 -11 0 -3 -3Z" fill="#ffedbd"/>
+<g id="wings" fill="#86e0cb" fill-opacity=".68" stroke="#b7ebe0" stroke-width="1.5"><path d="M0 0Q-35 -46 -47 -25T0 0M0 0Q-42 -12 -41 5T0 0"/><path d="M-39 -26L-1 0M-31 3L-1 0"/></g>
+</defs>
+<rect y="-25" width="720" height="355" fill="url(#bg)"/>
+<g stroke="#5f959a" fill="none" opacity=".22" stroke-width="4"><path d="M65 234V78Q360 -122 655 78V234 M0 140H720 M0 224H720 M140 37V223M360 0V224M580 37V223"/><path d="M12 330L190 225M249 330L296 225M470 330L421 225M708 330L540 225M0 268H720" stroke-width="2"/></g>
+<g fill="#082937" opacity=".66"><ellipse cx="250" cy="269" rx="94" ry="13"/><ellipse cx="497" cy="258" rx="69" ry="10"/></g>
+<g fill="#b7d1cc" font-family="system-ui" font-size="12" letter-spacing="2"><text x="24" y="29">MİRA</text><text x="696" y="29" text-anchor="end">PIRPIR</text></g>
+<g id="beetle">
+<g stroke="#392d40" stroke-width="9" fill="none" stroke-linecap="round"><path d="M464 221 Q436 213 438 246 M487 224 Q476 232 477 249 M510 222 Q520 236 520 250 M531 217 Q552 220 552 244"/></g>
+<path d="M445 215Q447 167 502 164Q549 167 548 219Q489 238 445 215" fill="url(#shell)" stroke="#362d44" stroke-width="4"/>
+<path d="M494 166Q522 184 517 225M472 177Q491 185 492 222" stroke="#372a42" stroke-width="3" fill="none"/>
+<ellipse cx="461" cy="215" rx="26" ry="20" fill="#3d2d49"/><path d="M442 208l11 6m12 1 9-7" stroke="#ff8956" stroke-width="6" stroke-linecap="round"/>
+<path d="M464 187Q486 156 534 173" fill="none" stroke="#cc99b8" stroke-width="3"/>
+</g>
+<g id="slash" fill="#67e5c8"><path d="M192 88Q243 15 357 40Q423 52 459 167L437 157Q421 75 356 53Q263 21 192 88Z"/><path d="M373 36Q420 48 448 107Q415 53 373 36"/></g>
+<g id="echoArc" fill="#fcb82d"><path d="M613 111Q530 95 479 179L495 165Q529 123 613 111Z"/><path d="M602 99Q547 92 512 130Q551 99 602 99"/></g>
+<g id="legs" stroke="#211e2a" stroke-width="4" fill="#563f33"><path d="M223 211L249 211L223 257Q242 256 243 269H187Q184 251 202 235Z"/><path d="M266 205L287 208L293 245Q317 244 316 263H265L262 240Z"/></g>
+<g id="backArm"></g>
+<g id="body">
+<path d="M224 148L276 153L301 223Q259 238 197 220Z" fill="url(#coat)" stroke="#704626" stroke-width="3"/>
+<path d="M217 192L292 196" stroke="#593d29" stroke-width="10"/>
+<g id="scarf"><path d="M228 143Q188 129 169 147T107 153L128 171L115 186Q146 193 186 168L233 163Z" fill="#325b93" stroke="#132e51" stroke-width="3"/><path d="M137 163l8 10m0-10-8 10m13-12 7 10m1-11-9 11" stroke="#ffebc6" stroke-width="2"/></g>
+<g transform="translate(190 173) rotate(16)"><rect width="30" height="42" rx="7" fill="#dc8731" stroke="#563f34" stroke-width="5"/><path d="M15 34V23Q-1 21 6 12Q14 14 15 22Q21 9 26 15Q26 23 15 24" fill="#ffdc66" stroke="#ffed8d" stroke-width="2"/></g>
+<path d="M225 143Q158 134 184 107Q217 33 283 75Q314 101 299 141Q273 166 225 143Z" fill="url(#coat)" stroke="#704626" stroke-width="3"/>
+<path d="M277 84C282 99 247 102 248 143" stroke="#fff3b8" stroke-width="3" fill="none" stroke-dasharray="5 5"/>
+<path d="M208 120Q207 92 239 92Q235 121 208 120Z" fill="#446749" stroke="#ffdaa4" stroke-dasharray="3 3" stroke-width="2"/>
+<path d="M213 117L231 99" stroke="#98bd7d" stroke-width="2"/>
+<path d="M273 139Q250 124 281 93Q304 93 303 119Q301 142 273 139" fill="#062533"/>
+<path d="M277 122q3-14 8-3m7-3q2-10 6-2" stroke="#67e5c8" stroke-width="4" stroke-linecap="round" fill="none"/>
+<path d="M214 136Q257 154 289 141L288 156Q252 173 211 149Z" fill="#325b93" stroke="#102d46" stroke-width="2"/></g>
+<g id="frontArm"><g id="arm">
+<path d="M0 0L39 0" stroke="#78471f" stroke-width="29" stroke-linecap="round"/><path d="M0 0L39 0" stroke="#ecaa2f" stroke-width="23" stroke-linecap="round"/>
+<rect x="34" y="-6" width="114" height="12" rx="5" fill="#99623d" stroke="#482f25" stroke-width="3"/>
+<path d="M72 -6l-4 12m16-12-4 12m16-12-4 12" stroke="#412f29" stroke-width="3"/>
+<ellipse cx="47" cy="-1" rx="15" ry="15" fill="#5b4133" stroke="#251c17" stroke-width="2"/>
+<rect x="118" y="-36" width="46" height="72" rx="6" fill="#416574" stroke="#102f3b" stroke-width="4"/>
+<path d="M121 -27H161M121 27H161" stroke="#b8bab0" stroke-width="13"/>
+<path d="M130 -16H153V16H130Z" fill="#196570"/><path d="M140 11V0Q124 -12 140 -6Q153 -13 148 -2L141 2" fill="#67e5c8" stroke="#8bffe1" stroke-width="2"/>
+</g></g>
+<g id="pet">
+<g id="leftWing"><use href="#wings"/></g><g id="rightWing"><use href="#wings" transform="scale(-1 1)"/></g>
+<ellipse rx="14" ry="20" cy="12" fill="#ffc64c" stroke="#836335" stroke-width="3"/>
+<path d="M-12 19Q0 24 12 19" stroke="#915933" stroke-width="3" fill="none"/>
+<path d="M-6 -10Q-20 -34 -22 -25M6 -10Q16 -34 19 -25" stroke="#ffe095" stroke-width="2" fill="none"/>
+<circle r="18" cy="-4" fill="#0e2732" stroke="#dda342" stroke-width="4"/>
+<path d="M-12 -3q4-10 8 0m5 0q4-10 8 0" stroke="#88f3d7" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>
+<g id="sparks"><use href="#glint" x="448" y="178"/><use href="#glint" x="471" y="147"/><use href="#glint" x="421" y="191"/></g>
+<g id="pops"><use href="#glint" x="498" y="173"/><use href="#glint" x="484" y="147"/><use href="#glint" x="468" y="169"/></g>
+<text x="24" y="310" fill="#fce7be" font-family="system-ui" font-size="15" id="phase">Temas</text><text x="695" y="310" text-anchor="end" fill="#bcdbd6" font-size="14" font-family="system-ui">Yandan poz etüdü</text></svg>
+<div class="row bar"><div id="moves"><button id="play">Oynat</button><button id="prev" aria-label="Önceki kare">−1 kare</button><button id="next" aria-label="Sonraki kare">+1 kare</button></div><div class="row"><select id="speed" aria-label="Hız"><option value=".25" selected>¼ hız</option><option value=".5">½ hız</option><option value="1">1× hız</option></select><select id="fps" aria-label="Kare adımı"><option value="60">60 FPS</option><option value="30">30 FPS</option></select></div><output class="num" id="time"></output></div>
+<input type="range" min="0" max="800" step="1" id="seek" value="180" aria-label="Klip zamanı"><nav id="keys"></nav>
+<section class="info"><strong id="name"></strong><p id="note"></p><small>Birincil temas 180 ms. İsabette yalnızca Mira’nın pozunu 35 ms tut. Pırpır’ın yankısı uygun yayın 250 ms ardından gelir. Bu şema gerçek Unity görüntüsü veya performans ölçümü içermez. FPS seçimi kare adımını belirler.</small></section>
+</main>
+<script>
+const M={"version":2,"timeUnit":"ms","origin":"Presentation time of an eligible attack. Primary hit at 180, equivalent to offset 0 from simulation contact.","sampleFps":[30,60],"presentationToleranceFrames":1,"hammer":{"windup":110,"swing":70,"holdOnHit":35,"return":140,"hit":180,"release":215,"end":355,"missEnd":320,"clock":"view-only","interpolation":"smoothstep","keyColumns":["timeMs","shaftDegreesFromRightInScreenSpace","chestDegrees","bodyDropPctHeight","scarfDegrees"],"keys":[[0,-52,0,0,0],[70,-92,-10,4,-3],[110,-128,-17,6,-10],[145,-68,0,0,-17],[180,-10,13,3,-22],[215,-10,13,3,-22],[255,3,17,5,-9],[310,-34,6,2,9],[355,-52,0,0,0]]},"twin":{"id":"MP","triggerArcModulo":2,"offset":250,"power":0.55,"echoInDemo":430,"recursion":false,"drawPetFrom":340,"settle":590},"note":"Sahne 06 poz etüdünde 2. yay çekiç temasıyla hizalanır. Gerçek MP yalnız uygun yaydan gelir. Her çekiç vuruşu MP değildir.","motion":{"moveLean":70,"scarfFollow":100,"rifleKick":50,"rifleReturn":90,"pickup":[120,180],"bossWarningMin":850,"evolution":[250,350],"ticketPress":75,"ticketReturn":125,"ticketScale":0.965,"tabFade":135,"cardStagger":35,"cardReveal":110,"cardInputGuard":180,"homeBreath":3600,"fireflyBob":2200,"tram":18000,"profilePage":260},"test":{"clipMs":800,"poses":[0,110,180,215,355,430,590],"demoCards":["P1","M1","M2","M3","P2"],"timeVerification":"Rendered frames within one frame of requested time. Validate simulation offsets separately using recorded events and source tests."}};
+const el=id=>document.getElementById(id),tr=(id,s)=>el(id).setAttribute('transform',s),fade=(id,v)=>el(id).setAttribute('opacity',Math.min(1,Math.max(0,v)));
+const stops=M.test.poses, desc=['Hazır','Kurulum','Temas','Bırak','Denge','Yankı','Sönüş'], notes=[
+'Mira ağırlığını arka ayağa aktarırken sapı geri alır. Hareket girdisi açık kalır.',
+'110 ms sonunda omuz geride. Savuruş için 70 ms kaldı.',
+'Çekiç temas etti. Gövde ile silah 35 ms aynı pozda kalır. Hedef ve Pırpır hareket etmeyi sürdürür.',
+'140 ms süren toparlanma başlar. Önce sap ağırlığıyla aşağı iner, atkı arkadan yetişir.',
+'Mira dengede. Uygun ikinci yayda Pırpır ters yönden yaklaşır.',
+'İlk temastan 250 ms sonra tek bir karşı yay. Bu yankı yeni bir yankı üretmez.',
+'İzler kapanır. Sıradaki girişe hazır olan karakteri efektlerle örtme.'];
+let t=180,playing=false,last=0,rafId=0;
+const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>(x=clamp(x),x*x*(3-2*x));
+function pause(){cancelAnimationFrame(rafId);playing=false;el('play').textContent='Oynat'}
+function jump(v){pause();t=Math.min(800,Math.max(0,v));draw()}
+stops.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML='<b>'+s+'</b>'+desc[i];b.onclick=()=>jump(s);el('keys').appendChild(b)});
+function draw(){
+const low=el('reduce').checked,echo=el('echo').checked;
+let idx=0;stops.forEach((s,i)=>{if(s<=t+.0001)idx=i;});[...el('keys').children].forEach((b,i)=>b.classList.toggle('sel',i===idx));
+let label=desc[idx],note=notes[idx];if(!echo && (idx==5||idx==4)){label="Tek yay";note="Bu vuruş ilk yay. Pırpır yeni bir isabet üretmez."}
+el('time').textContent=Math.round(t)+' ms';el('seek').value=t;el('phase').textContent=label;el('name').textContent=label;el('note').textContent=note;
+const K=M.hammer.keys;let j=1;while(j<K.length-1&&t>K[j][0])j++;
+let a=K[j-1],b=K[j],z=smooth((t-a[0])/(b[0]-a[0]));
+let [ms,ang,lean,down,tail]=a.map((n,i)=>n+(b[i]-n)*z);
+const strength=low?.28:1;lean*=strength;down*=1.7*strength;tail*=strength;
+tr('body','translate(0 '+down+') rotate('+lean+' 252 221)');tr('scarf','rotate('+tail+' 225 151)');
+const pull=smooth((-ang-62)/66);
+tr('arm','translate('+(285+lean*.8-15*pull)+' '+(185+down-46*pull)+') rotate('+ang+')');
+const decay=(s,d)=>t>=s?1-smooth((t-s)/d):0;
+const sway=echo?smooth((t-330)/100)-smooth((t-430)/160):0;
+tr('pet','translate('+(578-sway*(low?10:53))+' '+(87+sway*(low?3:52)+(low?0:4*Math.sin(t*.009)))+') rotate('+(-20*sway*strength)+')');
+let wa=low?0:18*Math.sin(t*.038);tr('leftWing','rotate('+wa+')');tr('rightWing','rotate('+(-wa)+')');
+const d=decay(180,115),f=echo?decay(430,115):0;
+tr('beetle','translate('+(15*d-9*f)*strength+' 0) rotate('+((d-f)*8*strength)+' 485 258)');
+fade('slash',smooth((t-143)/37)*(1-smooth((t-198)/(low?30:106))));fade('echoArc',echo?smooth((t-382)/48)*(1-smooth((t-430)/125)):0);fade('sparks',low?0:d);fade('pops',low?0:f)
+}
+function run(now){if(!playing)return;t=Math.min(800,t+(now-last)*Number(el('speed').value));last=now;draw();if(t>=800)pause();else rafId=requestAnimationFrame(run)}
+el('play').onclick=()=>{if(playing){pause();return}if(t>=800||t===180)t=0;last=performance.now();playing=true;el('play').textContent='Durdur';rafId=requestAnimationFrame(run)};
+el('seek').oninput=e=>jump(+e.target.value);el('echo').onchange=el('reduce').onchange=draw;
+el('prev').onclick=()=>jump(t-1000/Number(el('fps').value));el('next').onclick=()=>jump(t+1000/Number(el('fps').value));draw();
+</script></html>

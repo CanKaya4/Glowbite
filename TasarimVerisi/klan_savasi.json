@@ -1,0 +1,36 @@
+{
+  "version": "2.0",
+  "brackets": [
+    5,
+    10,
+    16
+  ],
+  "prepHours": 24,
+  "warHours": 24,
+  "hpPerParticipant": 1500,
+  "ticketsPerPlayer": 2,
+  "raidDurationSeconds": 90,
+  "maxCoopPartySize": 3,
+  "coopTicketRule": "each_party_member_consumes_1_ticket",
+  "teamWeakpointBreakBonus": 0.15,
+  "teamWeakpointBreakSeconds": 3.0,
+  "scoutRevealAfterFirstRaid": true,
+  "disconnectAutoHelperDelaySeconds": 10,
+  "tieBreakerOrder": [
+    "monster_defeated",
+    "fewer_tickets_spent",
+    "higher_remaining_hp_ratio",
+    "faster_total_clear_seconds"
+  ],
+  "rewards": {
+    "winnerPolenPerMember": 140,
+    "loserMinPolenPerMember": 90,
+    "loserDamageScaleMaxBonus": 25,
+    "winnerStationTrophyStatue": true
+  },
+  "fairnessInvariants": {
+    "extraTicketsPurchasable": false,
+    "showcaseAffectsMatchmaking": false,
+    "ownedSkinsAffectRaidStats": false
+  }
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "R",
+    "name": "Cam Sera",
+    "spots": "Fide tezgâhı / vana köprüsü / çatı bahçesi",
+    "climate": "Yağmur",
+    "boss": "Çan Kanat",
+    "plant": "Cam sümbülü",
+    "sign": "Su birikintisi, çan"
+  },
+  {
+    "id": "A",
+    "name": "Kızıl Bahçe",
+    "spots": "Hasat yolu / elma presi / değirmen",
+    "climate": "Sonbahar",
+    "boss": "Yaprak Terzisi",
+    "plant": "Alev akçaağacı",
+    "sign": "Yaprak girdabı, ahşap"
+  },
+  {
+    "id": "I",
+    "name": "Kutup Hattı",
+    "spots": "Peron / tünel / saat kulesi",
+    "climate": "Kar",
+    "boss": "Buz Delici",
+    "plant": "Kar yıldızı",
+    "sign": "Ray, keçe vurmalı"
+  },
+  {
+    "id": "D",
+    "name": "Ayna Çölü",
+    "spots": "Gölgelik / ayna tarlası / güneş ocağı",
+    "climate": "Kum",
+    "boss": "Prizma",
+    "plant": "Cam kaktüs",
+    "sign": "Yansıtıcı, seramik"
+  },
+  {
+    "id": "O",
+    "name": "Yörünge",
+    "spots": "Hava kilidi / sera halkası / gözlemevi",
+    "climate": "Yıldız tozu",
+    "boss": "Tutulma",
+    "plant": "Ay nilüferi",
+    "sign": "Yörünge, derin koro"
+  }
+]

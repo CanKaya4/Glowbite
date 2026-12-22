@@ -1,0 +1,7 @@
+# GLOWBITE (v2.0)
+
+- Türkçe yanıtla. Önce DURUM.md ve istenen tek Gorevler/Tnn.md dosyasını aç. Orada işaret edilen belgeleri ve değişikliğe doğrudan bağlı dosyaları oku. Tüm projeyi, resimleri ve belgeleri tarama. Library, Temp, Logs, obj, Build, Packages/PackageCache ve .git içeriklerini bağlama alma.
+- Mevcut Unity sürümünü, paketlerini ve .meta kimliklerini koru. Kendi varlıklarını Assets/Glowbite altında tut. Can, kart, zaman, klan canavarı bütçesi (100 TP), savaş bileti ve ödül kurallarını sunumdan (Unity sahne katmanından) tamamen ayır. Sabit kimlikleri TasarimVerisi dosyalarından al. Denge değişirse veri ve test birlikte güncellenir.
+- **Zanaat ve Anti-AI-Slop İlkesi:** Görsel, animasyon ve UI üretilen her görevde `.agents/rules/zanaat.md` kuralını uygula. Varsayılan kapsül düşman, düz gri Unity UI, ham AI görsel yapıştırma veya cansız lineer hareket bırakma. Siluet, malzeme dili (cam/pirinç/sıcak fener ışığı), vuruş ağırlığı ve mikro etkileşim her aşamada özenli olmalı.
+- **Adalet ve Oyun Sözleşmesi:** Sağ el veya sol el, tek parmak, otomatik saldırı. Pil veya zorunlu fener yok. Ücretle lig veya klan savaşı gücü (hasar, can, ekstra bilet, TP artışı) asla alınamaz; gerçek para yalnızca üst düzey kozmetik, klan canavarı prestij görünümü ve İstasyon Feneri vitrininde geçer. Uyarı süresi (>= 0,85 sn) ve oyun sonucu cihaz kalitesine bağlı olamaz.
+- Çalışmanın sonunda değişen yolları, test kanıtını ve gerçek eksiği DURUM.md içinde kısa tut. Yapılmayan teste “çalıştırılmadı” yaz. Sonraki göreve yalnızca istenirse geç.

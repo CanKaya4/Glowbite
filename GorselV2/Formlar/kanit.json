@@ -1,0 +1,86 @@
+{
+  "screen": "06",
+  "run": "",
+  "build": "",
+  "scope": "probe",
+  "source": "",
+  "fps": 60,
+  "events": [
+    {
+      "name": "primary",
+      "ms": null
+    },
+    {
+      "name": "holdEnd",
+      "ms": null
+    },
+    {
+      "name": "echo",
+      "ms": null
+    }
+  ],
+  "echoPower": null,
+  "echoRecursive": null,
+  "views": [
+    {
+      "id": "9x16",
+      "image": "normal.png",
+      "targets": [
+        {
+          "id": "pause",
+          "xywhPx": []
+        }
+      ],
+      "stateImage": "degisim.png"
+    },
+    {
+      "id": "9x20",
+      "image": "uzun.png",
+      "targets": [
+        {
+          "id": "pause",
+          "xywhPx": []
+        }
+      ],
+      "stateImage": "uzun-degisim.png"
+    }
+  ],
+  "frames": [
+    {
+      "poseMs": 0,
+      "observedMs": null,
+      "file": "poz-0.png"
+    },
+    {
+      "poseMs": 110,
+      "observedMs": null,
+      "file": "poz-110.png"
+    },
+    {
+      "poseMs": 180,
+      "observedMs": null,
+      "file": "poz-180.png"
+    },
+    {
+      "poseMs": 215,
+      "observedMs": null,
+      "file": "poz-215.png"
+    },
+    {
+      "poseMs": 355,
+      "observedMs": null,
+      "file": "poz-355.png"
+    },
+    {
+      "poseMs": 430,
+      "observedMs": null,
+      "file": "poz-430.png"
+    },
+    {
+      "poseMs": 590,
+      "observedMs": null,
+      "file": "poz-590.png"
+    }
+  ],
+  "report": "inceleme.md"
+}
