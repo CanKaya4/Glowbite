@@ -31,7 +31,8 @@ namespace Glowbite.Sunum
 
         private Vector3 IleriYatay => Quaternion.Euler(0f, sapmaDerece, 0f) * Vector3.forward;
 
-        private Vector3 OdakHedefi(Vector3 p) => new Vector3(p.x * 0.55f, 0.3f, p.z * 0.55f) + IleriYatay * odakZOfset;
+        // Hedef tam takip edilir: adil doğuşun "görüş dışı" hesabı (SavasSabitleri.Gorus*) buna dayanır.
+        private Vector3 OdakHedefi(Vector3 p) => new Vector3(p.x, 0.3f, p.z) + IleriYatay * odakZOfset;
 
         private void Awake()
         {

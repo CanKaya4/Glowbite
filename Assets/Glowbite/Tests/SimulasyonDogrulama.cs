@@ -7,7 +7,7 @@ using Glowbite.Simulasyon;
 
 namespace Glowbite.Tests
 {
-    public static class SimulasyonDogrulama
+    public static partial class SimulasyonDogrulama
     {
         public static string TumunuCalistir(string kurallarJsonYolu = null)
         {
@@ -76,6 +76,8 @@ namespace Glowbite.Tests
             Calistir("BolumVerisiUyumTesti", () => BolumVerisiUyumTesti(kurallarJsonYolu), ref gecen);
             Calistir("BolumKilidiZaferleAcilirVeKalicidirTesti", BolumKilidiZaferleAcilirVeKalicidirTesti, ref gecen);
             Calistir("BolumCarpanlariVeDalgaSayisiUygulanirTesti", BolumCarpanlariVeDalgaSayisiUygulanirTesti, ref gecen);
+
+            SektorTestleri(kurallarJsonYolu, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }

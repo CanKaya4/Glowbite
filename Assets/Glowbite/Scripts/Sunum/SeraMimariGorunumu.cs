@@ -35,7 +35,7 @@ namespace Glowbite.Sunum
         public void Guncelle(DalgaSavasSimulasyonu sim, float dt)
         {
             float hedef = sim.BolgeAcik
-                ? Mathf.InverseLerp(sim.Sabitler.BolgeSinirY - 0.6f, sim.Sabitler.BolgeSinirY + 1.2f, sim.OyuncuKonum.Y)
+                ? Mathf.InverseLerp(sim.KuzeyCizgisi - 0.6f, sim.KuzeyCizgisi + 1.2f, sim.OyuncuKonum.Y)
                 : 0f;
             float yeni = Mathf.MoveTowards(_kuzeylik, hedef, dt * 1.6f);
             if (Mathf.Approximately(yeni, _kuzeylik)) return;

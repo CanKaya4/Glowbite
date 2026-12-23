@@ -159,6 +159,11 @@
     "chargeCooldown": 2.6,
     "recoverSeconds": 1.2
   },
+  "runner": { "contactDamage": 12, "lungeRange": 5.2, "warn": 0.85, "lungeLength": 7, "lungeSpeed": 11, "lungeHalfWidth": 0.8, "lungeCooldown": 2.2, "recoverSeconds": 0.35, "stunSeconds": 1 },
+  "shell": { "contactDamage": 9, "frontReduction": 0.35, "frontArc": 150, "turnDegrees": 110 },
+  "crate": { "triggerRadius": 1.2, "fuseSeconds": 0.6, "radius": 2.5, "damage": 45, "knockback": 1.8, "bodyRadius": 0.5 },
+  "fairSpawn": { "reactionSeconds": 1.5, "nestWarnSeconds": 1.2, "nestMinDistance": 4.5, "memberInterval": 0.2 },
+  "focus": { "seconds": 2, "tapRadius": 0.9 },
   "generator": {
     "zoneLimitY": 2.6,
     "x": 2.4,

@@ -23,6 +23,10 @@ namespace Glowbite.Sunum
         [SerializeField] private GameObject jeneratorPrefab;
         [SerializeField] private GameObject bossPrefab;
 
+        [Header("Kırmızı kasa ve böcek yuvası: pivot tabanda. Boşsa mevcut sandık/saksı yer tutucudur")]
+        [SerializeField] private GameObject kasaPrefab;
+        [SerializeField] private GameObject yuvaPrefab;
+
         /// <summary>Bölüme özel model seti. Boş alan yukarıdaki varsayılanda kalır.</summary>
         [Serializable]
         private struct BolumTemasi
@@ -41,6 +45,8 @@ namespace Glowbite.Sunum
 
         public GameObject JeneratorPrefab => jeneratorPrefab;
         public GameObject BossPrefab => bossPrefab;
+        public GameObject KasaPrefab => kasaPrefab;
+        public GameObject YuvaPrefab => yuvaPrefab;
 
         /// <summary>CevreKur'dan önce çağrılır. Bölüm sahne açılışında sabittir.</summary>
         public void TemaSec(string bolumId)

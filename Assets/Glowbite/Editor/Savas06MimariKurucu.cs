@@ -38,7 +38,7 @@ namespace Glowbite.Editor
             Debug.Log("Savas06: sera mimarisi ve Boss materyalleri baglandi.");
         }
 
-        private static Material Turev(string ad, string kaynakAd, Color renk)
+        public static Material Turev(string ad, string kaynakAd, Color renk)
         {
             string yol = Kok + "Savas06/" + ad + ".mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(yol);

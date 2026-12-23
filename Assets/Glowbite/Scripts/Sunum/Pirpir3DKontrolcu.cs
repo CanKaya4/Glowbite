@@ -12,6 +12,25 @@ namespace Glowbite.Sunum
         [SerializeField] private float donusHiz = 1.65f;
 
         private float _aci;
+        private Vector3 _dolanmaKonum;
+        private bool _dolaniyor;
+        private float _dolanmaAgirlik;
+
+        /// <summary>Simülasyondaki yer: Kabuk'un arkasına geçerken kemik yörüngesinden buraya uçar.</summary>
+        public void DolanmaAyarla(bool dolaniyor, Vector3 konum)
+        {
+            _dolaniyor = dolaniyor;
+            if (dolaniyor) _dolanmaKonum = konum;
+        }
+
+        // Animator kemiği her kare yazar; dolanma onun üstüne LateUpdate'te karıştırılır.
+        private void LateUpdate()
+        {
+            _dolanmaAgirlik = Mathf.MoveTowards(_dolanmaAgirlik, _dolaniyor ? 1f : 0f, Time.deltaTime * 5f);
+            if (_dolanmaAgirlik <= 0f) return;
+            Transform t = pirpirBone != null ? pirpirBone : transform;
+            t.position = Vector3.Lerp(t.position, _dolanmaKonum, Mathf.SmoothStep(0f, 1f, _dolanmaAgirlik));
+        }
 
         public Transform PirpirBone
         {

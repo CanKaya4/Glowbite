@@ -1,0 +1,318 @@
+using System;
+using System.Collections.Generic;
+
+namespace Glowbite.Simulasyon
+{
+    public sealed class BocekYuvasi
+    {
+        public int Id;
+        public SimVektor2 Konum;
+        /// <summary>Sıfırdan büyükken yuva titreşir; bitmeden düşman çıkmaz.</summary>
+        public float UyariKalan;
+        public bool Mesgul;
+    }
+
+    // Adil doğuş: her düşman görüş dışı bir girişten veya titreşmiş bir yuvadan gelir.
+    // Güvenli kaynak yoksa grup bekler; çıkış anında kaynak güvensizse başka kaynağa kayar.
+    public sealed partial class DalgaSavasSimulasyonu
+    {
+        private sealed class DogusGrubu
+        {
+            public readonly List<DusmanTuru> Uyeler = new List<DusmanTuru>(4);
+            public float Zaman;
+            public int Sonraki;
+            public float AralikKalan;
+            /// <summary>-1 seçilmedi; 0..giriş-1 giriş; sonrası yuva.</summary>
+            public int Kaynak = -1;
+            public int Kacinilan = -1;
+        }
+
+        private static readonly float[] GrupZamanlari = { 0f, 5f, 10f, 15f }; // kurallar.json campaign.spawnAt
+        private const float DalgaArasiSn = 1.2f;
+        private const float BosAlandaBeklemeSn = 0.6f;
+        private const int SuruEsigi = 6;
+        private const int YakinKaynakSecenegi = 3;
+
+        public List<BocekYuvasi> Yuvalar { get; } = new List<BocekYuvasi>(8);
+        private readonly List<DogusGrubu> _gruplar = new List<DogusGrubu>(16);
+        private readonly List<SimVektor2> _girisler = new List<SimVektor2>(16);
+        private readonly List<int> _kaynakAday = new List<int>(24);
+        private float _dogusSaat;
+        private int _sonKaynak = -1;
+
+        public int BekleyenDusmanSayisi
+        {
+            get
+            {
+                int say = 0;
+                for (int i = 0; i < _gruplar.Count; i++) say += _gruplar[i].Uyeler.Count - _gruplar[i].Sonraki;
+                return say;
+            }
+        }
+
+        private void KaynaklariKur()
+        {
+            _girisler.Clear();
+            Yuvalar.Clear();
+            _gruplar.Clear();
+            _dogusSaat = 0f;
+            _sonKaynak = -1;
+            if (Harita != null)
+            {
+                _girisler.AddRange(Harita.Girisler);
+                for (int i = 0; i < Harita.Yuvalar.Length; i++) Yuvalar.Add(new BocekYuvasi { Id = i, Konum = Harita.Yuvalar[i] });
+                return;
+            }
+            // Haritasız arenada (test) girişler kenar ve köşelerdir.
+            float x = ArenaYariGenislik - 0.8f, y = ArenaYariDerinlik - 0.8f;
+            for (int i = -1; i <= 1; i++)
+            {
+                for (int j = -1; j <= 1; j++)
+                {
+                    if (i != 0 || j != 0) _girisler.Add(new SimVektor2(i * x, j * y));
+                }
+            }
+        }
+
+        /// <summary>Dalga bileşimi. 1-3 TasarimVerisi/sera_dalgalari.json ile aynıdır (test kilitler).</summary>
+        public static int DalgaAdedi(int duzen, DusmanTuru tur)
+        {
+            switch (tur)
+            {
+                case DusmanTuru.Bit: return duzen == 3 ? 10 : duzen == 4 ? 14 : duzen == 5 ? 6 : 12;
+                case DusmanTuru.Kosucu: return duzen == 2 ? 2 : duzen == 3 ? 3 : duzen == 4 ? 4 : 0;
+                case DusmanTuru.Kabuk: return duzen == 3 ? 1 : duzen == 4 ? 2 : 0;
+                default: return duzen == 5 ? 1 : 0;
+            }
+        }
+
+        private void DalgaDogur(int dalga, List<DalgaOlayi> olaylar)
+        {
+            Dusmanlar.Clear();
+            _gruplar.Clear();
+            for (int i = 0; i < Yuvalar.Count; i++) { Yuvalar[i].UyariKalan = 0f; Yuvalar[i].Mesgul = false; }
+
+            // Son dalga boss; aradaki fazladan dalgalar 4. dalga düzenini tekrarlar.
+            int duzen = dalga >= ToplamDalga ? 5 : Math.Min(dalga, 4);
+            float ilk = dalga == 1 ? 0f : DalgaArasiSn;
+            GruplaraBol(DusmanTuru.Tokmak, DalgaAdedi(duzen, DusmanTuru.Tokmak), ilk, 0);
+            GruplaraBol(DusmanTuru.Bit, DalgaAdedi(duzen, DusmanTuru.Bit), ilk, 0);
+            // Koşucu ve Kabuk ilk gruptan sonra, sürüden ayrı bir kaynaktan gelir.
+            GruplaraBol(DusmanTuru.Kosucu, DalgaAdedi(duzen, DusmanTuru.Kosucu), ilk, 1);
+            GruplaraBol(DusmanTuru.Kabuk, DalgaAdedi(duzen, DusmanTuru.Kabuk), ilk, 1);
+
+            _dogusSaat = 0f;
+            DalgaBaslangicDusmanSayisi = BekleyenDusmanSayisi;
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DalgaBasladi, dalga, OyuncuKonum, OyuncuKonum, dalga));
+            DogusIlerlet(0f, olaylar);
+        }
+
+        private void GruplaraBol(DusmanTuru tur, int adet, float ilk, int ilkGrup)
+        {
+            if (Harita == null || tur == DusmanTuru.Tokmak)
+            {
+                for (int i = 0; i < adet; i++) GrupEkle(tur, 1, Harita == null ? 0f : ilk);
+                return;
+            }
+            int dilim = GrupZamanlari.Length - ilkGrup;
+            for (int g = 0; g < dilim; g++)
+            {
+                int pay = adet * (g + 1) / dilim - adet * g / dilim;
+                if (pay > 0) GrupEkle(tur, pay, ilk + GrupZamanlari[ilkGrup + g]);
+            }
+        }
+
+        private void GrupEkle(DusmanTuru tur, int adet, float zaman)
+        {
+            var g = new DogusGrubu { Zaman = zaman };
+            for (int i = 0; i < adet; i++) g.Uyeler.Add(tur);
+            _gruplar.Add(g);
+        }
+
+        private void DogusIlerlet(float dt, List<DalgaOlayi> olaylar)
+        {
+            _dogusSaat += dt;
+            if (Harita != null) BosAlandaIleriAl();
+
+            for (int i = 0; i < _gruplar.Count; i++)
+            {
+                DogusGrubu g = _gruplar[i];
+                if (g.Zaman > _dogusSaat) continue;
+
+                if (g.Kaynak < 0)
+                {
+                    g.Kaynak = KaynakSec(g.Uyeler[g.Sonraki], g.Kacinilan);
+                    if (g.Kaynak < 0) { g.Kacinilan = -1; continue; } // Ertelendi: sonraki adımda yine denenir.
+                    g.AralikKalan = 0f;
+                    _sonKaynak = g.Kaynak;
+                    BocekYuvasi yeni = YuvaBul(g.Kaynak);
+                    if (yeni != null)
+                    {
+                        yeni.Mesgul = true;
+                        yeni.UyariKalan = Sabitler.YuvaUyari;
+                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YuvaTitredi, yeni.Id, yeni.Konum, OyuncuKonum, (int)(Sabitler.YuvaUyari * 1000f)));
+                        continue;
+                    }
+                }
+
+                BocekYuvasi yuva = YuvaBul(g.Kaynak);
+                if (yuva != null && yuva.UyariKalan > 0f)
+                {
+                    yuva.UyariKalan = Math.Max(0f, yuva.UyariKalan - dt);
+                    if (yuva.UyariKalan > 0f) continue;
+                }
+
+                g.AralikKalan -= dt;
+                while (g.Sonraki < g.Uyeler.Count && g.AralikKalan <= 0f)
+                {
+                    DusmanTuru tur = g.Uyeler[g.Sonraki];
+                    SimVektor2 yer = CikisNoktasi(g.Kaynak, g.Sonraki, tur);
+                    if (!GuvenliMi(yer, tur, yuva != null))
+                    {
+                        if (yuva != null) yuva.Mesgul = false;
+                        g.Kacinilan = g.Kaynak;
+                        g.Kaynak = -1;
+                        break;
+                    }
+                    TekDogur(tur, yer);
+                    g.Sonraki++;
+                    if (Harita != null) g.AralikKalan += Sabitler.DogusAraligi;
+                    olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DusmanDogdu, _sonrakiDusmanId - 1, KaynakKonumu(g.Kaynak < 0 ? 0 : g.Kaynak), yer, yuva != null ? 1 : 0));
+                }
+
+                if (g.Sonraki < g.Uyeler.Count) continue;
+                if (yuva != null) yuva.Mesgul = false;
+                _gruplar.RemoveAt(i--);
+            }
+        }
+
+        // Sahada az düşman kaldıysa sıradaki grubun saati beklenmez: sürü kalabalık akar, alan boş kalmaz.
+        private void BosAlandaIleriAl()
+        {
+            if (DalgaNo > 1 && _dogusSaat < DalgaArasiSn) return;
+            int canli = 0;
+            for (int i = 0; i < Dusmanlar.Count; i++) if (Dusmanlar[i].Hayatta) canli++;
+            if (canli > SuruEsigi) return;
+            float sonraki = float.MaxValue;
+            for (int i = 0; i < _gruplar.Count; i++) sonraki = Math.Min(sonraki, _gruplar[i].Zaman);
+            if (sonraki < float.MaxValue && sonraki > _dogusSaat + BosAlandaBeklemeSn)
+                _dogusSaat = sonraki - BosAlandaBeklemeSn;
+        }
+
+        // Güvenli kaynaklardan yakın olanlar arasından seçer; bir öncekini ve kaçınılanı mümkünse tekrarlamaz.
+        private int KaynakSec(DusmanTuru tur, int kacinilan)
+        {
+            _kaynakAday.Clear();
+            int toplam = _girisler.Count + Yuvalar.Count;
+            for (int k = 0; k < toplam; k++)
+            {
+                BocekYuvasi y = YuvaBul(k);
+                if (k == kacinilan || (y != null && (y.Mesgul || tur == DusmanTuru.Tokmak))) continue;
+                if (GuvenliMi(CikisNoktasi(k, 0, tur), tur, y != null)) _kaynakAday.Add(k);
+            }
+            if (_kaynakAday.Count > 1) _kaynakAday.Remove(_sonKaynak);
+            if (_kaynakAday.Count == 0) return -1;
+
+            int secenek = Harita == null ? _kaynakAday.Count : Math.Min(YakinKaynakSecenegi, _kaynakAday.Count);
+            for (int i = 0; i < secenek && Harita != null; i++)
+            {
+                int enYakin = i;
+                for (int j = i + 1; j < _kaynakAday.Count; j++)
+                {
+                    if (SimVektor2.Mesafe(KaynakKonumu(_kaynakAday[j]), OyuncuKonum) < SimVektor2.Mesafe(KaynakKonumu(_kaynakAday[enYakin]), OyuncuKonum)) enYakin = j;
+                }
+                int gecici = _kaynakAday[i]; _kaynakAday[i] = _kaynakAday[enYakin]; _kaynakAday[enYakin] = gecici;
+            }
+            return _kaynakAday[Math.Min(secenek - 1, (int)(Rnd01() * secenek))];
+        }
+
+        private BocekYuvasi YuvaBul(int kaynak) => kaynak >= _girisler.Count ? Yuvalar[kaynak - _girisler.Count] : null;
+
+        private SimVektor2 KaynakKonumu(int kaynak) => kaynak < _girisler.Count ? _girisler[kaynak] : Yuvalar[kaynak - _girisler.Count].Konum;
+
+        // Üyeler üst üste binmesin diye kaynağın çevresine dizilir; engel ve kenar düzeltmesi burada biter.
+        private SimVektor2 CikisNoktasi(int kaynak, int sira, DusmanTuru tur)
+        {
+            SimVektor2 p = KaynakKonumu(kaynak);
+            if (sira > 0)
+            {
+                double a = sira * 2.4;
+                p += new SimVektor2((float)Math.Cos(a), (float)Math.Sin(a)) * 0.7f;
+            }
+            return EngellerdenCikar(p, TurYaricapi(tur) + 0.15f);
+        }
+
+        /// <summary>
+        /// Çıkış noktası adil mi? Düşman en hızlı hâliyle bile <see cref="SavasSabitleri.TepkiPayi"/> saniyeden önce
+        /// duran oyuncuya değemez; kenar girişi ayrıca ekranda görünmez.
+        /// </summary>
+        public bool GuvenliMi(SimVektor2 yer, DusmanTuru tur, bool yuva)
+        {
+            float mesafe = SimVektor2.Mesafe(yer, OyuncuKonum);
+            float gereken = TurHizi(tur) * AktifBolum.HizCarpani * Sabitler.TepkiPayi + TurYaricapi(tur) + Sabitler.OyuncuYaricap;
+            if (mesafe < gereken) return false;
+            if (yuva) return mesafe >= Sabitler.YuvaMinMesafe;
+            return Harita == null || !GorusIcinde(yer, TurYaricapi(tur) + Sabitler.GorusPayi);
+        }
+
+        /// <summary>
+        /// Takip kamerasının yerde gördüğü dönük dikdörtgen. En uzun telefon oranına (9:21) göre sabittir;
+        /// böylece doğuş yeri cihaza bağlı değişmez.
+        /// </summary>
+        public bool GorusIcinde(SimVektor2 p, float pay = 0f)
+        {
+            double r = Sabitler.GorusSapma * Math.PI / 180.0;
+            var ileri = new SimVektor2((float)Math.Sin(r), (float)Math.Cos(r));
+            var sag = new SimVektor2(ileri.Y, -ileri.X);
+            SimVektor2 fark = p - (OyuncuKonum + ileri * Sabitler.GorusIleri);
+            return Math.Abs(SimVektor2.Nokta(fark, sag)) <= Sabitler.GorusYariEn + pay &&
+                   Math.Abs(SimVektor2.Nokta(fark, ileri)) <= Sabitler.GorusYariBoy + pay;
+        }
+
+        private static float TurHizi(DusmanTuru tur) => tur == DusmanTuru.Bit ? 2.15f : tur == DusmanTuru.Kosucu ? 2.95f : tur == DusmanTuru.Kabuk ? 1.45f : 1.55f;
+
+        private static float TurYaricapi(DusmanTuru tur) => tur == DusmanTuru.Bit ? 0.42f : tur == DusmanTuru.Kosucu ? 0.50f : tur == DusmanTuru.Kabuk ? 0.68f : 1.35f;
+
+        private void TakviyeDogur(List<DalgaOlayi> olaylar)
+        {
+            if (Harita == null)
+            {
+                for (int i = 0; i < Sabitler.JeneratorTakviyeBit; i++) GrupEkle(DusmanTuru.Bit, 1, _dogusSaat);
+                for (int i = 0; i < Sabitler.JeneratorTakviyeKosucu; i++) GrupEkle(DusmanTuru.Kosucu, 1, _dogusSaat);
+            }
+            else
+            {
+                if (Sabitler.JeneratorTakviyeBit > 0) GrupEkle(DusmanTuru.Bit, Sabitler.JeneratorTakviyeBit, _dogusSaat);
+                if (Sabitler.JeneratorTakviyeKosucu > 0) GrupEkle(DusmanTuru.Kosucu, Sabitler.JeneratorTakviyeKosucu, _dogusSaat);
+            }
+            DalgaBaslangicDusmanSayisi += Sabitler.JeneratorTakviyeBit + Sabitler.JeneratorTakviyeKosucu;
+            DogusIlerlet(0f, olaylar);
+        }
+
+        private void TekDogur(DusmanTuru tur, SimVektor2 konum)
+        {
+            DusmanVarligi d = new DusmanVarligi { Id = _sonrakiDusmanId++, Tur = tur, Konum = konum, Hayatta = true, Hiz = TurHizi(tur), Yaricap = TurYaricapi(tur) };
+            switch (tur)
+            {
+                case DusmanTuru.Bit:
+                    d.MaxCan = Sabitler.BitCan; d.XpDegeri = 1; d.TemasHasari = Sabitler.BitTemasHasar;
+                    break;
+                case DusmanTuru.Kosucu:
+                    d.MaxCan = Sabitler.KosucuCan; d.XpDegeri = 2; d.TemasHasari = Sabitler.KosucuHasar; d.SaldiriSoguma = 1.4f;
+                    break;
+                case DusmanTuru.Kabuk:
+                    d.MaxCan = Sabitler.KabukCan; d.XpDegeri = 3; d.TemasHasari = Sabitler.KabukTemasHasar;
+                    break;
+                case DusmanTuru.Tokmak:
+                    d.MaxCan = 420; d.XpDegeri = 0; d.TemasHasari = 16; d.SaldiriSoguma = 1.8f;
+                    break;
+            }
+            d.MaxCan = (int)Math.Round(d.MaxCan * AktifBolum.CanCarpani);
+            d.Hiz *= AktifBolum.HizCarpani;
+            d.Can = d.MaxCan;
+            d.BakinisYon = (OyuncuKonum - konum).Normalize();
+            if (d.BakinisYon.UzunlukKare < 0.5f) d.BakinisYon = new SimVektor2(0f, -1f);
+            Dusmanlar.Add(d);
+        }
+    }
+}

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Glowbite.Simulasyon;
 using Glowbite.Sunum;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -8,37 +9,21 @@ using UnityEngine.Rendering;
 namespace Glowbite.Editor
 {
     /// <summary>
-    /// CamSera_Savas kenar dekoru (gerçek saksı/fener/sandık modelleri), diyagonal kamera ve model yuvaları.
-    /// Sahnenin geri kalanına dokunmaz; orta oyun alanı boş kalır.
+    /// CamSera_Savas için Fide Tezgâhı dekoru, takip kamerası ve model yuvaları. Saksı engelleri
+    /// SektorHaritasi.FideTezgahi() verisinden dizilir; böylece görülen saksı ile çarpılan daire aynıdır.
     /// </summary>
     public static class Savas06DekorKurucu
     {
         private const string Modeller = "Assets/Glowbite/External3D/Local3D/Savas06/";
         private const string Matlar = "Assets/Glowbite/Materials/Savas06/";
 
-        private static readonly Vector2[] Saksilar =
-        {
-            new Vector2(-6.1f, 7.2f), new Vector2(-6.8f, 6.1f), new Vector2(-6.0f, 5.3f),
-            new Vector2(6.0f, 5.6f), new Vector2(6.9f, 4.7f),
-            new Vector2(-6.0f, -0.6f), new Vector2(-6.8f, -1.6f), new Vector2(-6.0f, -2.5f),
-            new Vector2(6.0f, -3.3f), new Vector2(6.9f, -2.4f),
-            new Vector2(-5.7f, -7.6f), new Vector2(-4.7f, -8.6f),
-            new Vector2(5.9f, -7.3f), new Vector2(4.6f, -8.7f), new Vector2(6.6f, -8.5f),
-            new Vector2(-3.5f, 8.7f), new Vector2(-2.4f, 9.2f), new Vector2(3.6f, 8.9f),
-            // Dış kümeler: diyagonal görüşte köşeler boş kalmasın.
-            new Vector2(-9.6f, 2.0f), new Vector2(-10.3f, 3.2f), new Vector2(9.5f, -7.0f),
-            new Vector2(10.2f, -5.8f), new Vector2(8.6f, 9.8f), new Vector2(-8.8f, -10.2f)
-        };
+        private const float ZeminYariX = 34f, ZeminYariZ = 38f;
+        private const float KenarPayi = 0.75f;
 
-        private static readonly Vector2[] Sandiklar =
+        // Ada fenerleri saksıların ortasındaki kapalı boşlukta durur; kenar fenerleri sınırın dışındadır.
+        private static readonly Vector2[] IsikliFenerler =
         {
-            new Vector2(-6.4f, 4.2f), new Vector2(6.3f, -1.1f), new Vector2(-6.4f, -8.7f)
-        };
-
-        private static readonly Vector2[] Fenerler =
-        {
-            new Vector2(-5.7f, 6.3f), new Vector2(6.0f, 6.6f), new Vector2(-5.8f, -3.8f),
-            new Vector2(6.1f, -4.6f), new Vector2(5.2f, -7.9f)
+            new Vector2(-0.75f, 6.25f), new Vector2(0.55f, -6.45f), new Vector2(13.9f, 0.4f), new Vector2(-13.9f, 3.4f)
         };
 
         [MenuItem("Glowbite/GorselV2/12 Dekor, Kamera ve Model Yuvalari")]
@@ -58,36 +43,84 @@ namespace Glowbite.Editor
                 if (eski != null) Object.DestroyImmediate(eski);
             }
 
-            List<DekorEngelVerisi> engeller = DekorKur();
-            var so = new SerializedObject(ctrl);
-            SerializedProperty dizi = so.FindProperty("dekorEngelleri");
-            dizi.arraySize = engeller.Count;
-            for (int i = 0; i < engeller.Count; i++)
-            {
-                SerializedProperty el = dizi.GetArrayElementAtIndex(i);
-                el.FindPropertyRelative("merkez").vector2Value = engeller[i].merkez;
-                el.FindPropertyRelative("yariBoyut").vector2Value = engeller[i].yariBoyut;
-                el.FindPropertyRelative("kutuMu").boolValue = engeller[i].kutuMu;
-            }
-            so.ApplyModifiedPropertiesWithoutUndo();
+            GameObject zemin = GameObject.Find("Katman_Zemin");
+            if (zemin != null) ZeminTamamla(zemin.transform, zemin.GetComponentInChildren<Renderer>().sharedMaterial);
+            DekorKur();
+
+            GameObject mira = GameObject.Find("MiraKok");
+            SimVektor2 bas = SektorHaritasi.FideTezgahi().Baslangic;
+            if (mira != null) mira.transform.position = new Vector3(bas.X, 0f, bas.Y);
 
             KameraAyarla(kamera);
             YuvalariBagla(ctrl);
+            SektorBagla(ctrl);
 
             EditorSceneManager.MarkSceneDirty(ctrl.gameObject.scene);
             EditorSceneManager.SaveScene(ctrl.gameObject.scene);
-            Debug.Log($"Savas06: dekor ({engeller.Count} engel), kamera ve model yuvalari hazir.");
+            Debug.Log("Savas06: Fide Tezgahi dekoru, takip kamerasi ve model yuvalari hazir.");
         }
 
         public static void KameraAyarla(AksiyonKamerasi3D kamera)
         {
             var so = new SerializedObject(kamera);
-            so.FindProperty("hedefYatayGenislik").floatValue = 13f;
+            SavasSabitleri s = SavasSabitleri.Varsayilan();
+            so.FindProperty("hedefYatayGenislik").floatValue = s.GorusYariEn * 2f;
             so.FindProperty("egimDerece").floatValue = 48f;
-            so.FindProperty("sapmaDerece").floatValue = 40f;
-            so.FindProperty("odakZOfset").floatValue = 1.4f;
+            so.FindProperty("sapmaDerece").floatValue = s.GorusSapma;
+            // Odak 0,3 birim yukarıdadır; yerdeki görüş merkezi bu kadar ileri düşer.
+            so.FindProperty("odakZOfset").floatValue = s.GorusIleri - 0.3f / Mathf.Tan(48f * Mathf.Deg2Rad);
+            so.FindProperty("mesafe").floatValue = 30f;
+            so.FindProperty("sinirKisitla").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
             kamera.HedefeAnindaOdaklan();
+        }
+
+        /// <summary>Kamera sınıra yaklaşınca boşluk görünmesin diye eksik zemin parçalarını ekler; var olanlara dokunmaz.</summary>
+        public static void ZeminTamamla(Transform katman, Material mat)
+        {
+            var pref = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Zemin4x4.fbx");
+            int nx = Mathf.CeilToInt((ZeminYariX - 2f) / 4f), nz = Mathf.CeilToInt((ZeminYariZ - 2f) / 4f);
+            for (int gz = -nz; gz <= nz; gz++)
+            {
+                for (int gx = -nx; gx <= nx; gx++)
+                {
+                    string ad = $"Tas_{gx}_{gz}";
+                    if (katman.Find(ad) != null) continue;
+                    var t = (GameObject)PrefabUtility.InstantiatePrefab(pref, katman);
+                    t.name = ad;
+                    t.transform.position = new Vector3(gx * 4f, 0f, gz * 4f);
+                    bool cevir = ((gx * 7 + gz * 13) & 1) != 0;
+                    t.transform.rotation = Quaternion.Euler(0f, cevir ? 180f : 0f, 0f) * t.transform.rotation;
+                    foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.sharedMaterial = mat;
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+                        r.receiveShadows = true;
+                    }
+                }
+            }
+        }
+
+        /// <summary>Kasa ve yuva görünümünü bağlar. Yer tutucular mevcut sandık ve saksı modelidir.</summary>
+        public static void SektorBagla(Savas3DOyunKontrolcu ctrl)
+        {
+            var g = ctrl.GetComponent<SektorGorunumu>();
+            if (g == null) g = ctrl.gameObject.AddComponent<SektorGorunumu>();
+            var so = new SerializedObject(g);
+            so.FindProperty("geciciKasa").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Sandik.fbx");
+            so.FindProperty("geciciKasaMat").objectReferenceValue = Savas06MimariKurucu.Turev("MatSavas06_KirmiziKasa", "MatSavas06_BitPalet", new Color(1.7f, 0.30f, 0.26f, 1f));
+            so.FindProperty("geciciYuva").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Saksi.fbx");
+            so.FindProperty("geciciYuvaMat").objectReferenceValue = Savas06MimariKurucu.Turev("MatSavas06_BocekYuvasi", "MatSavas06_BitPalet", new Color(0.62f, 0.34f, 0.72f, 1f));
+            so.FindProperty("patlamaEfekti").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/GabrielAguiarProductions/FreeQuickEffectsVol1/Prefabs/vfx_Explosion_01.prefab");
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var c = new SerializedObject(ctrl);
+            c.FindProperty("sektor").objectReferenceValue = g;
+            c.ApplyModifiedPropertiesWithoutUndo();
+
+            var giris = new SerializedObject(ctrl.GetComponent<TekParmakGirisKontrolcu>());
+            giris.FindProperty("dinlenmedeGorunur").boolValue = false;
+            giris.ApplyModifiedPropertiesWithoutUndo();
         }
 
         public static void YuvalariBagla(Savas3DOyunKontrolcu ctrl)
@@ -115,7 +148,7 @@ namespace Glowbite.Editor
             return t;
         }
 
-        public static List<DekorEngelVerisi> DekorKur()
+        public static void DekorKur()
         {
             var dekor = new GameObject("Katman_Dekor").transform;
             var isik = new GameObject("Katman_ZeminIsigi").transform;
@@ -125,52 +158,83 @@ namespace Glowbite.Editor
             var saksi = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Saksi.fbx");
             var sandik = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Sandik.fbx");
             var fener = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Lamba.fbx");
-            var engeller = new List<DekorEngelVerisi>(32);
+            SektorHaritasi h = SektorHaritasi.FideTezgahi();
 
-            for (int i = 0; i < Saksilar.Length; i++)
+            // Oynanış engelleri: geniş ama alçak saksı, arkasındaki Mira görünür kalsın.
+            for (int i = 0; i < h.Engeller.Length; i++)
             {
-                GameObject go = Koy(saksi, dekor, $"Saksi_{i}", Saksilar[i], (i * 47f) % 360f, 1.1f + (i % 3) * 0.16f, palet);
-                Bounds b = Sinirlar(go);
-                float r = Mathf.Clamp(Mathf.Max(b.extents.x, b.extents.z) * 0.72f, 0.55f, 0.90f);
-                Kapsul(go, b, r);
-                EngelEkle(engeller, b, new Vector2(r, r), false);
+                ArenaEngeli e = h.Engeller[i];
+                float s = e.YariGenislik / 0.66f;
+                GameObject go = Koy(saksi, dekor, $"Saksi_{i}", new Vector2(e.Merkez.X, e.Merkez.Y), (i * 47f) % 360f, s, palet);
+                Vector3 o = go.transform.localScale;
+                go.transform.localScale = new Vector3(o.x, o.y, Mathf.Min(o.z, 1.1f));
+                Kapsul(go, Sinirlar(go), e.YariGenislik);
             }
 
-            for (int i = 0; i < Sandiklar.Length; i++)
+            KenarKur(h, dekor, isik, saksi, sandik, fener, palet, havuzMat, merkezMat);
+
+            for (int i = 0; i < IsikliFenerler.Length; i++)
             {
-                GameObject go = Koy(sandik, dekor, $"Sandik_{i}", Sandiklar[i], i * 37f - 16f, 1.05f, palet);
-                Bounds b = Sinirlar(go);
-                var yari = new Vector2(b.extents.x + 0.08f, b.extents.z + 0.08f);
-                Vector3 olcek = go.transform.lossyScale;
-                BoxCollider bc = go.AddComponent<BoxCollider>();
-                bc.size = new Vector3(yari.x * 2f / Mathf.Max(0.1f, olcek.x), b.size.y / Mathf.Max(0.1f, olcek.y), yari.y * 2f / Mathf.Max(0.1f, olcek.z));
-                bc.center = go.transform.InverseTransformPoint(b.center);
-                EngelEkle(engeller, b, yari, true);
-            }
-
-            for (int i = 0; i < Fenerler.Length; i++)
-            {
-                GameObject go = Koy(fener, dekor, $"Lamba_{i}", Fenerler[i], i * 35f, 1.25f, palet);
-                Bounds b = Sinirlar(go);
-                float r = Mathf.Clamp(Mathf.Max(b.extents.x, b.extents.z) * 0.75f, 0.45f, 0.65f);
-                Kapsul(go, b, r);
-                EngelEkle(engeller, b, new Vector2(r, r), false);
-
-                var yer = new Vector3(Fenerler[i].x, 0f, Fenerler[i].y);
-                Havuz(isik, $"ZeminIsikHavuzu_{i}", yer + Vector3.up * 0.016f, 6.8f, havuzMat);
-                Havuz(isik, $"ZeminIsikMerkez_{i}", yer + Vector3.up * 0.019f, 3.0f, merkezMat);
-
+                FenerKoy(fener, dekor, isik, $"Lamba_{i}", IsikliFenerler[i], i * 35f, 1.55f, palet, havuzMat, merkezMat);
                 var lambaIsik = new GameObject($"LambaIsik_{i}");
                 lambaIsik.transform.SetParent(isik, false);
-                lambaIsik.transform.position = yer + Vector3.up * 1.35f;
+                lambaIsik.transform.position = new Vector3(IsikliFenerler[i].x, 1.9f, IsikliFenerler[i].y);
                 Light nokta = lambaIsik.AddComponent<Light>();
                 nokta.type = LightType.Point;
                 nokta.color = new Color32(0xFF, 0xC4, 0x5A, 0xFF);
                 nokta.intensity = 1.65f;
-                nokta.range = 6f;
+                nokta.range = 7f;
                 nokta.shadows = LightShadows.None;
             }
-            return engeller;
+        }
+
+        // Sınırın hemen dışında saksı sırası; girişlerde boşluk kalır ve yanında fener yanar.
+        private static void KenarKur(SektorHaritasi h, Transform dekor, Transform isik, GameObject saksi, GameObject sandik, GameObject fener,
+            Material palet, Material havuzMat, Material merkezMat)
+        {
+            const float Aralik = 2.3f, GirisYari = 1.7f;
+            float x = h.YariGenislik + KenarPayi, z = h.YariDerinlik + KenarPayi;
+            var noktalar = new List<Vector2>();
+            int nx = Mathf.RoundToInt(2f * x / Aralik), nz = Mathf.RoundToInt(2f * z / Aralik);
+            for (int i = 0; i < nx; i++) { float t = Mathf.Lerp(-x, x, i / (float)nx); noktalar.Add(new Vector2(t, z)); noktalar.Add(new Vector2(-t, -z)); }
+            for (int i = 0; i < nz; i++) { float t = Mathf.Lerp(-z, z, i / (float)nz); noktalar.Add(new Vector2(-x, t)); noktalar.Add(new Vector2(x, -t)); }
+
+            int n = 0;
+            foreach (Vector2 p in noktalar)
+            {
+                bool bos = false;
+                foreach (SimVektor2 g in h.Girisler) bos |= Vector2.Distance(p, KenaraTasi(g, x, z)) < GirisYari;
+                foreach (Vector2 f in IsikliFenerler) bos |= Vector2.Distance(p, f) < 1.2f;
+                if (bos) continue;
+                n++;
+                bool kutu = n % 7 == 3;
+                float kay = (n % 3) * 0.22f;
+                Vector2 disari = Mathf.Abs(p.x) >= x - 0.01f ? new Vector2(Mathf.Sign(p.x), 0f) : new Vector2(0f, Mathf.Sign(p.y));
+                Koy(kutu ? sandik : saksi, dekor, $"Kenar_{n}", p + disari * kay, (n * 67f) % 360f, 1.0f + (n % 4) * 0.13f, palet);
+            }
+
+            for (int i = 0; i < h.Girisler.Length; i++)
+            {
+                Vector2 g = KenaraTasi(h.Girisler[i], x, z);
+                bool yan = Mathf.Abs(g.x) >= x - 0.01f;
+                Vector2 yer = g + (yan ? new Vector2(Mathf.Sign(g.x) * 0.5f, 1.45f) : new Vector2(1.45f, Mathf.Sign(g.y) * 0.5f));
+                FenerKoy(fener, dekor, isik, $"GirisLamba_{i}", yer, i * 41f, 1.2f, palet, havuzMat, merkezMat);
+            }
+        }
+
+        private static Vector2 KenaraTasi(SimVektor2 g, float x, float z)
+        {
+            bool yan = x - Mathf.Abs(g.X) < z - Mathf.Abs(g.Y);
+            return yan ? new Vector2(Mathf.Sign(g.X) * x, g.Y) : new Vector2(g.X, Mathf.Sign(g.Y) * z);
+        }
+
+        private static void FenerKoy(GameObject fener, Transform dekor, Transform isik, string ad, Vector2 p, float donus, float olcek,
+            Material palet, Material havuzMat, Material merkezMat)
+        {
+            Koy(fener, dekor, ad, p, donus, olcek, palet);
+            var yer = new Vector3(p.x, 0f, p.y);
+            Havuz(isik, "Havuz_" + ad, yer + Vector3.up * 0.016f, 7.4f, havuzMat);
+            Havuz(isik, "Merkez_" + ad, yer + Vector3.up * 0.019f, 3.2f, merkezMat);
         }
 
         private static GameObject Koy(GameObject pref, Transform ebeveyn, string ad, Vector2 xz, float yRot, float olcek, Material mat)
@@ -204,13 +268,6 @@ namespace Glowbite.Editor
             cc.radius = yaricap / Mathf.Max(0.1f, olcek.x);
             cc.height = Mathf.Max(1f, b.size.y / Mathf.Max(0.1f, olcek.y));
             cc.center = go.transform.InverseTransformPoint(b.center);
-        }
-
-        // Yalnız oynanış alanına yakın dekor simülasyon engeli olur.
-        private static void EngelEkle(List<DekorEngelVerisi> liste, Bounds b, Vector2 yari, bool kutu)
-        {
-            if (Mathf.Abs(b.center.x) > 7f || Mathf.Abs(b.center.z) > 10f) return;
-            liste.Add(new DekorEngelVerisi { merkez = new Vector2(b.center.x, b.center.z), yariBoyut = yari, kutuMu = kutu });
         }
 
         private static void Havuz(Transform ebeveyn, string ad, Vector3 konum, float boyut, Material mat)

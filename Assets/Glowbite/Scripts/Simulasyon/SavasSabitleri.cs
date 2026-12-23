@@ -89,6 +89,56 @@ namespace Glowbite.Simulasyon
         public float BossHucumSoguma = 2.6f;
         public float BossToparlanma = 1.2f;
 
+        // Koşucu: kurallar.json "runner" (test kilitler).
+        public int KosucuCan = 24;
+        public int KosucuHasar = 12;
+        public float KosucuHamleMenzil = 5.2f;
+        public float KosucuUyari = 0.85f;
+        public float KosucuHamleUzunluk = 7f;
+        public float KosucuHamleHizi = 11f;
+        /// <summary>Oyuncu merkezi hatta bu kadar yakınsa vurulur; çizilen hattın yarı genişliğidir.</summary>
+        public float KosucuHamleYariGenislik = 0.8f;
+        public float KosucuHamleSoguma = 2.2f;
+        public float KosucuToparlanma = 0.35f;
+        public float KosucuSersem = 1f;
+
+        // Kabuk: kurallar.json "shell" (test kilitler).
+        public int KabukCan = 48;
+        public int KabukTemasHasar = 9;
+        public float KabukOnAzaltim = 0.35f;
+        public float KabukOnYayDerece = 150f;
+        public float KabukDonusDerece = 110f;
+
+        // Kırmızı kasa: kurallar.json "crate", Docs/03_Kontrol.md (test kilitler).
+        public float KasaTetikYaricap = 1.2f;
+        public float KasaFitil = 0.6f;
+        public float KasaYaricap = 2.5f;
+        public int KasaHasar = 45;
+        public float KasaItme = 1.8f;
+        public float KasaGovdeYaricap = 0.5f;
+
+        // Adil doğuş: kurallar.json "fairSpawn" (test kilitler).
+        /// <summary>Doğan düşman duran oyuncuya bu süreden önce değemez.</summary>
+        public float TepkiPayi = 1.5f;
+        public float YuvaUyari = 1.2f;
+        public float YuvaMinMesafe = 4.5f;
+        public float DogusAraligi = 0.2f;
+
+        // Takip kamerasının yerdeki görüş dikdörtgeni; sahne kurucu kamerayı bunlardan ayarlar.
+        public float GorusYariEn = 6.5f;
+        /// <summary>9:21 oranında, 48° eğimde yere izdüşen yarı boy.</summary>
+        public float GorusYariBoy = 20.5f;
+        public float GorusIleri = 1.67f;
+        public float GorusSapma = 40f;
+        public float GorusPayi = 0.8f;
+
+        // Kısa dokunma önceliği: kurallar.json "focus" (test kilitler).
+        public float OncelikSuresi = 2f;
+        public float OncelikDokunmaPayi = 0.9f;
+
+        public float PetHiz = 9f;
+        public float PetDolanmaBekleme = 0.8f;
+
         public static SavasSabitleri Varsayilan()
         {
             return new SavasSabitleri();

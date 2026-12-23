@@ -9,14 +9,6 @@ using UnityEngine.UI;
 
 namespace Glowbite.Sunum
 {
-    [Serializable]
-    public struct DekorEngelVerisi
-    {
-        public Vector2 merkez;
-        public Vector2 yariBoyut;
-        public bool kutuMu;
-    }
-
     public sealed class Savas3DOyunKontrolcu : MonoBehaviour
     {
         [Header("Oynanış")]
@@ -31,14 +23,10 @@ namespace Glowbite.Sunum
         [SerializeField] private bool ikizDarbeBaslangicAcik;
         [SerializeField] private SeraMimariGorunumu mimari;
         [SerializeField] private ModelYuvalari yuvalar;
+        [SerializeField] private SektorGorunumu sektor;
 
         [Header("Boss Böcek")]
         [SerializeField] private Material bossKabukMat;
-
-        [Header("Arena & Dekor")]
-        [SerializeField] private float arenaYariGenislik = 5.2f;
-        [SerializeField] private float arenaYariDerinlik = 7.6f;
-        [SerializeField] private DekorEngelVerisi[] dekorEngelleri;
 
         [Header("3B Prefablar")]
         [SerializeField] private GameObject bitPrefab;
@@ -85,6 +73,7 @@ namespace Glowbite.Sunum
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
         private int _sonOynananDalga;
+        private Camera _kameraBileseni;
         private string _acilanBolum;
         private HudBanner _banner;
         private TMP_Text _bossAd;
@@ -98,7 +87,9 @@ namespace Glowbite.Sunum
         private void Awake()
         {
             _sim = new DalgaSavasSimulasyonu(SavasSabitleri.Varsayilan());
-            ArenaEngelleriniUygula();
+            // Sahne dekoru da aynı veriden kurulur (Savas06DekorKurucu).
+            _sim.Harita = SektorHaritasi.FideTezgahi();
+            _kameraBileseni = kamera != null ? kamera.GetComponent<Camera>() : Camera.main;
 
             if (menuButon != null) menuButon.Tiklandi += () => SceneManager.LoadScene("AnaMenu");
             if (duraklatButon != null) duraklatButon.Tiklandi += DuraklatToggle;
@@ -192,7 +183,6 @@ namespace Glowbite.Sunum
             }
 
             _olaylar.Clear();
-            ArenaEngelleriniUygula();
             _sim.Bonus = OyuncuProfili.Kayit.Bonus();
             _sim.Bolum = OyuncuProfili.Kayit.SeciliBolum;
             if (yuvalar != null) yuvalar.TemaSec(_sim.Bolum.Id);
@@ -201,38 +191,15 @@ namespace Glowbite.Sunum
             _sim.Duraklatildi = false;
             _sonOynananDalga = _sim.DalgaNo;
             if (jenerator != null) jenerator.Kur(_sim, yuvalar != null ? yuvalar.JeneratorPrefab : null);
+            if (sektor != null) sektor.Kur(_sim, yuvalar);
+            if (pirpir3D != null) pirpir3D.DolanmaAyarla(false, Vector3.zero);
             if (mimari != null) mimari.Kur();
             if (yuvalar != null) yuvalar.CevreKur(_sim.ArenaYariGenislik, _sim.ArenaYariDerinlik);
             _sonBossCan = -1;
             DusmanlariEsitle(0f);
             if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuBakis, 0f);
+            if (kamera != null) kamera.HedefeAnindaOdaklan();
             HudGuncelle();
-        }
-
-        private void ArenaEngelleriniUygula()
-        {
-            if (_sim == null) return;
-            _sim.ArenaYariGenislik = arenaYariGenislik;
-            _sim.ArenaYariDerinlik = arenaYariDerinlik;
-            if (dekorEngelleri == null || dekorEngelleri.Length == 0)
-            {
-                _sim.EngelleriTemizle();
-                return;
-            }
-            var liste = new List<ArenaEngeli>(dekorEngelleri.Length);
-            for (int i = 0; i < dekorEngelleri.Length; i++)
-            {
-                DekorEngelVerisi e = dekorEngelleri[i];
-                if (e.kutuMu)
-                {
-                    liste.Add(ArenaEngeli.Kutu(new SimVektor2(e.merkez.x, e.merkez.y), e.yariBoyut.x, e.yariBoyut.y));
-                }
-                else
-                {
-                    liste.Add(ArenaEngeli.Daire(new SimVektor2(e.merkez.x, e.merkez.y), Mathf.Max(e.yariBoyut.x, e.yariBoyut.y)));
-                }
-            }
-            _sim.EngelleriAyarla(liste);
         }
 
         public void DuraklatToggle()
@@ -338,6 +305,8 @@ namespace Glowbite.Sunum
             HareketNiyeti niyet = girisKontrolcu != null ? girisKontrolcu.OkuVeTuket() : HareketNiyeti.Bos;
             if (kamera != null) niyet = niyet.Dondur(kamera.SapmaDerece);
 
+            if (niyet.KisaDokunmaOldu) OncelikDokun(niyet.KisaDokunmaKonumPx);
+
             _olaylar.Clear();
             _sim.Adim(dt, niyet, _olaylar);
 
@@ -355,8 +324,22 @@ namespace Glowbite.Sunum
             }
             XpEsitle(dt);
             if (jenerator != null) jenerator.Guncelle(_sim);
+            if (sektor != null) sektor.Guncelle(_sim);
+            if (pirpir3D != null) pirpir3D.DolanmaAyarla(_sim.PetDolaniyor, new Vector3(_sim.PetKonum.X, 1.15f, _sim.PetKonum.Y));
             if (mimari != null) mimari.Guncelle(_sim, dt);
             HudGuncelle();
+        }
+
+        /// <summary>Elit düşmana veya kırmızı kasaya kısa dokunuş: yer düzlemine izdüşüm, kural simülasyonda.</summary>
+        private void OncelikDokun(SimVektor2 ekranPx)
+        {
+            if (_kameraBileseni == null) return;
+            Ray isin = _kameraBileseni.ScreenPointToRay(new Vector3(ekranPx.X, ekranPx.Y, 0f));
+            if (isin.direction.y > -0.01f) return;
+            Vector3 p = isin.GetPoint((0.5f - isin.origin.y) / isin.direction.y);
+            if (!_sim.OncelikVer(new SimVektor2(p.x, p.z))) return;
+            ses?.UiTikCal();
+            Ayarlar.Titret(15);
         }
 
         private void OlayIsle(DalgaOlayi o)
@@ -466,6 +449,28 @@ namespace Glowbite.Sunum
                     kamera?.Sars(0.32f, 0.22f);
                     break;
 
+                case DalgaOlayTuru.KabukZirhiTuttu:
+                    sektor?.ZirhYayi(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y), _sim.Sabitler.KabukOnYayDerece);
+                    break;
+
+                case DalgaOlayTuru.KosucuSersemledi:
+                    vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    kamera?.Sars(0.1f, 0.12f);
+                    ses?.IsabetCal();
+                    break;
+
+                case DalgaOlayTuru.DusmanDogdu:
+                    if (o.Deger == 1) sektor?.YuvadanCikti(new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y));
+                    break;
+
+                case DalgaOlayTuru.KasaPatladi:
+                    sektor?.KasaPatladi(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), _sim.Sabitler.KasaYaricap);
+                    vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    kamera?.Sars(0.34f, 0.24f);
+                    ses?.IsabetCal();
+                    Ayarlar.Titret(40);
+                    break;
+
                 case DalgaOlayTuru.JeneratorSarjBasladi:
                     kamera?.Sars(0.14f, 0.18f);
                     vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0.3f, o.Hedef.Y), false);
@@ -477,7 +482,7 @@ namespace Glowbite.Sunum
                     vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0.3f, o.Hedef.Y), true);
                     ses?.IsabetCal();
                     SokSavur();
-                    BannerGoster("KAPI AÇILDI  •  +" + o.Deger + " CAN", BannerNane);
+                    BannerGoster((_sim.KapiVar ? "KAPI AÇILDI" : "FENER YANDI") + "  •  +" + o.Deger + " CAN", BannerNane);
                     if (_sim.Durum == SavasDurumu.KartSecimi)
                     {
                         // Şok dalgası ve kapı görünsün diye panel kısa gecikmeyle açılır.
@@ -548,6 +553,8 @@ namespace Glowbite.Sunum
                         k.boss = go.AddComponent<BossBocekGorunumu>();
                         k.boss.Kur(_sim.Sabitler, bossKabukMat);
                     }
+                    else if (_sim.Harita != null) k.DogusTepkisi();
+                    if (d.Tur == DusmanTuru.Kosucu) k.HamleHattiKur(_sim.Sabitler.KosucuHamleYariGenislik);
                     if (uyariHalkaPrefab != null && d.Tur == DusmanTuru.Kosucu)
                     {
                         k.uyariHalkasi = Instantiate(uyariHalkaPrefab);

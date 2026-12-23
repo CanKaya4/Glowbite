@@ -82,7 +82,8 @@ namespace Glowbite.Sunum
             _isikHavuzu = VfxHalka.Olustur("IsikHavuzu", _jenerator);
             _isikHavuzu.transform.localPosition = new Vector3(0f, 0.03f, 0f);
 
-            KapiKur(sim.Sabitler.BolgeSinirY, sim.ArenaYariGenislik);
+            if (sim.KapiVar) KapiKur(sim.Sabitler.BolgeSinirY, sim.ArenaYariGenislik);
+            else _kapi = null;
             OdulKur(new Vector3(sim.OdulKonum.X, 0f, sim.OdulKonum.Y), sim.Sabitler.OdulYaricap);
         }
 
@@ -153,13 +154,15 @@ namespace Glowbite.Sunum
             Renklendir(_alanHalkasi, Nane, 0.25f);
             _jenerator.DOPunchScale(Vector3.one * 0.22f, 0.45f, 6, 0.6f);
             SokHalkasi(_jenerator.position, sokYaricap, Safran);
-            _kapiIsigi.enabled = false;
-
-            // Kanatlar yana kayar, sonra bütün geçit zemine iner: sınır kalktığı için duvar kalmaz.
-            KanatAc(_solKanat, -1.6f);
-            KanatAc(_sagKanat, 1.6f);
-            _solPano.DOMoveY(-1.5f, 0.5f).SetDelay(0.15f).SetEase(Ease.InBack);
-            _sagPano.DOMoveY(-1.5f, 0.5f).SetDelay(0.15f).SetEase(Ease.InBack);
+            if (_kapi != null)
+            {
+                _kapiIsigi.enabled = false;
+                // Kanatlar yana kayar, sonra bütün geçit zemine iner: sınır kalktığı için duvar kalmaz.
+                KanatAc(_solKanat, -1.6f);
+                KanatAc(_sagKanat, 1.6f);
+                _solPano.DOMoveY(-1.5f, 0.5f).SetDelay(0.15f).SetEase(Ease.InBack);
+                _sagPano.DOMoveY(-1.5f, 0.5f).SetDelay(0.15f).SetEase(Ease.InBack);
+            }
             _odul.gameObject.SetActive(true);
             _odul.localScale = Vector3.zero;
             _odul.DOScale(1f, 0.4f).SetDelay(0.35f).SetEase(Ease.OutBack);

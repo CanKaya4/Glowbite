@@ -16,15 +16,13 @@ namespace Glowbite.Sunum
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
 
         private GameObject _uyariKok;
-        private LineRenderer _hatAlani, _hatDolgu;
+        private UyariHatti _hat;
         private VfxHalka _darbeAlani, _darbeDolgu, _aura;
-        private Material _cizgiMat;
-        private float _darbeYaricap, _hatYariGenislik;
+        private float _darbeYaricap;
 
         public void Kur(SavasSabitleri sabitler, Material kabukMat)
         {
             _darbeYaricap = sabitler.BossDarbeYaricap;
-            _hatYariGenislik = sabitler.BossHucumYariGenislik;
 
             if (kabukMat != null)
             {
@@ -36,9 +34,7 @@ namespace Glowbite.Sunum
             _aura = VfxHalka.Olustur("Aura", _uyariKok.transform);
             _darbeAlani = VfxHalka.Olustur("DarbeAlani", _uyariKok.transform);
             _darbeDolgu = VfxHalka.Olustur("DarbeDolgu", _uyariKok.transform);
-            _cizgiMat = new Material(Shader.Find("Sprites/Default"));
-            _hatAlani = Hat("HucumAlani", 0);
-            _hatDolgu = Hat("HucumDolgu", 1);
+            _hat = UyariHatti.Olustur("HucumHatti", _uyariKok.transform, sabitler.BossHucumYariGenislik);
             UyarilariGizle();
 
             Vector3 hedef = transform.localScale;
@@ -71,16 +67,7 @@ namespace Glowbite.Sunum
                 _darbeDolgu.Ciz(0f, r, 360f, Saydam(Mercan, 0.3f), Saydam(Mercan, 0.45f), Saydam(Safran, 0.85f));
             }
 
-            bool hucum = (d.SaldiriHazirliyor && d.HucumHazirligi) || d.Hucumda;
-            _hatAlani.enabled = hucum;
-            _hatDolgu.enabled = hucum;
-            if (!hucum) return;
-
-            Vector3 bas = new Vector3(d.HucumBaslangic.X, 0.07f, d.HucumBaslangic.Y);
-            Vector3 son = new Vector3(d.HedefNokta.X, 0.07f, d.HedefNokta.Y);
-            HatCiz(_hatAlani, bas, son, _hatYariGenislik * 2f, Saydam(Mercan, 0.32f + 0.12f * nabiz));
-            HatCiz(_hatDolgu, bas + Vector3.up * 0.01f, Vector3.Lerp(bas, son, oran) + Vector3.up * 0.01f,
-                _hatYariGenislik * 2f * (0.25f + 0.55f * oran), Saydam(Color.Lerp(Safran, Mercan, oran), 0.6f));
+            _hat.Guncelle(d);
         }
 
         public void Gizle()
@@ -94,34 +81,7 @@ namespace Glowbite.Sunum
             if (_uyariKok == null) return;
             _darbeAlani.gameObject.SetActive(false);
             _darbeDolgu.gameObject.SetActive(false);
-            _hatAlani.enabled = false;
-            _hatDolgu.enabled = false;
-        }
-
-        private LineRenderer Hat(string ad, int sira)
-        {
-            var go = new GameObject(ad);
-            go.transform.SetParent(_uyariKok.transform, false);
-            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            LineRenderer lr = go.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.alignment = LineAlignment.TransformZ;
-            lr.numCapVertices = 12;
-            lr.positionCount = 2;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            lr.sharedMaterial = _cizgiMat;
-            lr.sortingOrder = sira;
-            return lr;
-        }
-
-        private static void HatCiz(LineRenderer lr, Vector3 bas, Vector3 son, float genislik, Color renk)
-        {
-            lr.widthMultiplier = genislik;
-            lr.SetPosition(0, bas);
-            lr.SetPosition(1, son);
-            lr.startColor = renk;
-            lr.endColor = renk;
+            _hat.Gizle();
         }
 
         private static Color Saydam(Color c, float a)
@@ -134,7 +94,6 @@ namespace Glowbite.Sunum
         {
             transform.DOKill();
             if (_uyariKok != null) Destroy(_uyariKok);
-            if (_cizgiMat != null) Destroy(_cizgiMat);
         }
     }
 }

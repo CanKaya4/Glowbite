@@ -13,7 +13,8 @@ namespace Glowbite.Sunum
         [SerializeField] private Canvas parentCanvas;
         [SerializeField] private RectTransform analogHalka;
         [SerializeField] private RectTransform analogNokta;
-        [SerializeField] private bool dinlenmedeGorunur = true;
+        [Tooltip("Kapalı: yüzen joystick yalnız dokunulan yerde görünür.")]
+        [SerializeField] private bool dinlenmedeGorunur;
         [SerializeField] private Vector2 dinlenmeKonumu = new Vector2(156f, 288f);
         [SerializeField] private float maxTopuzUzaklik = 68f;
 
@@ -89,12 +90,20 @@ namespace Glowbite.Sunum
                         case TouchPhase.Stationary:
                             _niyetMotoru.Tasi(t.touchId, konum, dpi);
                             break;
-                        case TouchPhase.Ended:
                         case TouchPhase.Canceled:
+                            // Sistem iptali dokunma sayılmaz; hedef önceliği vermemeli.
+                            if (_niyetMotoru.AktifParmakId == t.touchId) _niyetMotoru.Iptal();
+                            break;
+                        case TouchPhase.Ended:
                             _niyetMotoru.Bitir(t.touchId, konum, simdi, dpi);
                             break;
                     }
                 }
+            }
+            else if (_niyetMotoru.Basili && _niyetMotoru.AktifParmakId != FareKimlik)
+            {
+                // Kalkış karesi kaçtıysa (odak kaybı, kart paneli) yürüyüş asılı kalmasın.
+                _niyetMotoru.Iptal();
             }
             else if (Mouse.current != null)
             {
@@ -113,6 +122,12 @@ namespace Glowbite.Sunum
                 else if (_fareBasili && Mouse.current.leftButton.wasReleasedThisFrame)
                 {
                     _niyetMotoru.Bitir(FareKimlik, konum, simdi, dpi);
+                    _fareBasili = false;
+                }
+                else if (_fareBasili)
+                {
+                    // Bırakma karesi kaçtı (odak kaybı): Mira kendi kendine yürümesin.
+                    _niyetMotoru.Iptal();
                     _fareBasili = false;
                 }
             }
@@ -153,8 +168,13 @@ namespace Glowbite.Sunum
                     uiCam,
                     out Vector2 localPos))
             {
-                analogHalka.anchoredPosition = localPos;
+                // Halka sol alt köşeye bağlı; localPosition ebeveyn pivotuna göre doğru yeri verir.
+                analogHalka.localPosition = localPos;
             }
+
+            // Halkanın iç yarıçapı tam hız mesafesidir (48 dp): topuz parmağın altında durur.
+            float birimPx = parentCanvas != null ? Mathf.Max(0.01f, parentCanvas.scaleFactor) : 1f;
+            analogHalka.localScale = Vector3.one * (SavasSabitleri.Varsayilan().TamHizDp * niyet.DpOlcegi / birimPx / maxTopuzUzaklik);
 
             analogNokta.anchoredPosition = new Vector2(
                 niyet.Yon.X * niyet.Buyukluk * maxTopuzUzaklik,

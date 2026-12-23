@@ -13,6 +13,9 @@ namespace Glowbite.Sunum
         public Transform temasGolgesi;
         [System.NonSerialized] public BossBocekGorunumu boss;
 
+        private UyariHatti _hamleHatti;
+        private VfxHalka _sersemHalkasi;
+
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int WalkSpeedHash = Animator.StringToHash("WalkSpeed");
         private static readonly int CycleOffsetHash = Animator.StringToHash("CycleOffset");
@@ -47,11 +50,50 @@ namespace Glowbite.Sunum
             Parlama(false);
             // Halka ayrı bir köktür; uyarı sırasında ölen veya silinen düşman onu yetim bırakmasın.
             if (uyariHalkasi != null) Destroy(uyariHalkasi);
+            if (_hamleHatti != null) Destroy(_hamleHatti.gameObject);
+        }
+
+        /// <summary>Koşucu: yerdeki hamle çizgisi. Ayrı köktür; düşman dönse de hat sabit kalır.</summary>
+        public void HamleHattiKur(float yariGenislik)
+        {
+            _hamleHatti = UyariHatti.Olustur("KosucuHatti", null, yariGenislik);
+        }
+
+        /// <summary>Doğan düşman yerden büyüyerek çıkar.</summary>
+        public void DogusTepkisi()
+        {
+            transform.localScale = temelOlcek * 0.3f;
+            transform.DOScale(temelOlcek, 0.24f).SetEase(Ease.OutBack);
+        }
+
+        private void HatlariGizle()
+        {
+            if (_hamleHatti != null) _hamleHatti.Gizle();
+            if (_sersemHalkasi != null) _sersemHalkasi.gameObject.SetActive(false);
+        }
+
+        // Sersem Koşucu yalpalar, başının üstünde safran yay döner: vurma zamanı.
+        private void SersemGoster(bool sersem)
+        {
+            if (sersem && _sersemHalkasi == null)
+            {
+                _sersemHalkasi = VfxHalka.Olustur("Sersem", transform);
+                Color bos = new Color32(0xFC, 0xB8, 0x2D, 0x00);
+                Color dolu = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
+                _sersemHalkasi.Ciz(0.42f, 0.72f, 250f, bos, dolu, bos);
+            }
+            if (_sersemHalkasi == null) return;
+            if (_sersemHalkasi.gameObject.activeSelf != sersem) _sersemHalkasi.gameObject.SetActive(sersem);
+            if (!sersem) return;
+            _sersemHalkasi.transform.position = transform.position + Vector3.up * 1.25f;
+            _sersemHalkasi.transform.rotation = Quaternion.Euler(0f, Time.time * 420f, 0f);
+            transform.rotation *= Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 16f) * 9f);
         }
 
         public void KosuBitti()
         {
             if (boss != null) boss.Gizle();
+            HatlariGizle();
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             _parlamaKalan = 0f;
             _tutmaKalan = 0f;
@@ -98,6 +140,9 @@ namespace Glowbite.Sunum
                 Vector3 y = new Vector3(d.BakinisYon.X, 0f, d.BakinisYon.Y).normalized;
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(y, Vector3.up), 1f - Mathf.Exp(-12f * dt));
             }
+
+            if (_hamleHatti != null) _hamleHatti.Guncelle(d);
+            if (d.Tur == DusmanTuru.Kosucu) SersemGoster(d.SersemKalan > 0f);
 
             if (temasGolgesi != null)
             {
@@ -171,6 +216,7 @@ namespace Glowbite.Sunum
         public void Ol(Vector3 itmeYonu)
         {
             if (boss != null) boss.Gizle();
+            HatlariGizle();
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             transform.DOKill();
             _olumItme = itmeYonu * 0.6f;

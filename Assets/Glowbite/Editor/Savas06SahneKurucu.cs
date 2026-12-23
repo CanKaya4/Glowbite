@@ -116,50 +116,18 @@ namespace Glowbite.Editor
             dolguIsik.shadows = LightShadows.None;
             dolguIsikGo.transform.rotation = Quaternion.Euler(26f, 145f, 0f);
 
-            // 6. Modüler 3B Cam Sera Zemini (Zemin4x4.fbx, 4x4 aralık, 9x13 genişletilmiş ızgara)
+            // 6. Modüler 3B Cam Sera Zemini (Zemin4x4.fbx, 4x4 aralık, sektörü ve kamera payını kaplar)
             GameObject katmanZemin = new GameObject("Katman_Zemin");
-            GameObject zeminPref = AssetDatabase.LoadAssetAtPath<GameObject>(ModelKlasor + "/Zemin4x4.fbx");
-            bool zeminBoundsHazir = false;
-            Bounds zeminBounds = new Bounds(Vector3.zero, new Vector3(36f, 0.2f, 52f));
-            if (zeminPref != null)
-            {
-                for (int gz = -6; gz <= 6; gz++)
-                {
-                    for (int gx = -4; gx <= 4; gx++)
-                    {
-                        GameObject t = PrefabUtility.InstantiatePrefab(zeminPref, katmanZemin.transform) as GameObject;
-                        t.name = $"Tas_{gx}_{gz}";
-                        t.transform.position = new Vector3(gx * 4f, 0f, gz * 4f);
-                        bool cevir = ((gx * 7 + gz * 13) & 1) != 0;
-                        t.transform.rotation = Quaternion.Euler(0f, cevir ? 180f : 0f, 0f) * t.transform.rotation;
-                        t.transform.localScale = Vector3.one;
-                        foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
-                        {
-                            r.sharedMaterial = matIslakTas;
-                            r.shadowCastingMode = ShadowCastingMode.Off;
-                            r.receiveShadows = true;
-                            if (!zeminBoundsHazir)
-                            {
-                                zeminBounds = r.bounds;
-                                zeminBoundsHazir = true;
-                            }
-                            else
-                            {
-                                zeminBounds.Encapsulate(r.bounds);
-                            }
-                        }
-                    }
-                }
-            }
+            Savas06DekorKurucu.ZeminTamamla(katmanZemin.transform, matIslakTas);
 
             // Savaş sınırı: yapay düz sarı dikdörtgen kaldırıldı; saksı/lamba/sandık dekorları doğal sınır oluşturur.
 
             // 7. Dekor grupları ve ışık havuzları (Savas06DekorKurucu)
-            List<DekorEngelVerisi> dekorEngelleri = Savas06DekorKurucu.DekorKur();
+            Savas06DekorKurucu.DekorKur();
 
             // 8. Gerçek 3B Mira + Pırpır + Kök Çekici (Mira.fbx, 24 kemik, 9 animasyon)
             GameObject miraKok = new GameObject("MiraKok");
-            miraKok.transform.position = new Vector3(0f, 0f, -2.2f);
+            miraKok.transform.position = Vector3.zero;
             Mira3DKontrolcu miraCtrl = miraKok.AddComponent<Mira3DKontrolcu>();
             Pirpir3DKontrolcu pirpirCtrl = miraKok.AddComponent<Pirpir3DKontrolcu>();
 
@@ -253,10 +221,6 @@ namespace Glowbite.Editor
             kSo.FindProperty("takipHedefi").objectReferenceValue = miraKok.transform;
             kSo.FindProperty("ortografikKullan").boolValue = true;
             kSo.FindProperty("mesafe").floatValue = 22f;
-            kSo.FindProperty("sinirKisitla").boolValue = true;
-            kSo.FindProperty("zeminMinXZ").vector2Value = new Vector2(zeminBounds.min.x, zeminBounds.min.z);
-            kSo.FindProperty("zeminMaxXZ").vector2Value = new Vector2(zeminBounds.max.x, zeminBounds.max.z);
-            kSo.FindProperty("kenarGuvenlikPayi").floatValue = 0.65f;
             kSo.ApplyModifiedPropertiesWithoutUndo();
             Savas06DekorKurucu.KameraAyarla(akam);
 
@@ -306,24 +270,10 @@ namespace Glowbite.Editor
             cSo.FindProperty("stickHedefRect").objectReferenceValue = stickRect;
             cSo.FindProperty("sahne06KokCekiciModu").boolValue = true;
             cSo.FindProperty("ikizDarbeBaslangicAcik").boolValue = false;
-            cSo.FindProperty("arenaYariGenislik").floatValue = 5.2f;
-            cSo.FindProperty("arenaYariDerinlik").floatValue = 7.6f;
-            SerializedProperty engProp = cSo.FindProperty("dekorEngelleri");
-            if (engProp != null)
-            {
-                engProp.arraySize = dekorEngelleri.Count;
-                for (int i = 0; i < dekorEngelleri.Count; i++)
-                {
-                    SerializedProperty el = engProp.GetArrayElementAtIndex(i);
-                    el.FindPropertyRelative("merkez").vector2Value = dekorEngelleri[i].merkez;
-                    el.FindPropertyRelative("yariBoyut").vector2Value = dekorEngelleri[i].yariBoyut;
-                    el.FindPropertyRelative("kutuMu").boolValue = dekorEngelleri[i].kutuMu;
-                }
-            }
             cSo.ApplyModifiedPropertiesWithoutUndo();
             JeneratorBagla(ctrl);
             Savas06DekorKurucu.YuvalariBagla(ctrl);
-            Debug.Log($"SAVAS06_DEKOR_ENGEL_SAYISI: {dekorEngelleri.Count}");
+            Savas06DekorKurucu.SektorBagla(ctrl);
 
             // 13. Kaydet ve pembe/Built-in shader kontrolü
             EditorSceneManager.SaveScene(sahne, SavasSahneYolu);

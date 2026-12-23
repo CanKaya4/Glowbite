@@ -337,7 +337,7 @@ namespace Glowbite.Editor
                 girisSo.FindProperty("analogHalka").objectReferenceValue = stickRect;
                 girisSo.FindProperty("analogNokta").objectReferenceValue = topuzRect;
                 SerializedProperty dinlProp = girisSo.FindProperty("dinlenmedeGorunur");
-                if (dinlProp != null) dinlProp.boolValue = true;
+                if (dinlProp != null) dinlProp.boolValue = false; // Yüzen joystick: dokunulan yerde doğar.
                 SerializedProperty konumProp = girisSo.FindProperty("dinlenmeKonumu");
                 if (konumProp != null) konumProp.vector2Value = new Vector2(156f, 288f);
                 girisSo.ApplyModifiedPropertiesWithoutUndo();
