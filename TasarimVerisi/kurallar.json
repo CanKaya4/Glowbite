@@ -58,6 +58,12 @@
     "shieldCap": 25,
     "speedBonusCap": 0.8,
     "magnet": 2.8,
+    "knockback": {
+      "hammer": 0.5,
+      "other": 0.12,
+      "seconds": 0.12,
+      "bossFactor": 0.2
+    },
     "baseWeapons": [
       {
         "id": "needle",
@@ -127,7 +133,13 @@
     "killCharge": 0.5,
     "ambushBit": 4,
     "ambushRunner": 1,
-    "healReward": 20
+    "healReward": 20,
+    "shockRadius": 4.5,
+    "shockPush": 2.2,
+    "rewardX": 0,
+    "rewardY": 5.4,
+    "rewardRadius": 0.9,
+    "rewardXp": 6
   },
   "ranked": {
     "waves": 10,

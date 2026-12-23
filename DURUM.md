@@ -1,40 +1,37 @@
 # Son durum
 
 ## Son Çalışan Motor
-Claude Code (2026-12-23). Önceki: Antigravity. Unity `6000.7.1f1`, URP.
+Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 
 ## Son Commit
-`Bolge kapisi, fener jeneratoru ve yonlu cekic` (hash: `git log -1`)
+`Vurus hissi, sera kapisi, sok dalgasi ve cekic dengesi` (hash: `git log -1`)
 
 ## Tamamlananlar
 - **Milestone 01** `AnaMenu.unity`; **Milestone 02** `CamSera_Savas.unity` (3B Mira/Bit, V2 HUD, Kök Çekici).
-- **Bölge + jeneratör:** kuzey (y>2.6) kapalı; fener jeneratörü (2.4, 1.2) 6 sn’de dolar. İlk temas 4 Bit + 1 Koşucu çağırır; ödül 20 can, kart seçimi, kapının açılması. Değerler `kurallar.json` `generator`.
-- **Yön:** çekiç yalnız hedefe dönük 140° yayı vurur; Mira saldırırken hedefe bakar; iğne ve Pırpır atışında uçan mermi var.
-- Sahne menüsü: `Glowbite/GorselV2/10 Jeneratoru Sahneye Bagla`.
-- **Görev 09:** 3 parşömen kart, koşu başı 1 `Yenile` (derecelide gizli). XP toplama/seviye atlama çalışıyor.
-- **Koşu sonu:** yenilgi artık kesin (aynı adımda Zafer/kart paneli onu ezemiyor). Sonuçta giriş, uyarı halkaları ve duraklat butonu kapanıyor; Mira zafer/düşme pozunda kalıyor.
-- **Tekrar Oyna:** Mira pozu, sonuç tween'i, joystick ve HUD sıfırlanıyor; yetim uyarı halkaları siliniyor.
-- **Kart sonrası:** HUD seçim anında güncelleniyor; panel açılırken sürükleme sıfırlanıyor (seçimden sonra takılı yürüme riski).
-- İkiz Darbe baştan açık değil; M ≥3 + P ≥2 ile açılır, ilk imza kilitlenir.
-- Sahne paneli menüsü: `Glowbite/GorselV2/09 Kart Panelini Yenile`.
+- **Vuruş hissi:** 140° yay (120 ms, dış kenar = menzil), 80 ms beyaz parlama, geri itme (simülasyonda), vurulan böcekte 30 ms yerel tutma (`timeScale` yok), isabette mikro sarsıntı; ölen böcek savrulup küçülür.
+- **Okunabilirlik:** küçük, saçılan, süzülen hasar sayıları; üst-orta `HudBanner` (kapı ve ödül).
+- **Jeneratör/kapı:** dolumla yoğunlaşan halka ve ışık havuzu; dolunca hasarsız şok dalgası; cam/pirinç sera geçidi açılır; kuzeyde tek seferlik 6 XP ödülü. Kart paneli 0,8 sn sonra açılır.
+- **Denge:** çekiç `kurallar.json` ile aynı (26 hasar, 2,2 menzil, 0,85 sn); İkiz Darbe yankısı 14. Yeni veri: `combat.knockback`, `generator.shock*/reward*`.
+- **Önceki:** kart seçimi ve `Yenile`, XP/seviye, koşu sonu ve Tekrar Oyna sıfırlaması.
+- Sahne menüleri: `Glowbite/GorselV2/09` (kart paneli), `10` (jeneratör).
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **38/38 geçti** (`dotnet` ve Unity içinde).
-- Play modu (unity-mcp, oyuncu reflection ile taşındı): jeneratör doldu, kart seçimi açıldı, tek kare görsel kontrol yapıldı. Gövde çarpışması sonrası yalnız testlerle doğrulandı.
+- `SimulasyonDogrulama`: **42/42 geçti** (`dotnet` ve Unity içinde).
 - `Unity_GetConsoleLogs`: 0 hata.
+- Play modu (oyuncu ve şarj reflection ile ayarlandı), tek kare: banner, açılan kapı, ödül işareti okunuyor.
+- Yay, parlama, itme, hitstop, sarsıntı ve hasar sayıları hareket halinde **görsel olarak doğrulanmadı**.
 
 ## Gerçek Eksikler
-- Jeneratörde 6’lı ödül seçimi (vizyon §2) yok; tek jeneratör. Takviye/süre dengesi elle oynanarak ayarlanmadı.
-- Jeneratör ve kapı ilkel mesh + V2 materyal; 3B model yok. Kapı, dekor engelleriyle görsel hizalanmadı.
-- Çekiç menzili/hasarı 2.9/28; `kurallar.json` root 2.2/26 diyor (önceden beri).
-- Zafer ekranı Play modunda doğrulanmadı (yalnız simülasyon testi). Elle oynanış ve görsel kontrol çalıştırılmadı.
-- `Docs/09_Secimler.md` "dalga sonunda kalan parçalar toplanır" ve "fazla XP taşınmaz / temizleme darbesi" kuralları kodda yok.
-- İkonlar ve parşömen kodla üretilen düz dokular; referanstaki boyalı ikon/başlık sanatı yok.
+- İğne tüfeği `kurallar.json` ile uyumsuz: kodda menzil 7,2 / 0,36 sn, veride 6 / 0,4.
+- Jeneratörde 6'lı ödül seçimi (vizyon §2) yok; tek jeneratör. Denge elle oynanarak ayarlanmadı.
+- Jeneratör ve kapı ilkel mesh; 3B model yok. Kapı dekor engelleriyle hizalanmadı.
+- Zafer ekranı Play modunda doğrulanmadı.
+- `Docs/09_Secimler.md` "dalga sonunda kalan parçalar toplanır" ve "fazla XP taşınmaz" kuralları kodda yok.
+- İkonlar ve parşömen kodla üretilen düz dokular.
 - Cep Kulesi (E), Element (Z), K2-K5, N3-N5, P3, P5 ve MP dışı birleşimler kodlanmadı.
-- P1 kartı "%15 güç" veriyor; `kartlar.json` P1'i pet'in sahaya inişi olarak tanımlıyor (pet baştan sahada).
-- Fiziksel Android, MP4, hakem ajanları çalıştırılmadı.
-- Milestone 02 eksikleri sürüyor: VFX karesi yenilenmedi, performans ölçülmedi.
+- P1 kartı "%15 güç" veriyor; `kartlar.json` P1'i pet'in sahaya inişi olarak tanımlıyor.
+- Fiziksel Android, MP4, performans ölçümü, hakem ajanları çalıştırılmadı.
 - `GorselKanit/` Git'te yok, yalnız bu PC'de.
 
 ## Sıradaki 1 Adım
-Kullanıcı Play modunda bir koşu oynayıp jeneratör riskini, kapıyı ve yönlü vuruş hissini; ayrıca Zafer ekranını onaylasın.
+Kullanıcı Play modunda bir koşu oynayıp vuruş hissini, çekiç menzilini ve kapı akışını onaylasın.

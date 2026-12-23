@@ -53,6 +53,10 @@ namespace Glowbite.Tests
             Calistir("JeneratorTakviyeSarjOdulVeBolgeAcmaTesti", JeneratorTakviyeSarjOdulVeBolgeAcmaTesti, ref gecen);
             Calistir("JeneratorAlanDisindaBosalirTesti", JeneratorAlanDisindaBosalirTesti, ref gecen);
             Calistir("CekicYalnizNisanYayiniVururTesti", CekicYalnizNisanYayiniVururTesti, ref gecen);
+            Calistir("CekicVerisiUyumTesti", () => CekicVerisiUyumTesti(kurallarJsonYolu), ref gecen);
+            Calistir("GeriItmeTesti", GeriItmeTesti, ref gecen);
+            Calistir("JeneratorSokDalgasiTesti", JeneratorSokDalgasiTesti, ref gecen);
+            Calistir("KuzeyOduluTekSeferTesti", KuzeyOduluTekSeferTesti, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }
@@ -79,7 +83,7 @@ namespace Glowbite.Tests
             string json = File.ReadAllText(yol);
             SavasSabitleri s = SavasSabitleri.Varsayilan();
             string[] adlar = { "zoneLimitY", "x", "y", "radius", "chargeSeconds", "drainPerSecond", "killCharge", "ambushBit", "ambushRunner", "healReward" };
-            float[] degerler = { s.BolgeSinirY, s.JeneratorX, s.JeneratorY, s.JeneratorYaricap, s.JeneratorSarjSuresi, s.JeneratorBosalmaHizi, s.JeneratorOlumEnerjisi, s.JeneratorTakviyeBit, s.JeneratorTakviyeKosucu, s.JeneratorCanOdulu };
+            float[] degerler = { s.BolgeSinirY, s.JeneratorX, s.JeneratorY, s.JeneratorYaricap, s.JeneratorSarjSuresi, s.JeneratorBosalmaHizi, s.JeneratorOlumEnerjisi, s.JeneratorTakviyeBit, s.JeneratorTakviyeKosucu, s.JeneratorCanOdulu, s.SokYaricap, s.SokItme, s.OdulX, s.OdulY, s.OdulYaricap, s.OdulXp };
             for (int i = 0; i < adlar.Length; i++)
             {
                 float veri = JsonSayiOku(json, "\"generator\"\\s*:\\s*\\{[^}]*\"" + adlar[i] + "\"\\s*:\\s*([0-9.]+)", adlar[i]);
@@ -154,6 +158,77 @@ namespace Glowbite.Tests
             Dogrula(on.Can < 500, "Nisandaki dusman vurulmali");
             Dogrula(arka.Can == 500, "Yayin arkasindaki dusman vurulmamali");
             Yakin(sim.OyuncuBakis.Y, 1f, 0.001f, "Karakter hedefe bakmali");
+        }
+
+        private static void CekicVerisiUyumTesti(string kurallarJsonYolu)
+        {
+            string yol = string.IsNullOrEmpty(kurallarJsonYolu) ? Path.Combine("TasarimVerisi", "kurallar.json") : kurallarJsonYolu;
+            string json = File.ReadAllText(yol);
+            SavasSabitleri s = SavasSabitleri.Varsayilan();
+            string kok = "\"id\"\\s*:\\s*\"root\"[^}]*\"";
+            string itme = "\"knockback\"\\s*:\\s*\\{[^}]*\"";
+            string sayi = "\"\\s*:\\s*([0-9.]+)";
+            Yakin(JsonSayiOku(json, kok + "damage" + sayi, "root.damage"), s.CekicHasar, 0.001f, "root.damage");
+            Yakin(JsonSayiOku(json, kok + "range" + sayi, "root.range"), s.CekicMenzil, 0.001f, "root.range");
+            Yakin(JsonSayiOku(json, kok + "period" + sayi, "root.period"), s.CekicPeriyot, 0.001f, "root.period");
+            Yakin(JsonSayiOku(json, itme + "hammer" + sayi, "knockback.hammer"), s.CekicItme, 0.001f, "knockback.hammer");
+            Yakin(JsonSayiOku(json, itme + "other" + sayi, "knockback.other"), s.DigerItme, 0.001f, "knockback.other");
+            Yakin(JsonSayiOku(json, itme + "seconds" + sayi, "knockback.seconds"), s.ItmeSuresi, 0.001f, "knockback.seconds");
+            Yakin(JsonSayiOku(json, itme + "bossFactor" + sayi, "knockback.bossFactor"), s.BossItmeCarpani, 0.001f, "knockback.bossFactor");
+        }
+
+        private static void GeriItmeTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Baslat(SilahTuru.KokCekici);
+            DusmanVarligi hedef = TekDayanikliDusmanHazirla(sim, 1.8f);
+            hedef.Hiz = 0.001f;
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            for (int i = 0; i < 100 && !olaylar.Exists(o => o.Tur == DalgaOlayTuru.CekicSavruldu); i++)
+                sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            float once = SimVektor2.Mesafe(sim.OyuncuKonum, hedef.Konum);
+            for (int i = 0; i < 8; i++) sim.Adim(0.02f, HareketNiyeti.Bos);
+            float sonra = SimVektor2.Mesafe(sim.OyuncuKonum, hedef.Konum);
+            Dogrula(sonra - once > 0.4f && sonra - once < 0.8f, "Cekic isabeti dusmani yaklasik 0.5 geri itmeli: " + (sonra - once));
+        }
+
+        private static void JeneratorSokDalgasiTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Sabitler.JeneratorTakviyeBit = 0;
+            sim.Sabitler.JeneratorTakviyeKosucu = 0;
+            sim.Baslat(SilahTuru.KokCekici);
+            DusmanVarligi d = TekDayanikliDusmanHazirla(sim, 1f);
+            JeneratoreYurut(sim, null);
+            d.Konum = sim.JeneratorKonum + new SimVektor2(-2f, 0f);
+            d.Hiz = 0.001f;
+            d.Can = d.MaxCan = 100000;
+            for (int i = 0; i < 200 && !sim.JeneratorTamamlandi; i++) sim.Adim(0.05f, HareketNiyeti.Bos);
+            Dogrula(sim.JeneratorTamamlandi, "Jenerator dolmali");
+            Dogrula(SimVektor2.Mesafe(d.Konum, sim.JeneratorKonum) > 3.5f, "Sok dalgasi yakindaki dusmani geri itmeli");
+        }
+
+        private static void KuzeyOduluTekSeferTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Sabitler.JeneratorTakviyeBit = 0;
+            sim.Sabitler.JeneratorTakviyeKosucu = 0;
+            sim.Baslat(SilahTuru.KokCekici);
+            DusmanVarligi d = TekDayanikliDusmanHazirla(sim, 1f);
+            d.Konum = new SimVektor2(-7f, -9f);
+            JeneratoreYurut(sim, null);
+            for (int i = 0; i < 200 && !sim.JeneratorTamamlandi; i++) sim.Adim(0.05f, HareketNiyeti.Bos);
+            if (sim.Durum == SavasDurumu.KartSecimi) sim.KartSec(sim.SunulanKartlar[0].Id);
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            for (int i = 0; i < 300 && sim.Durum == SavasDurumu.DevamEdiyor; i++)
+            {
+                SimVektor2 fark = sim.OdulKonum - sim.OyuncuKonum;
+                HareketNiyeti niyet = fark.Uzunluk > 0.3f ? Yuru(fark.Normalize()) : HareketNiyeti.Bos;
+                sim.Adim(0.02f, niyet, olaylar);
+            }
+            Dogrula(sim.OdulAlindi, "Kuzeydeki odul alinabilmeli");
+            Dogrula(olaylar.FindAll(o => o.Tur == DalgaOlayTuru.OdulAlindi).Count == 1, "Odul tek kez verilmeli");
+            Dogrula(sim.Durum == SavasDurumu.KartSecimi, "Odul XP'si seviye atlatmali");
         }
 
         // Durum elle kurulmaz: düşman otomatik saldırıyla ölür, Mira küreye yürür, mıknatıs toplar.
@@ -865,11 +940,11 @@ namespace Glowbite.Tests
             Yakin(savrulmaZamani[2] - hazirZamani[2], 0.180f, 0.025f, "2. yayda temas ~180 ms olmali");
             Yakin(yankiZamani[2] - savrulmaZamani[2], 0.250f, 0.025f, "2. yayda yanki temastan ~250 ms sonra olmali");
             Yakin(yankiZamani[2] - hazirZamani[2], 0.430f, 0.030f, "2. yayda yanki hazirliktan ~430 ms sonra olmali");
-            Dogrula(yankiDeger[2] == 15, "Ikiz Darbe yankisi degeri 15 olmali");
+            Dogrula(yankiDeger[2] == 14, "Ikiz Darbe yankisi degeri 14 olmali");
             Dogrula(!yankiKritik[2], "Ikiz Darbe yankisi kritik olmamali");
             Dogrula(yankiAnindaSayac[2] == 2, "CekicYaySayaci yankida artmamali");
             Dogrula(yankiSayisi[3] == 0, "3. yayda yanki uretilmemeli");
-            Dogrula(yankiSayisi[4] == 1 && yankiDeger[4] == 15, "4. yayda tek 15 hasarli yanki uretilmeli");
+            Dogrula(yankiSayisi[4] == 1 && yankiDeger[4] == 14, "4. yayda tek 14 hasarli yanki uretilmeli");
         }
 
         private static void KokCekiciBosSavurusYankiUretmezTesti()

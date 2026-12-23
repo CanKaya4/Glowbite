@@ -50,7 +50,7 @@ namespace Glowbite.Sunum
             }
         }
 
-        public void CekicYayiGoster(Vector3 merkez, Vector3 yon, float sureSn = 0.24f)
+        public void CekicYayiGoster(Vector3 merkez, Vector3 yon, float sureSn = 0.12f, float yaricap = 2.2f)
         {
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
 
@@ -58,63 +58,16 @@ namespace Glowbite.Sunum
             if (yon.sqrMagnitude < 0.0001f) yon = Vector3.forward;
             yon.Normalize();
 
-            const int segmentSayisi = 20;
-            const float toplamAci = 140f;
-            const float yaricap = 1.65f;
-            float yukseklik = 0.85f;
-
-            Vector3 bazMerkez = new Vector3(merkez.x, yukseklik, merkez.z);
-            float ortaAci = Mathf.Atan2(yon.x, yon.z) * Mathf.Rad2Deg;
-            float basAci = ortaAci - toplamAci * 0.5f;
-
-            GameObject go = new GameObject("VFX_CekicYayi");
-            go.transform.SetParent(EfektEbeveyni(), false);
-            LineRenderer lr = go.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.positionCount = segmentSayisi + 1;
-            lr.numCapVertices = 4;
-            lr.numCornerVertices = 4;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            lr.sharedMaterial = UnlitSaydamMateryal();
-
-            AnimationCurve genislik = new AnimationCurve(
-                new Keyframe(0f, 0.08f),
-                new Keyframe(0.50f, 0.56f),
-                new Keyframe(0.85f, 0.28f),
-                new Keyframe(1f, 0.08f));
-            lr.widthCurve = genislik;
-            lr.widthMultiplier = 1f;
-
-            Gradient grad = new Gradient();
-            grad.SetKeys(
-                new[] { new GradientColorKey(NaneRenk, 0f), new GradientColorKey(Color.Lerp(NaneRenk, Color.white, 0.28f), 0.65f), new GradientColorKey(NaneRenk, 1f) },
-                new[] { new GradientAlphaKey(0.35f, 0f), new GradientAlphaKey(1.0f, 0.60f), new GradientAlphaKey(0.45f, 1f) });
-            lr.colorGradient = grad;
-
-            for (int i = 0; i <= segmentSayisi; i++)
-            {
-                float t = i / (float)segmentSayisi;
-                float rad = (basAci + toplamAci * t) * Mathf.Deg2Rad;
-                Vector3 p = bazMerkez + new Vector3(Mathf.Sin(rad) * yaricap, Mathf.Sin(t * Mathf.PI) * 0.14f, Mathf.Cos(rad) * yaricap);
-                lr.SetPosition(i, p);
-            }
-
-            _aktifEfektler.Add(go);
-            if (sureSn > 0.001f)
-            {
-                float guvenliSure = Mathf.Max(0.05f, sureSn);
-                DOTween.To(() => 1f, a =>
-                {
-                    if (lr == null) return;
-                    lr.widthMultiplier = Mathf.Lerp(0.20f, 1.0f, a);
-                    Gradient g = new Gradient();
-                    g.SetKeys(
-                        new[] { new GradientColorKey(NaneRenk, 0f), new GradientColorKey(Color.Lerp(NaneRenk, Color.white, 0.28f), 0.65f), new GradientColorKey(NaneRenk, 1f) },
-                        new[] { new GradientAlphaKey(0.30f * a, 0f), new GradientAlphaKey(1.0f * a, 0.60f), new GradientAlphaKey(0.40f * a, 1f) });
-                    lr.colorGradient = g;
-                }, 0f, guvenliSure).SetEase(Ease.OutQuad).OnComplete(() => EfektKaldir(go));
-            }
+            // Halka dış kenarı çekiç menzilidir: görülen yay vurulan alandır.
+            VfxHalka yay = VfxHalka.Olustur("VFX_CekicYayi", EfektEbeveyni());
+            yay.transform.position = new Vector3(merkez.x, 0.55f, merkez.z);
+            yay.transform.rotation = Quaternion.LookRotation(yon);
+            Color ic = NaneRenk; ic.a = 0f;
+            Color dis = NaneRenk; dis.a = 0.55f;
+            yay.Ciz(yaricap * 0.42f, yaricap, 140f, ic, new Color(0.93f, 1f, 0.97f, 0.95f), dis);
+            _aktifEfektler.RemoveAll(o => o == null);
+            _aktifEfektler.Add(yay.gameObject);
+            if (sureSn > 0.001f) yay.Oynat(sureSn, 0.9f, 0.45f);
         }
 
         public void PirpirYankiYayiGoster(Vector3 pirpirKonum, Vector3 hedefKonum, float sureSn = 0.19f)
@@ -326,23 +279,25 @@ namespace Glowbite.Sunum
 
             GameObject go = new GameObject("Hasar_" + deger);
             go.transform.SetParent(EfektEbeveyni(), false);
-            go.transform.position = konum + new Vector3(Random.Range(-0.25f, 0.25f), 1.35f, Random.Range(-0.15f, 0.15f));
+            go.transform.position = konum + new Vector3(Random.Range(-0.5f, 0.5f), 1.1f, Random.Range(-0.2f, 0.35f));
             Camera cam = Camera.main;
             if (cam != null) go.transform.rotation = cam.transform.rotation;
 
             TextMeshPro tmp = go.AddComponent<TextMeshPro>();
             if (hasarFont != null) tmp.font = hasarFont;
             tmp.text = deger.ToString();
-            tmp.fontSize = kritik ? 7.2f : 5.4f;
+            tmp.fontSize = kritik ? 4.2f : 3.2f;
             tmp.fontStyle = FontStyles.Bold;
             tmp.color = kritik ? SafranRenk : Color.white;
             tmp.alignment = TextAlignmentOptions.Center;
 
             _aktifEfektler.Add(go);
-            go.transform.DOMoveY(go.transform.position.y + 1.25f, 0.52f).SetEase(Ease.OutCubic);
-            go.transform.localScale = Vector3.one * 0.5f;
-            go.transform.DOScale(kritik ? 1.25f : 1.0f, 0.12f).SetEase(Ease.OutBack);
-            DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.22f).SetDelay(0.30f).OnComplete(() => EfektKaldir(go));
+            // Ekranda yukarı süzülür, sönerken Mira'nın üstünde oyalanmaz.
+            Vector3 yukari = cam != null ? cam.transform.up : Vector3.up;
+            go.transform.DOMove(go.transform.position + yukari * 0.8f, 0.5f).SetEase(Ease.OutCubic);
+            go.transform.localScale = Vector3.one * 0.6f;
+            go.transform.DOScale(kritik ? 1.15f : 1.0f, 0.1f).SetEase(Ease.OutBack);
+            DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.3f).SetDelay(0.2f).SetTarget(tmp).OnComplete(() => EfektKaldir(go));
         }
 
         public GameObject XpKristaliOlustur(Vector3 konum)

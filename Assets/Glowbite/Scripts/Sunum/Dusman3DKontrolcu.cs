@@ -18,26 +18,32 @@ namespace Glowbite.Sunum
         private static readonly int WalkHash = Animator.StringToHash("Walk");
         private static readonly int WarnHash = Animator.StringToHash("Warn");
         private static readonly int HitHash = Animator.StringToHash("Hit");
-        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
-
-        private static readonly Color LdrVurusParlamasi = new Color(0.55f, 0.50f, 0.45f, 1f);
-
-        private MaterialPropertyBlock _mpb;
-        private int _parlamaKare;
         private Vector3 _oncekiKonum;
         private bool _oncekiKonumHazir;
         private bool _uyariAktifti;
         private float _faz;
 
+        private const float ParlamaSuresi = 0.08f;
+        private const float TutmaSuresi = 0.03f;
+        private const float OlumSuresi = 0.18f;
+        private static Material _parlamaMat;
+        private Renderer[] _parlayan;
+        private Material[][] _asilMat;
+        private float _parlamaKalan;
+        private float _tutmaKalan;
+        private float _olumKalan;
+        private Vector3 _olumItme;
+
         private void Awake()
         {
-            _mpb = new MaterialPropertyBlock();
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
         }
 
         private void OnDestroy()
         {
             transform.DOKill();
+            // Ölüm sırasında silinirse paylaşılan materyal geri kalmasın.
+            Parlama(false);
             // Halka ayrı bir köktür; uyarı sırasında ölen veya silinen düşman onu yetim bırakmasın.
             if (uyariHalkasi != null) Destroy(uyariHalkasi);
         }
@@ -45,8 +51,10 @@ namespace Glowbite.Sunum
         public void KosuBitti()
         {
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
-            _parlamaKare = 0;
-            Parlama(0f);
+            _parlamaKalan = 0f;
+            _tutmaKalan = 0f;
+            Parlama(false);
+            if (animator != null) animator.speed = 1f;
             if (animator != null && animator.isActiveAndEnabled && ParametreVar(SpeedHash))
             {
                 animator.SetFloat(SpeedHash, 0f);
@@ -70,12 +78,6 @@ namespace Glowbite.Sunum
 
         public void DurumUygula(DusmanVarligi d, float dt)
         {
-            if (_parlamaKare > 0)
-            {
-                _parlamaKare--;
-                if (_parlamaKare <= 0) Parlama(0f);
-            }
-
             Vector3 yeniKonum = new Vector3(d.Konum.X, 0f, d.Konum.Y);
             float gercekHiz = 0f;
             if (_oncekiKonumHazir && dt > 0.0001f)
@@ -87,7 +89,8 @@ namespace Glowbite.Sunum
             _oncekiKonum = yeniKonum;
             _oncekiKonumHazir = true;
 
-            transform.position = yeniKonum;
+            // Hitstop yereldir: vurulan böcek 30 ms olduğu yerde kalır, sonra itilmiş konumuna geçer.
+            if (_tutmaKalan <= 0f) transform.position = yeniKonum;
             if (d.BakinisYon.UzunlukKare > 1e-4f)
             {
                 Vector3 y = new Vector3(d.BakinisYon.X, 0f, d.BakinisYon.Y).normalized;
@@ -142,28 +145,84 @@ namespace Glowbite.Sunum
 
         public void VurusTepkisi()
         {
-            // 35 ms yerel tutma yalnız Mira + silahta uygulanır; hedef dondurulmaz.
             if (animator != null && animator.isActiveAndEnabled && animator.HasState(0, HitHash))
             {
                 animator.Play(HitHash, 0, 0f);
             }
 
-            _parlamaKare = 3;
-            Parlama(1f);
+            _parlamaKalan = ParlamaSuresi;
+            Parlama(true);
 
             transform.DOKill(true);
             transform.localScale = temelOlcek;
             transform.DOPunchScale(new Vector3(temelOlcek.x * 0.16f, -temelOlcek.y * 0.14f, temelOlcek.z * 0.16f), 0.14f, 6, 0.6f);
         }
 
-        private void Parlama(float miktar)
+        /// <summary>Çekiç teması: hedef kısa süre donar (Time.timeScale değişmez).</summary>
+        public void Tut()
         {
-            if (rendererlar == null) return;
-            if (_mpb == null) _mpb = new MaterialPropertyBlock();
-            _mpb.SetColor(EmissionColorId, miktar > 0.5f ? LdrVurusParlamasi : Color.black);
-            for (int i = 0; i < rendererlar.Length; i++)
+            _tutmaKalan = TutmaSuresi;
+            if (animator != null) animator.speed = 0f;
+        }
+
+        /// <summary>Ölen böcek parlar, vuruş yönünde savrulup küçülür ve kendini siler.</summary>
+        public void Ol(Vector3 itmeYonu)
+        {
+            if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
+            transform.DOKill();
+            _olumItme = itmeYonu * 0.6f;
+            _olumKalan = OlumSuresi;
+            _parlamaKalan = ParlamaSuresi;
+            Parlama(true);
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            if (_parlamaKalan > 0f)
             {
-                if (rendererlar[i] != null) rendererlar[i].SetPropertyBlock(_mpb);
+                _parlamaKalan -= dt;
+                if (_parlamaKalan <= 0f) Parlama(false);
+            }
+            if (_tutmaKalan > 0f)
+            {
+                _tutmaKalan -= dt;
+                if (_tutmaKalan <= 0f && animator != null) animator.speed = 1f;
+                return;
+            }
+            if (_olumKalan <= 0f) return;
+
+            _olumKalan -= dt;
+            transform.position += _olumItme * (dt / OlumSuresi);
+            transform.localScale = temelOlcek * Mathf.Clamp01(_olumKalan / OlumSuresi + 0.15f);
+            if (_olumKalan <= 0f) Destroy(gameObject);
+        }
+
+        // Emission anahtarı olmayan materyalde de görünsün diye kısa süre düz beyaz materyale geçer.
+        private void Parlama(bool acik)
+        {
+            if (_parlayan == null)
+            {
+                if (!acik) return;
+                _parlayan = rendererlar != null && rendererlar.Length > 0 ? rendererlar : GetComponentsInChildren<Renderer>();
+                _asilMat = new Material[_parlayan.Length][];
+                for (int i = 0; i < _parlayan.Length; i++)
+                {
+                    if (_parlayan[i] != null) _asilMat[i] = _parlayan[i].sharedMaterials;
+                }
+            }
+            if (_parlamaMat == null)
+            {
+                _parlamaMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                _parlamaMat.SetColor("_BaseColor", Color.white);
+            }
+            for (int i = 0; i < _parlayan.Length; i++)
+            {
+                if (_parlayan[i] == null || !(_parlayan[i] is MeshRenderer || _parlayan[i] is SkinnedMeshRenderer)) continue;
+                if (!acik) { _parlayan[i].sharedMaterials = _asilMat[i]; continue; }
+                var beyaz = new Material[_asilMat[i].Length];
+                for (int j = 0; j < beyaz.Length; j++) beyaz[j] = _parlamaMat;
+                _parlayan[i].sharedMaterials = beyaz;
             }
         }
 

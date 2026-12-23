@@ -80,6 +80,9 @@ namespace Glowbite.Sunum
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
         private int _sonOynananDalga;
+        private HudBanner _banner;
+        private static readonly Color BannerNane = new Color32(0x67, 0xE5, 0xC8, 0xFF);
+        private static readonly Color BannerSafran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
 
         public DalgaSavasSimulasyonu SimulasyonErisim => _sim;
 
@@ -119,6 +122,8 @@ namespace Glowbite.Sunum
 
         public void YenidenBaslat()
         {
+            DOTween.Kill(this);
+            if (_banner != null) _banner.Gizle();
             foreach (var kv in _dusmanObjeleri) if (kv.Value != null) Destroy(kv.Value.gameObject);
             _dusmanObjeleri.Clear();
             foreach (var kv in _xpObjeleri) if (kv.Value != null) Destroy(kv.Value);
@@ -255,6 +260,22 @@ namespace Glowbite.Sunum
             return new[] { x, y, w, h };
         }
 
+        private void BannerGoster(string metin, Color renk)
+        {
+            if (_banner == null)
+            {
+                Transform ebeveyn = safeAreaUyarlayici != null ? safeAreaUyarlayici.transform
+                    : (dalgaYazi != null ? dalgaYazi.canvas.transform : null);
+                if (ebeveyn == null) return;
+                Image kaynak = canBarDolgu != null && canBarDolgu.transform.parent != null
+                    ? canBarDolgu.transform.parent.GetComponent<Image>() : null;
+                _banner = HudBanner.Olustur(ebeveyn, dalgaYazi != null ? dalgaYazi.font : null, kaynak != null ? kaynak.sprite : null);
+            }
+            _banner.Goster(metin, renk);
+        }
+
+        private void OnDestroy() => DOTween.Kill(this);
+
         private void Update()
         {
             if (_sim.Durum != SavasDurumu.DevamEdiyor) return;
@@ -274,7 +295,8 @@ namespace Glowbite.Sunum
                 {
                     mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuBakis, dt);
                 }
-                DusmanlariEsitle(dt);
+                // Kart panelinde düşmanlar beklemede: şok dalgası savurması ezilmesin.
+                if (_sim.Durum == SavasDurumu.DevamEdiyor) DusmanlariEsitle(dt);
             }
             XpEsitle(dt);
             if (jenerator != null) jenerator.Guncelle(_sim);
@@ -307,10 +329,13 @@ namespace Glowbite.Sunum
                         {
                             yon = mira3D != null ? mira3D.transform.forward : Vector3.forward;
                         }
-                        vfx?.CekicYayiGoster(bas, yon.normalized, 0.24f);
-                        if (temasVar) vfx?.KabukSicramaEfekti(hedef);
-                        kamera?.Sars(0.18f, 0.12f);
-                        ses?.IsabetCal();
+                        vfx?.CekicYayiGoster(bas, yon.normalized, 0.12f, _sim.Sabitler.CekicMenzil);
+                        if (temasVar)
+                        {
+                            vfx?.KabukSicramaEfekti(hedef);
+                            kamera?.Sars(0.09f, 0.09f);
+                            ses?.IsabetCal();
+                        }
                         break;
                     }
 
@@ -340,7 +365,12 @@ namespace Glowbite.Sunum
                     }
 
                 case DalgaOlayTuru.DusmanVuruldu:
-                    if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu dk) && dk != null) dk.VurusTepkisi();
+                    if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu dk) && dk != null)
+                    {
+                        dk.VurusTepkisi();
+                        // Kritik = çekiç/yay isabeti.
+                        if (o.Kritik) dk.Tut();
+                    }
                     vfx?.IsabetEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
                     vfx?.HasarSayisiGoster(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), o.Deger, o.Kritik);
                     ses?.IsabetCal();
@@ -348,10 +378,11 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.DusmanOldu:
                     vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), o.Kritik);
-                    kamera?.Sars(o.Kritik ? 0.35f : 0.12f, o.Kritik ? 0.25f : 0.10f);
+                    if (o.Kritik) kamera?.Sars(0.35f, 0.25f);
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu olu) && olu != null)
                     {
-                        Destroy(olu.gameObject);
+                        Vector3 itme = new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y).normalized;
+                        olu.Ol(itme);
                         _dusmanObjeleri.Remove(o.HedefId);
                     }
                     break;
@@ -376,7 +407,20 @@ namespace Glowbite.Sunum
                     kamera?.Sars(0.3f, 0.25f);
                     vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0.3f, o.Hedef.Y), true);
                     ses?.IsabetCal();
-                    if (_sim.Durum == SavasDurumu.KartSecimi) KartSeciminiAc();
+                    SokSavur();
+                    BannerGoster("KAPI AÇILDI  •  +" + o.Deger + " CAN", BannerNane);
+                    if (_sim.Durum == SavasDurumu.KartSecimi)
+                    {
+                        // Şok dalgası ve kapı görünsün diye panel kısa gecikmeyle açılır.
+                        girisKontrolcu?.Sifirla();
+                        mira3D?.Dur();
+                        DOVirtual.DelayedCall(0.8f, KartSeciminiAc, false).SetTarget(this);
+                    }
+                    break;
+
+                case DalgaOlayTuru.OdulAlindi:
+                    jenerator?.OdulToplandi();
+                    BannerGoster("SERA ÖDÜLÜ  •  +" + o.Deger + " XP", BannerSafran);
                     break;
 
                 case DalgaOlayTuru.SeviyeAtlandi:
@@ -395,6 +439,17 @@ namespace Glowbite.Sunum
                     mira3D?.DusmeTepkisi();
                     SonucAc(false);
                     break;
+            }
+        }
+
+        private void SokSavur()
+        {
+            for (int i = 0; i < _sim.Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = _sim.Dusmanlar[i];
+                if (!d.Hayatta || !_dusmanObjeleri.TryGetValue(d.Id, out Dusman3DKontrolcu k) || k == null) continue;
+                Vector3 yeni = new Vector3(d.Konum.X, 0f, d.Konum.Y);
+                if ((yeni - k.transform.position).sqrMagnitude > 0.25f) k.transform.DOMove(yeni, 0.3f).SetEase(Ease.OutCubic);
             }
         }
 

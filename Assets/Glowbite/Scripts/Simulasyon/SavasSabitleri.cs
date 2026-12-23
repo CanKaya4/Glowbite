@@ -50,6 +50,25 @@ namespace Glowbite.Simulasyon
         public int JeneratorTakviyeKosucu = 1;
         public int JeneratorCanOdulu = 20;
 
+        /// <summary>Jeneratör dolunca yarıçap içindekiler hasarsız geri itilir.</summary>
+        public float SokYaricap = 4.5f;
+        public float SokItme = 2.2f;
+        /// <summary>Kuzey bölgesindeki tek seferlik XP ödülü.</summary>
+        public float OdulX = 0f;
+        public float OdulY = 5.4f;
+        public float OdulYaricap = 0.9f;
+        public int OdulXp = 6;
+
+        /// <summary>kurallar.json combat.knockback: sabit (hızı 0) hedef itilmez.</summary>
+        public float CekicItme = 0.5f;
+        public float DigerItme = 0.12f;
+        public float ItmeSuresi = 0.12f;
+        public float BossItmeCarpani = 0.2f;
+
+        /// <summary>kurallar.json root.damage / range / period</summary>
+        public int CekicHasar = 26;
+        public float CekicMenzil = 2.2f;
+        public float CekicPeriyot = 0.85f;
         /// <summary>kurallar.json root.arc</summary>
         public float CekicYayDerece = 140f;
         /// <summary>Bu mesafeden yakın (temas eden) düşman yay yönüne bakılmadan vurulur.</summary>

@@ -25,6 +25,10 @@ namespace Glowbite.Sunum
         private LineRenderer _alanHalkasi;
         private LineRenderer _sarjHalkasi;
         private LineRenderer _kapiIsigi;
+        private Transform _solKanat, _sagKanat, _solPano, _sagPano;
+        private VfxHalka _isikHavuzu;
+        private Transform _odul;
+        private Transform _odulElmas;
         private TextMeshPro _etiket;
         private Material _cizgiMat;
         private float _yaricap;
@@ -79,7 +83,18 @@ namespace Glowbite.Sunum
             _etiket.color = Safran;
             _etiket.text = "FENERİ YAK";
 
+            _isikHavuzu = VfxHalka.Olustur("IsikHavuzu", _jenerator);
+            _isikHavuzu.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+
             KapiKur(sim.Sabitler.BolgeSinirY, sim.ArenaYariGenislik);
+            OdulKur(new Vector3(sim.OdulKonum.X, 0f, sim.OdulKonum.Y), sim.Sabitler.OdulYaricap);
+        }
+
+        public void OdulToplandi()
+        {
+            if (_odul == null) return;
+            SokHalkasi(_odul.position, 2.2f, Safran);
+            _odul.DOScale(0f, 0.3f).SetEase(Ease.InBack).OnComplete(() => _odul.gameObject.SetActive(false));
         }
 
         public void Guncelle(DalgaSavasSimulasyonu sim)
@@ -92,11 +107,23 @@ namespace Glowbite.Sunum
 
             if (sim.JeneratorTamamlandi)
             {
-                if (!_acik) Ac();
+                if (!_acik) Ac(sim.Sabitler.SokYaricap);
+                if (_odulElmas != null)
+                {
+                    _odulElmas.localPosition = new Vector3(0f, 1.15f + Mathf.Sin(Time.time * 3f) * 0.18f, 0f);
+                    _odulElmas.Rotate(0f, 90f * Time.deltaTime, 0f, Space.World);
+                }
                 return;
             }
 
             YayCiz(_sarjHalkasi, _yaricap * 0.82f, oran, 0.09f);
+            // Dolum ilerledikçe halka kalınlaşır, ışık havuzu yoğunlaşır ve hızlanarak atar.
+            _sarjHalkasi.widthMultiplier = 0.16f + 0.2f * oran;
+            _alanHalkasi.widthMultiplier = 0.06f + 0.08f * oran * nabiz;
+            Renklendir(_alanHalkasi, Safran, 0.35f + 0.55f * oran);
+            float yogunluk = (0.12f + 0.6f * oran) * nabiz;
+            _isikHavuzu.Ciz(0f, _yaricap * (0.7f + 0.3f * oran), 360f,
+                new Color(1f, 0.8f, 0.35f, yogunluk), new Color(1f, 0.72f, 0.18f, yogunluk * 0.45f), new Color(1f, 0.72f, 0.18f, 0f));
             int yuzde = Mathf.FloorToInt(oran * 100f);
             if (sim.JeneratorUyandi && yuzde != _sonYuzde)
             {
@@ -105,37 +132,143 @@ namespace Glowbite.Sunum
             }
         }
 
-        private void Ac()
+        private void Ac(float sokYaricap)
         {
             _acik = true;
-            _etiket.text = "KAPI AÇILDI";
-            _etiket.color = Nane;
+            _etiket.text = string.Empty;
             _sarjHalkasi.positionCount = 0;
             Renklendir(_alanHalkasi, Nane, 0.25f);
             _jenerator.DOPunchScale(Vector3.one * 0.22f, 0.45f, 6, 0.6f);
+            SokHalkasi(_jenerator.position, sokYaricap, Safran);
             _kapiIsigi.enabled = false;
-            _kapi.DOMoveY(-0.9f, 0.6f).SetEase(Ease.InBack);
+
+            // Kanatlar yana kayar, sonra bütün geçit zemine iner: sınır kalktığı için duvar kalmaz.
+            KanatAc(_solKanat, -1.6f);
+            KanatAc(_sagKanat, 1.6f);
+            _solPano.DOMoveY(-1.5f, 0.5f).SetDelay(0.15f).SetEase(Ease.InBack);
+            _sagPano.DOMoveY(-1.5f, 0.5f).SetDelay(0.15f).SetEase(Ease.InBack);
+            _odul.gameObject.SetActive(true);
+            _odul.localScale = Vector3.zero;
+            _odul.DOScale(1f, 0.4f).SetDelay(0.35f).SetEase(Ease.OutBack);
         }
 
+        private static void KanatAc(Transform kanat, float kayma)
+        {
+            DOTween.Sequence().SetTarget(kanat)
+                .Append(kanat.DOLocalMoveX(kanat.localPosition.x + kayma, 0.45f).SetEase(Ease.InOutCubic))
+                .Append(kanat.DOLocalMoveY(-2f, 0.3f).SetEase(Ease.InCubic));
+        }
+
+        private void SokHalkasi(Vector3 merkez, float yaricap, Color renk)
+        {
+            VfxHalka h = VfxHalka.Olustur("SokDalgasi", _kok.transform);
+            h.transform.position = new Vector3(merkez.x, 0.15f, merkez.z);
+            Color ic = renk; ic.a = 0f;
+            Color dis = renk; dis.a = 0.7f;
+            h.Ciz(yaricap * 0.55f, yaricap, 360f, ic, new Color(1f, 0.97f, 0.85f, 0.95f), dis);
+            h.Oynat(0.45f, 0.15f);
+        }
+
+        // Sera geçidi: iki yanda cam pano, ortada pirinç kemer ve iki cam kanat.
         private void KapiKur(float z, float yariGenislik)
         {
             _kapi = new GameObject("BolgeKapisi").transform;
             _kapi.SetParent(_kok.transform, false);
             _kapi.position = new Vector3(0f, 0f, z);
 
-            const int direk = 7;
-            for (int i = 0; i < direk; i++)
+            const float gecitYari = 1.5f;
+            _solPano = Grup("SolPano", _kapi, Vector3.zero);
+            _sagPano = Grup("SagPano", _kapi, Vector3.zero);
+            PanoKur(_solPano, -yariGenislik, -gecitYari);
+            PanoKur(_sagPano, gecitYari, yariGenislik);
+
+            _solKanat = Grup("SolKanat", _kapi, new Vector3(-gecitYari * 0.5f, 0f, 0f));
+            _sagKanat = Grup("SagKanat", _kapi, new Vector3(gecitYari * 0.5f, 0f, 0f));
+            KanatKur(_solKanat, gecitYari, 1f);
+            KanatKur(_sagKanat, gecitYari, -1f);
+
+            // Kemer dikmeleri açılıştan sonra da kalır: geçidin yeri okunur.
+            for (int i = -1; i <= 1; i += 2)
             {
-                float x = Mathf.Lerp(-yariGenislik, yariGenislik, i / (float)(direk - 1));
-                Parca(PrimitiveType.Cylinder, _kapi, pirincMat, new Vector3(x, 0.3f, 0f), new Vector3(0.16f, 0.3f, 0.16f));
-                Parca(PrimitiveType.Sphere, _kapi, isikMat, new Vector3(x, 0.68f, 0f), Vector3.one * 0.16f);
+                Parca(PrimitiveType.Cylinder, _kapi, pirincMat, new Vector3(i * (gecitYari + 0.12f), 0.85f, 0f), new Vector3(0.24f, 0.85f, 0.24f));
+                Parca(PrimitiveType.Sphere, _kapi, isikMat, new Vector3(i * (gecitYari + 0.12f), 1.82f, 0f), Vector3.one * 0.3f);
             }
 
             _kapiIsigi = Cizgi("KapiIsigi", _kapi, 0.09f);
             _kapiIsigi.positionCount = 2;
-            _kapiIsigi.SetPosition(0, new Vector3(-yariGenislik, 0.45f, 0f));
-            _kapiIsigi.SetPosition(1, new Vector3(yariGenislik, 0.45f, 0f));
+            _kapiIsigi.SetPosition(0, new Vector3(-yariGenislik, 0.95f, -0.12f));
+            _kapiIsigi.SetPosition(1, new Vector3(yariGenislik, 0.95f, -0.12f));
             Renklendir(_kapiIsigi, Mercan, 0.8f);
+        }
+
+        private void PanoKur(Transform kok, float x0, float x1)
+        {
+            float genislik = x1 - x0;
+            float orta = (x0 + x1) * 0.5f;
+            Parca(PrimitiveType.Cube, kok, camMat, new Vector3(orta, 0.45f, 0f), new Vector3(genislik, 0.66f, 0.05f));
+            Parca(PrimitiveType.Cube, kok, pirincMat, new Vector3(orta, 0.08f, 0f), new Vector3(genislik, 0.16f, 0.18f));
+            Parca(PrimitiveType.Cube, kok, pirincMat, new Vector3(orta, 0.82f, 0f), new Vector3(genislik, 0.09f, 0.12f));
+            int dikme = Mathf.Max(2, Mathf.RoundToInt(genislik) + 1);
+            for (int i = 0; i < dikme; i++)
+            {
+                float x = Mathf.Lerp(x0, x1, i / (float)(dikme - 1));
+                Parca(PrimitiveType.Cube, kok, pirincMat, new Vector3(x, 0.45f, 0f), new Vector3(0.09f, 0.82f, 0.14f));
+            }
+        }
+
+        private void KanatKur(Transform kanat, float genislik, float icYon)
+        {
+            Parca(PrimitiveType.Cube, kanat, camMat, new Vector3(0f, 0.62f, 0f), new Vector3(genislik - 0.1f, 1.05f, 0.05f));
+            for (int i = 0; i < 3; i++)
+            {
+                Parca(PrimitiveType.Cube, kanat, pirincMat, new Vector3(0f, 0.1f + i * 0.54f, 0f), new Vector3(genislik - 0.06f, 0.11f, 0.14f));
+            }
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Parca(PrimitiveType.Cube, kanat, pirincMat, new Vector3(i * (genislik * 0.5f - 0.07f), 0.64f, 0f), new Vector3(0.11f, 1.18f, 0.14f));
+            }
+            Parca(PrimitiveType.Sphere, kanat, isikMat, new Vector3(icYon * (genislik * 0.5f - 0.2f), 0.64f, -0.12f), Vector3.one * 0.18f);
+        }
+
+        private void OdulKur(Vector3 konum, float yaricap)
+        {
+            _odul = Grup("SeraOdulu", _kok.transform, konum);
+            Parca(PrimitiveType.Cylinder, _odul, pirincMat, new Vector3(0f, 0.08f, 0f), new Vector3(0.8f, 0.08f, 0.8f));
+            _odulElmas = Parca(PrimitiveType.Cube, _odul, isikMat, new Vector3(0f, 1.15f, 0f), Vector3.one * 0.42f);
+            _odulElmas.localRotation = Quaternion.Euler(45f, 0f, 45f);
+
+            VfxHalka halka = VfxHalka.Olustur("Halka", _odul);
+            halka.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            Color bos = Safran; bos.a = 0f;
+            halka.Ciz(yaricap * 0.55f, yaricap * 1.15f, 360f, bos, Safran, bos);
+
+            LineRenderer isin = Cizgi("Isin", _odul, 0.45f);
+            isin.positionCount = 2;
+            isin.SetPosition(0, new Vector3(0f, 0.2f, 0f));
+            isin.SetPosition(1, new Vector3(0f, 3.4f, 0f));
+            Color alt = Safran; alt.a = 0.6f;
+            isin.startColor = alt;
+            isin.endColor = bos;
+
+            var yazi = new GameObject("Etiket").AddComponent<TextMeshPro>();
+            yazi.transform.SetParent(_odul, false);
+            yazi.transform.localPosition = new Vector3(0f, 1.95f, 0f);
+            if (Camera.main != null) yazi.transform.rotation = Camera.main.transform.rotation;
+            if (font != null) yazi.font = font;
+            yazi.fontSize = 3.4f;
+            yazi.fontStyle = FontStyles.Bold;
+            yazi.alignment = TextAlignmentOptions.Center;
+            yazi.color = Safran;
+            yazi.text = "ÖDÜL";
+            _odul.gameObject.SetActive(false);
+        }
+
+        private static Transform Grup(string ad, Transform ebeveyn, Vector3 konum)
+        {
+            Transform t = new GameObject(ad).transform;
+            t.SetParent(ebeveyn, false);
+            t.localPosition = konum;
+            return t;
         }
 
         private static Transform Parca(PrimitiveType tip, Transform ebeveyn, Material mat, Vector3 konum, Vector3 olcek)
@@ -185,7 +318,7 @@ namespace Glowbite.Sunum
         {
             if (_kok == null) return;
             if (_jenerator != null) _jenerator.DOKill();
-            if (_kapi != null) _kapi.DOKill();
+            foreach (Transform t in _kok.GetComponentsInChildren<Transform>(true)) t.DOKill();
             _kok.SetActive(false);
             Destroy(_kok);
             _kok = null;
