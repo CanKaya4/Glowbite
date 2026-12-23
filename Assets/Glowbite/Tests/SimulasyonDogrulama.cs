@@ -36,6 +36,15 @@ namespace Glowbite.Tests
             Calistir("IkizDarbeKapaliykenYankiCikmazTesti", IkizDarbeKapaliykenYankiCikmazTesti, ref gecen);
             Calistir("DekorEngelCarpismaTesti", DekorEngelCarpismaTesti, ref gecen);
 
+            Calistir("KartVerisiTasarimUyumTesti", () => KartVerisiTasarimUyumTesti(kurallarJsonYolu), ref gecen);
+            Calistir("KartHavuzuYasallikVeTukenmeTesti", KartHavuzuYasallikVeTukenmeTesti, ref gecen);
+            Calistir("YenilemeYeniKartGetirirVeBirKezCalisirTesti", YenilemeYeniKartGetirirVeBirKezCalisirTesti, ref gecen);
+            Calistir("DereceliYenilemeKapaliTesti", DereceliYenilemeKapaliTesti, ref gecen);
+            Calistir("YenilemeDeterministikTesti", YenilemeDeterministikTesti, ref gecen);
+            Calistir("IkizDarbeKartlaAcilirTesti", IkizDarbeKartlaAcilirTesti, ref gecen);
+            Calistir("IlkImzaKilitlenirTesti", IlkImzaKilitlenirTesti, ref gecen);
+            Calistir("KeskinKanatUcuncuSaldiridaIkinciHedefTesti", KeskinKanatUcuncuSaldiridaIkinciHedefTesti, ref gecen);
+
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }
 
@@ -374,6 +383,162 @@ namespace Glowbite.Tests
             sim.ZorlaKartTeklifiAc();
             sim.KartSec("N1");
             Dogrula(sim.SaldiriHizCarpani > 1.19f, "N1 saldiri hizini artirmali");
+        }
+
+        private static void Sec(DalgaSavasSimulasyonu sim, params string[] kartlar)
+        {
+            foreach (string id in kartlar)
+            {
+                sim.ZorlaKartTeklifiAc();
+                sim.KartSec(id);
+                Dogrula(sim.KartSecildiMi(id), $"{id} secilebilmeli");
+            }
+        }
+
+        private static string TeklifKimlikleri(DalgaSavasSimulasyonu sim)
+        {
+            List<string> ids = new List<string>();
+            foreach (KartVerisi k in sim.SunulanKartlar) ids.Add(k.Id);
+            return string.Join(",", ids);
+        }
+
+        // kurallar.json ile ayni klasordeki kartlar.json: kimlik, on kosul ve yenileme hakki kilidi.
+        private static void KartVerisiTasarimUyumTesti(string kurallarJsonYolu)
+        {
+            string klasor = string.IsNullOrEmpty(kurallarJsonYolu) ? "TasarimVerisi" : Path.GetDirectoryName(kurallarJsonYolu);
+            string kartlar = File.ReadAllText(Path.Combine(klasor, "kartlar.json"));
+            string kurallar = File.ReadAllText(Path.Combine(klasor, "kurallar.json"));
+
+            foreach (KartVerisi k in DalgaSavasSimulasyonu.TumKartlar)
+            {
+                Match m = Regex.Match(kartlar, "\"id\"\\s*:\\s*\"" + k.Id + "\".*?\"requires\"\\s*:\\s*\\[\\s*(?:\"(\\w+)\")?\\s*\\]", RegexOptions.Singleline);
+                Dogrula(m.Success, $"{k.Id} kartlar.json icinde olmali");
+                string gerekli = m.Groups[1].Success ? m.Groups[1].Value : null;
+                Dogrula(gerekli == k.Gerekli, $"{k.Id} on kosulu kartlar.json ile ayni olmali");
+            }
+
+            SavasSabitleri sabit = SavasSabitleri.Varsayilan();
+            Yakin(sabit.KosuYenilemeHakki, JsonSayiOku(kurallar, "\"maxRerollsPerRun\"\\s*:\\s*(\\d+)", "maxRerollsPerRun"), 0f, "Yenileme hakki");
+        }
+
+        private static void KartHavuzuYasallikVeTukenmeTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            HashSet<string> secilen = new HashSet<string>();
+            for (int tur = 0; tur < DalgaSavasSimulasyonu.TumKartlar.Length; tur++)
+            {
+                sim.ZorlaKartTeklifiAc();
+                Dogrula(sim.Durum == SavasDurumu.KartSecimi && sim.SunulanKartlar.Count > 0, "Havuz bitmeden teklif acilmali");
+                HashSet<string> teklif = new HashSet<string>();
+                foreach (KartVerisi k in sim.SunulanKartlar)
+                {
+                    Dogrula(teklif.Add(k.Id), "Teklifte ayni kart iki kez olamaz");
+                    Dogrula(!secilen.Contains(k.Id), "Secilmis kart yeniden sunulamaz");
+                    Dogrula(k.Gerekli == null || secilen.Contains(k.Gerekli), $"{k.Id} on kosulsuz sunulamaz");
+                }
+                if (tur == 1) Dogrula(teklif.Contains("M1"), "Ikinci teklifte M1 garanti olmali");
+                string ilk = sim.SunulanKartlar[0].Id;
+                sim.KartSec(ilk);
+                secilen.Add(ilk);
+            }
+
+            sim.ZorlaKartTeklifiAc();
+            Dogrula(sim.Durum == SavasDurumu.DevamEdiyor && sim.SunulanKartlar.Count == 0, "Havuz bitince secim ekrani acilmamali");
+        }
+
+        private static void YenilemeYeniKartGetirirVeBirKezCalisirTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            Dogrula(!sim.KartlariYenile(), "Secim disinda yenileme calismamali");
+
+            sim.ZorlaKartTeklifiAc();
+            string once = TeklifKimlikleri(sim);
+            Dogrula(sim.KalanYenileme == 1 && sim.KartlariYenile(), "Ilk yenileme calismali");
+            Dogrula(sim.KalanYenileme == 0 && sim.SunulanKartlar.Count == 3, "Yenileme hakki dusmeli, 3 kart kalmali");
+            Dogrula(sim.Durum == SavasDurumu.KartSecimi, "Yenileme secimi kapatmamali");
+
+            bool yeniKart = false;
+            foreach (KartVerisi k in sim.SunulanKartlar) if (!once.Contains(k.Id)) yeniKart = true;
+            Dogrula(yeniKart, "Yenileme en az bir yeni kart getirmeli");
+
+            string sonra = TeklifKimlikleri(sim);
+            Dogrula(!sim.KartlariYenile() && TeklifKimlikleri(sim) == sonra, "Ikinci yenileme islevsiz olmali");
+
+            sim.Baslat(SilahTuru.IgneTufegi);
+            Dogrula(sim.KalanYenileme == 1, "Yeni kosuda hak geri gelmeli");
+        }
+
+        private static void DereceliYenilemeKapaliTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu { DereceliMod = true };
+            sim.ZorlaKartTeklifiAc();
+            string once = TeklifKimlikleri(sim);
+            Dogrula(!sim.YenilenebilirMi && !sim.KartlariYenile(), "Derecelide yenileme calismamali");
+            Dogrula(TeklifKimlikleri(sim) == once && sim.KalanYenileme == 1, "Derecelide teklif degismemeli");
+        }
+
+        private static void YenilemeDeterministikTesti()
+        {
+            DalgaSavasSimulasyonu a = new DalgaSavasSimulasyonu();
+            DalgaSavasSimulasyonu b = new DalgaSavasSimulasyonu();
+            foreach (DalgaSavasSimulasyonu s in new[] { a, b })
+            {
+                Sec(s, "K1");
+                s.ZorlaKartTeklifiAc();
+                s.KartlariYenile();
+            }
+            Dogrula(TeklifKimlikleri(a) == TeklifKimlikleri(b), "Ayni gecmis ayni yenilemeyi vermeli");
+        }
+
+        private static void IkizDarbeKartlaAcilirTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            Sec(sim, "P1", "M1", "M2");
+            Dogrula(!sim.IkizDarbeAcar("P2"), "3 M karti olmadan P2 etiketi cikmamali");
+            Sec(sim, "M3");
+            Dogrula(sim.IkizDarbeAcar("P2") && !sim.IkizDarbeAktif, "P1 M1 M2 M3 sonrasi P2 birlesimi acar");
+            Dogrula(!sim.IkizDarbeAcar("N1"), "Ilgisiz kart etiket almamali");
+            Sec(sim, "P2");
+            Dogrula(sim.IkizDarbeAktif, "P2 secilince Ikiz Darbe acilmali");
+            Dogrula(!sim.IkizDarbeAcar("P4"), "Acik birlesim icin etiket tekrarlanmamali");
+        }
+
+        private static void IlkImzaKilitlenirTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            Sec(sim, "M1", "M2", "M3", "N1", "N2", "P1");
+            Dogrula(!sim.IkizDarbeAcar("P2"), "Once MN kilitlendiyse MP etiketi cikmamali");
+            Sec(sim, "P2");
+            Dogrula(!sim.IkizDarbeAktif, "Ilk imza kilitli kalmali");
+        }
+
+        private static void KeskinKanatUcuncuSaldiridaIkinciHedefTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Baslat(SilahTuru.KokCekici);
+            Sec(sim, "P1", "P2");
+            for (int i = 0; i < sim.Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = sim.Dusmanlar[i];
+                d.Hayatta = i < 2;
+                if (i >= 2) continue;
+                d.MaxCan = d.Can = 5000;
+                d.Hiz = 0f;
+                // Cekic menzili disinda, pet menzili icinde.
+                d.Konum = sim.OyuncuKonum + new SimVektor2(i == 0 ? -1f : 1f, 5f + i * 0.5f);
+            }
+
+            List<int> atisSayilari = new List<int>();
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            for (int adim = 0; adim < 200 && atisSayilari.Count < 3; adim++)
+            {
+                olaylar.Clear();
+                sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+                int say = olaylar.FindAll(o => o.Tur == DalgaOlayTuru.PetAtesEdildi).Count;
+                if (say > 0) atisSayilari.Add(say);
+            }
+            Dogrula(atisSayilari.Count == 3 && atisSayilari[0] == 1 && atisSayilari[1] == 1 && atisSayilari[2] == 2,
+                "Yalniz 3. pet saldirisi ikinci hedefe de vurmali");
         }
 
         private static void BossUyariEnAz850MsTesti()

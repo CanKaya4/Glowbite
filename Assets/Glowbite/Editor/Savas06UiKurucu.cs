@@ -326,65 +326,8 @@ namespace Glowbite.Editor
             dMenuBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -208f);
             duraklatPanel.SetActive(false);
 
-            // ---- 6. 3'LÜ KART SEÇİM PANELİ (180 ms yanlış dokunma korumalı) ----
-            GameObject kartSecimPanel = YeniOverlayPanel("KartSecimPaneli", safeGo.transform, new Color(GeceMurekkebi.r, GeceMurekkebi.g, GeceMurekkebi.b, 0.72f));
-            TMP_Text kBaslik = YeniYazi("KartSecimBaslik", kartSecimPanel.transform, "SEVİYE ATLADIN!", fontExtra, 50f, Safran, TextAlignmentOptions.Center);
-            kBaslik.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            kBaslik.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            kBaslik.rectTransform.anchoredPosition = new Vector2(0f, 540f);
-            kBaslik.rectTransform.sizeDelta = new Vector2(880f, 80f);
-
-            ModernButonEfekti[] kartButonlar = new ModernButonEfekti[3];
-            TMP_Text[] kartBasliklar = new TMP_Text[3];
-            TMP_Text[] kartEtkiler = new TMP_Text[3];
-
-            for (int i = 0; i < 3; i++)
-            {
-                float y = 260f - i * 280f;
-                GameObject kGo = new GameObject($"Kart_{i}", typeof(RectTransform), typeof(Image), typeof(ModernButonEfekti));
-                kGo.transform.SetParent(kartSecimPanel.transform, false);
-                RectTransform kRt = kGo.GetComponent<RectTransform>();
-                kRt.anchorMin = new Vector2(0.5f, 0.5f);
-                kRt.anchorMax = new Vector2(0.5f, 0.5f);
-                kRt.pivot = new Vector2(0.5f, 0.5f);
-                kRt.anchoredPosition = new Vector2(0f, y);
-                kRt.sizeDelta = new Vector2(880f, 240f);
-
-                Image kImg = kGo.GetComponent<Image>();
-                kImg.sprite = spKartPanel;
-                kImg.type = Image.Type.Sliced;
-                kImg.color = KirikKrem;
-                kImg.raycastTarget = true;
-
-                ModernButonEfekti mbe = kGo.GetComponent<ModernButonEfekti>();
-                SerializedObject mbeSo = new SerializedObject(mbe);
-                mbeSo.FindProperty("yanlisDokunmaKorumaSuresi").floatValue = 0.18f;
-                mbeSo.ApplyModifiedPropertiesWithoutUndo();
-                kartButonlar[i] = mbe;
-
-                // Sol accent şeridi (#FCB82D veya #67E5C8)
-                RectTransform accent = YeniPanel("Accent", kRt, i == 0 ? Safran : (i == 1 ? Nane : Mercan));
-                accent.anchorMin = new Vector2(0f, 0f);
-                accent.anchorMax = new Vector2(0f, 1f);
-                accent.pivot = new Vector2(0f, 0.5f);
-                accent.offsetMin = new Vector2(18f, 24f);
-                accent.offsetMax = new Vector2(30f, -24f);
-
-                TMP_Text adY = YeniYazi("Baslik", kRt, "Güç Kartı", fontExtra, 38f, GeceMurekkebi, TextAlignmentOptions.Left);
-                adY.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-                adY.rectTransform.anchorMax = new Vector2(1f, 1f);
-                adY.rectTransform.offsetMin = new Vector2(56f, 0f);
-                adY.rectTransform.offsetMax = new Vector2(-36f, -22f);
-                kartBasliklar[i] = adY;
-
-                TMP_Text etkiY = YeniYazi("Etki", kRt, "Açıklama", fontBold, 28f, IslakTas, TextAlignmentOptions.Left);
-                etkiY.rectTransform.anchorMin = new Vector2(0f, 0f);
-                etkiY.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-                etkiY.rectTransform.offsetMin = new Vector2(56f, 20f);
-                etkiY.rectTransform.offsetMax = new Vector2(-36f, 8f);
-                kartEtkiler[i] = etkiY;
-            }
-            kartSecimPanel.SetActive(false);
+            // ---- 6. PARŞÖMEN SEVİYE SEÇİMİ (Görev 09) ----
+            KartSecimGorunumu kartGorunumu = Savas06KartPaneliKurucu.Kur(safeGo.transform);
 
             // ---- 7. SONUÇ PANELİ (ZAFER / YENİLGİ) ----
             GameObject sonucPanel = YeniOverlayPanel("SonucPaneli", safeGo.transform, new Color(GeceMurekkebi.r, GeceMurekkebi.g, GeceMurekkebi.b, 0.72f));
@@ -445,10 +388,7 @@ namespace Glowbite.Editor
                 AtamaYap(ctrlSo, "duraklatTekrarButon", dTekrarBtn);
                 AtamaYap(ctrlSo, "duraklatMenuButon", dMenuBtn);
 
-                AtamaYap(ctrlSo, "kartPanel", kartSecimPanel);
-                DiziAtama(ctrlSo, "kartButonlar", kartButonlar);
-                DiziAtama(ctrlSo, "kartBasliklar", kartBasliklar);
-                DiziAtama(ctrlSo, "kartEtkiler", kartEtkiler);
+                AtamaYap(ctrlSo, "kartGorunumu", kartGorunumu);
 
                 AtamaYap(ctrlSo, "sonucPanel", sonucPanel);
                 AtamaYap(ctrlSo, "sonucBaslik", sonucBaslik);
@@ -459,7 +399,7 @@ namespace Glowbite.Editor
                 SerializedProperty modProp = ctrlSo.FindProperty("sahne06KokCekiciModu");
                 if (modProp != null) modProp.boolValue = true;
                 SerializedProperty ikizProp = ctrlSo.FindProperty("ikizDarbeBaslangicAcik");
-                if (ikizProp != null) ikizProp.boolValue = true;
+                if (ikizProp != null) ikizProp.boolValue = false;
 
                 ctrlSo.ApplyModifiedPropertiesWithoutUndo();
             }
@@ -474,17 +414,6 @@ namespace Glowbite.Editor
         {
             SerializedProperty p = so.FindProperty(alan);
             if (p != null) p.objectReferenceValue = deger;
-        }
-
-        private static void DiziAtama(SerializedObject so, string alan, Object[] degerler)
-        {
-            SerializedProperty p = so.FindProperty(alan);
-            if (p == null) return;
-            p.arraySize = degerler.Length;
-            for (int i = 0; i < degerler.Length; i++)
-            {
-                p.GetArrayElementAtIndex(i).objectReferenceValue = degerler[i];
-            }
         }
 
         private static void TamEkran(RectTransform rt, float icBosluk = 0f)

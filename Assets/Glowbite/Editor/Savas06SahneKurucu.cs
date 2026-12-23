@@ -443,7 +443,7 @@ namespace Glowbite.Editor
             cSo.FindProperty("pauseHedefRect").objectReferenceValue = pauseRect;
             cSo.FindProperty("stickHedefRect").objectReferenceValue = stickRect;
             cSo.FindProperty("sahne06KokCekiciModu").boolValue = true;
-            cSo.FindProperty("ikizDarbeBaslangicAcik").boolValue = true;
+            cSo.FindProperty("ikizDarbeBaslangicAcik").boolValue = false;
             cSo.FindProperty("arenaYariGenislik").floatValue = 5.2f;
             cSo.FindProperty("arenaYariDerinlik").floatValue = 7.6f;
             SerializedProperty engProp = cSo.FindProperty("dekorEngelleri");

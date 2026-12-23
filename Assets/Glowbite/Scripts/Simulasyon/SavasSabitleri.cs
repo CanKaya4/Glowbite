@@ -29,6 +29,9 @@ namespace Glowbite.Simulasyon
 
         public float HitstopSuresi = 0.035f;
 
+        /// <summary>kurallar.json campaign.maxRerollsPerRun. Derecelide kullanılmaz.</summary>
+        public int KosuYenilemeHakki = 1;
+
         public static SavasSabitleri Varsayilan()
         {
             return new SavasSabitleri();

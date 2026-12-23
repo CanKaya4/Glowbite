@@ -10,10 +10,15 @@ namespace Glowbite.Sunum
     {
         [SerializeField] private bool nefesAlsın;
         [SerializeField] private float yanlisDokunmaKorumaSuresi;
+        [SerializeField] private float basisOlcek = 0.93f;
+        [SerializeField] private float basisSuresi = 0.06f;
+        [Tooltip("0: eski zıplamalı dönüş; >0: tek aşamalı dönüş süresi.")]
+        [SerializeField] private float donusSuresi;
 
         private RectTransform _rect;
         private Tween _nefesTween;
         private float _etkinlesmeZamani;
+        private float _basisZamani;
 
         public event Action Tiklandi;
         public event Action SesIstegi;
@@ -28,6 +33,12 @@ namespace Glowbite.Sunum
             _etkinlesmeZamani = Time.unscaledTime;
             if (_rect != null) _rect.localScale = Vector3.one;
             NefesBaslat();
+        }
+
+        /// <summary>Aynı açık paneldeki içerik değişince (Yenile) korumayı yeniden başlatır.</summary>
+        public void KorumayiSifirla()
+        {
+            _etkinlesmeZamani = Time.unscaledTime;
         }
 
         private void OnDisable()
@@ -50,12 +61,18 @@ namespace Glowbite.Sunum
         {
             _nefesTween?.Pause();
             _rect.DOKill();
-            _rect.DOScale(0.93f, 0.06f).SetEase(Ease.OutQuad).SetUpdate(true);
+            _basisZamani = Time.unscaledTime;
+            _rect.DOScale(basisOlcek, basisSuresi).SetEase(Ease.OutQuad).SetUpdate(true);
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
             _rect.DOKill();
+            if (donusSuresi > 0f)
+            {
+                _rect.DOScale(1f, donusSuresi).SetEase(Ease.OutBack).SetUpdate(true);
+                return;
+            }
             _rect.DOScale(1.04f, 0.08f).SetEase(Ease.OutQuad).SetUpdate(true)
                 .OnComplete(() =>
                 {
@@ -73,7 +90,7 @@ namespace Glowbite.Sunum
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (yanlisDokunmaKorumaSuresi > 0f && Time.unscaledTime - _etkinlesmeZamani < yanlisDokunmaKorumaSuresi)
+            if (yanlisDokunmaKorumaSuresi > 0f && _basisZamani - _etkinlesmeZamani < yanlisDokunmaKorumaSuresi)
                 return;
             SesIstegi?.Invoke();
             Tiklandi?.Invoke();

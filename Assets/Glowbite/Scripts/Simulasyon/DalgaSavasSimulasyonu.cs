@@ -58,11 +58,18 @@ namespace Glowbite.Simulasyon
         public readonly string Ad;
         public readonly string Etki;
 
-        public KartVerisi(string id, string ad, string etki)
+        /// <summary>Dal kodu: K, N, P, M (dallar.json).</summary>
+        public readonly string Dal;
+        /// <summary>Önce seçilmiş olması gereken kart; kök kartta null.</summary>
+        public readonly string Gerekli;
+
+        public KartVerisi(string id, string ad, string etki, string gerekli = null)
         {
             Id = id;
             Ad = ad;
             Etki = etki;
+            Dal = id.Substring(0, 1);
+            Gerekli = gerekli;
         }
     }
 
@@ -145,15 +152,26 @@ namespace Glowbite.Simulasyon
         public const float IkizDarbeGecikmeSn = 0.250f;
         public const float IkizDarbeGucCarpani = 0.55f;
 
+        // Kimlikler ve ön koşullar TasarimVerisi/kartlar.json ile aynıdır (test kilitler).
+        // Açıklamalar bu sahnede gerçekten olan etkiyi anlatır.
         public static readonly KartVerisi[] TumKartlar =
         {
-            new KartVerisi("K1", "Zırhlı Kalp", "+25 maks ve mevcut can."),
-            new KartVerisi("N1", "Seri Atış", "Ana silah saldırı hızı +%20 artar."),
-            new KartVerisi("P1", "Pırpır", "Pırpır her 1 sn'de 14 hasar verir."),
-            new KartVerisi("M1", "Yay Bıçağı", "1,25 sn'de bir yakına 30 alan hasarı."),
-            new KartVerisi("N2", "Çifte İğne", "Her atışta +10 hasarlı ek ok."),
-            new KartVerisi("P2", "Keskin Kanat", "Pırpır +%25 hasar kazanır.")
+            new KartVerisi("K1", "Zırhlı Kalp", "Azami canın 25 artar, 25 can yenilenir."),
+            new KartVerisi("N1", "Seri Atış", "Ana silah %20 daha sık vurur."),
+            new KartVerisi("P1", "Pırpır", "Pırpır %15 daha güçlü vurur."),
+            new KartVerisi("M1", "Yay Bıçağı", "1,25 sn'de bir çevrene 30 hasarlık yay çizer."),
+            new KartVerisi("N2", "İğne", "Her ana vuruşta 10 hasarlık ek ok fırlar.", "N1"),
+            new KartVerisi("P2", "Keskin Kanat", "Pırpır her 3. saldırıda ikinci hedefe %75 güçle vurur.", "P1"),
+            new KartVerisi("P4", "Çevik Kanat", "Pırpır %20 daha sık saldırır.", "P1"),
+            new KartVerisi("M2", "Uzun Sap", "Yayın erişimi 0,7 m uzar.", "M1"),
+            new KartVerisi("M3", "Ağırlık", "Yayın ucundaki düşmanlar %35 fazla hasar alır.", "M1"),
+            new KartVerisi("M4", "Geri Savur", "Her 2. yay küçükleri 0,8 m iter, irilere +8 hasar.", "M1"),
+            new KartVerisi("M5", "Hızlı Bilek", "Yay Bıçağı 1 sn'de bir döner.", "M1")
         };
+
+        public const float YayTemelMenzil = 2.8f;
+        public const float YayUzunSapEki = 0.7f;
+        public const float YayUcBandi = 0.8f;
 
         public SavasSabitleri Sabitler { get; }
         public SavasDurumu Durum { get; private set; } = SavasDurumu.DevamEdiyor;
@@ -207,6 +225,17 @@ namespace Glowbite.Simulasyon
         public List<KartVerisi> SunulanKartlar { get; } = new List<KartVerisi>(3);
         public List<ArenaEngeli> Engeller { get; } = new List<ArenaEngeli>(24);
         private readonly HashSet<string> _secilenKartlar = new HashSet<string>();
+        private readonly List<string> _secimSirasi = new List<string>(16);
+        private int _petSaldiriSayaci;
+        private int _yaySayaci;
+        private uint _kartRng;
+
+        /// <summary>Derecelide yenileme gizli ve işlevsizdir (kurallar.json ranked.allowedRerolls = 0).</summary>
+        public bool DereceliMod { get; set; }
+        public int KalanYenileme { get; private set; }
+
+        public bool YenilenebilirMi =>
+            Durum == SavasDurumu.KartSecimi && !DereceliMod && KalanYenileme > 0 && SunulmayanYasalKartVar();
 
         public void EngelleriAyarla(IReadOnlyList<ArenaEngeli> engeller)
         {
@@ -295,6 +324,11 @@ namespace Glowbite.Simulasyon
             _sonrakiDusmanId = 1;
             _sonrakiKristalId = 1;
             _rng = 2463534242u;
+            _kartRng = 88675123u;
+            KalanYenileme = Sabitler.KosuYenilemeHakki;
+            _petSaldiriSayaci = 0;
+            _yaySayaci = 0;
+            _secimSirasi.Clear();
 
             Dusmanlar.Clear();
             Kristaller.Clear();
@@ -306,9 +340,11 @@ namespace Glowbite.Simulasyon
 
         public void KartSec(string kartId)
         {
-            if (Durum != SavasDurumu.KartSecimi) return;
+            if (Durum != SavasDurumu.KartSecimi || !YasalMi(kartId)) return;
 
             _secilenKartlar.Add(kartId);
+            _secimSirasi.Add(kartId);
+            if (IlkImza(_secimSirasi) == "MP") IkizDarbeAktif = true;
             switch (kartId)
             {
                 case "K1":
@@ -337,8 +373,170 @@ namespace Glowbite.Simulasyon
             Durum = SavasDurumu.DevamEdiyor;
         }
 
+        public bool KartSecildiMi(string kartId) => _secilenKartlar.Contains(kartId);
+
+        public int DalSeviyesi(string dal)
+        {
+            int adet = 0;
+            for (int i = 0; i < _secimSirasi.Count; i++)
+            {
+                if (_secimSirasi[i].StartsWith(dal, StringComparison.Ordinal)) adet++;
+            }
+            return adet;
+        }
+
+        /// <summary>Bu kart seçilirse İkiz Darbe (MP) ilk kez açılır mı? Etiket yalnız buna bağlıdır.</summary>
+        public bool IkizDarbeAcar(string kartId)
+        {
+            if (IkizDarbeAktif || !YasalMi(kartId)) return false;
+            List<string> deneme = new List<string>(_secimSirasi) { kartId };
+            return IlkImza(deneme) == "MP";
+        }
+
+        /// <summary>Tek yenileme hakkını kullanır. Ekranda olmayan yasal kartlar önce gelir.</summary>
+        public bool KartlariYenile()
+        {
+            if (!YenilenebilirMi) return false;
+
+            List<string> onceki = new List<string>(SunulanKartlar.Count);
+            for (int i = 0; i < SunulanKartlar.Count; i++) onceki.Add(SunulanKartlar[i].Id);
+
+            KalanYenileme--;
+            // İlk teklif sabittir; yenileme her zaman kural tabanlı teklif üretir.
+            KuralTeklifiDoldur(onceki, _kartTeklifSayisi == 2);
+            return true;
+        }
+
+        private static KartVerisi? KartBul(string kartId)
+        {
+            for (int i = 0; i < TumKartlar.Length; i++)
+            {
+                if (TumKartlar[i].Id == kartId) return TumKartlar[i];
+            }
+            return null;
+        }
+
+        private bool YasalMi(string kartId)
+        {
+            KartVerisi? k = KartBul(kartId);
+            if (k == null || _secilenKartlar.Contains(kartId)) return false;
+            return k.Value.Gerekli == null || _secilenKartlar.Contains(k.Value.Gerekli);
+        }
+
+        // İlk imza: bir dal 3, bir başka dal 2 karta ilk ulaştığında kilitlenir.
+        private static string IlkImza(List<string> sira)
+        {
+            Dictionary<char, int> adet = new Dictionary<char, int>();
+            List<char> ikiyeUlasan = new List<char>(4);
+            char ana = '\0';
+
+            for (int i = 0; i < sira.Count; i++)
+            {
+                char dal = sira[i][0];
+                adet.TryGetValue(dal, out int n);
+                adet[dal] = ++n;
+                if (n == 2) ikiyeUlasan.Add(dal);
+                if (n == 3 && ana == '\0') ana = dal;
+                if (ana == '\0') continue;
+
+                for (int j = 0; j < ikiyeUlasan.Count; j++)
+                {
+                    char yan = ikiyeUlasan[j];
+                    if (yan == ana) continue;
+                    bool mp = (ana == 'M' && yan == 'P') || (ana == 'P' && yan == 'M');
+                    return mp ? "MP" : ana.ToString() + yan;
+                }
+            }
+            return null;
+        }
+
+        private bool SunulmayanYasalKartVar()
+        {
+            for (int i = 0; i < TumKartlar.Length; i++)
+            {
+                string id = TumKartlar[i].Id;
+                if (!YasalMi(id)) continue;
+                bool ekranda = false;
+                for (int j = 0; j < SunulanKartlar.Count; j++)
+                {
+                    if (SunulanKartlar[j].Id == id) { ekranda = true; break; }
+                }
+                if (!ekranda) return true;
+            }
+            return false;
+        }
+
+        private bool YasalKartVar()
+        {
+            for (int i = 0; i < TumKartlar.Length; i++)
+            {
+                if (YasalMi(TumKartlar[i].Id)) return true;
+            }
+            return false;
+        }
+
+        private void TeklifeEkle(string kartId)
+        {
+            if (SunulanKartlar.Count >= 3 || !YasalMi(kartId)) return;
+            for (int i = 0; i < SunulanKartlar.Count; i++)
+            {
+                if (SunulanKartlar[i].Id == kartId) return;
+            }
+            SunulanKartlar.Add(KartBul(kartId).Value);
+        }
+
+        // Sıra: M1 garantisi (ikinci teklif) > birleşimi açan > farklı dal > ihtiyaç > kalanlar.
+        private void KuralTeklifiDoldur(List<string> kacinilan, bool m1Garantisi)
+        {
+            SunulanKartlar.Clear();
+
+            List<string> aday = new List<string>(TumKartlar.Length);
+            for (int i = 0; i < TumKartlar.Length; i++)
+            {
+                if (YasalMi(TumKartlar[i].Id)) aday.Add(TumKartlar[i].Id);
+            }
+            for (int i = aday.Count - 1; i > 0; i--)
+            {
+                _kartRng ^= _kartRng << 13;
+                _kartRng ^= _kartRng >> 17;
+                _kartRng ^= _kartRng << 5;
+                int j = (int)(_kartRng % (uint)(i + 1));
+                string gecici = aday[i]; aday[i] = aday[j]; aday[j] = gecici;
+            }
+            // Yenilemede ekrandaki kartlar sona itilir.
+            List<string> ertelenen = new List<string>(3);
+            if (kacinilan != null)
+            {
+                ertelenen.AddRange(aday.FindAll(kacinilan.Contains));
+                aday.RemoveAll(kacinilan.Contains);
+            }
+
+            if (m1Garantisi) TeklifeEkle("M1");
+            for (int i = 0; i < aday.Count; i++)
+            {
+                if (IkizDarbeAcar(aday[i])) TeklifeEkle(aday[i]);
+            }
+            for (int i = 0; i < aday.Count; i++)
+            {
+                if (!DalTeklifteMi(aday[i])) TeklifeEkle(aday[i]);
+            }
+            if (OyuncuCan * 2 < OyuncuMaxCan && !ertelenen.Contains("K1")) TeklifeEkle("K1");
+            for (int i = 0; i < aday.Count; i++) TeklifeEkle(aday[i]);
+            for (int i = 0; i < ertelenen.Count; i++) TeklifeEkle(ertelenen[i]);
+        }
+
+        private bool DalTeklifteMi(string kartId)
+        {
+            for (int i = 0; i < SunulanKartlar.Count; i++)
+            {
+                if (SunulanKartlar[i].Dal[0] == kartId[0]) return true;
+            }
+            return false;
+        }
+
         public void ZorlaKartTeklifiAc()
         {
+            if (!YasalKartVar()) return;
             KartTeklifiHazirla();
             Durum = SavasDurumu.KartSecimi;
         }
@@ -516,6 +714,11 @@ namespace Glowbite.Simulasyon
                     {
                         _atesSoguma = 0.85f / SaldiriHizCarpani;
                         CekicYaySayaci++;
+                        if (CifteIgneAktif)
+                        {
+                            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, 10));
+                            DusmanaHasarVer(hedef, 10, OyuncuKonum, false, olaylar);
+                        }
                         bool uygunCiftYay = IkizDarbeAktif && PirpirAktif && (CekicYaySayaci % 2 == 0);
                         _cekicBekliyor = true;
                         _cekicKalan = CekicTemasGecikmesiSn;
@@ -533,56 +736,53 @@ namespace Glowbite.Simulasyon
                 DusmanVarligi hedef = EnYakinDusman(8.0f);
                 if (hedef != null)
                 {
-                    _petSoguma = 1.0f;
+                    _petSoguma = KartSecildiMi("P4") ? 1.0f / 1.2f : 1.0f;
+                    _petSaldiriSayaci++;
                     int dmg = (int)Math.Round(14f * PetHasarCarpani);
                     olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.PetAtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, dmg));
                     DusmanaHasarVer(hedef, dmg, OyuncuKonum, false, olaylar);
-                }
-            }
 
-            if (YayBicagiAktif && canliSayisi > 0 && _yaySoguma <= 0f)
-            {
-                DusmanVarligi hedef = EnYakinDusman(2.8f);
-                if (hedef != null)
-                {
-                    _yaySoguma = 1.25f;
-                    for (int i = 0; i < Dusmanlar.Count; i++)
+                    if (KartSecildiMi("P2") && _petSaldiriSayaci % 3 == 0)
                     {
-                        DusmanVarligi d = Dusmanlar[i];
-                        if (!d.Hayatta) continue;
-                        if (SimVektor2.Mesafe(OyuncuKonum, d.Konum) <= 2.8f)
+                        DusmanVarligi ikinci = EnYakinDusman(8.0f, hedef);
+                        if (ikinci != null)
                         {
-                            DusmanaHasarVer(d, 30, OyuncuKonum, true, olaylar);
+                            int ikinciHasar = (int)Math.Round(dmg * 0.75f);
+                            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.PetAtesEdildi, ikinci.Id, hedef.Konum, ikinci.Konum, ikinciHasar));
+                            DusmanaHasarVer(ikinci, ikinciHasar, hedef.Konum, false, olaylar);
                         }
                     }
                 }
             }
 
-            for (int i = 0; i < Kristaller.Count; i++)
+            if (YayBicagiAktif && canliSayisi > 0 && _yaySoguma <= 0f)
             {
-                XpKristali k = Kristaller[i];
-                if (k.Toplandi) continue;
-                float dist = SimVektor2.Mesafe(OyuncuKonum, k.Konum);
-                if (dist < Sabitler.MagnetMenzili()) k.Miknatisli = true;
-                if (k.Miknatisli && dist > 0.05f)
+                float menzil = YayTemelMenzil + (KartSecildiMi("M2") ? YayUzunSapEki : 0f);
+                if (EnYakinDusman(menzil) != null)
                 {
-                    SimVektor2 dir = (OyuncuKonum - k.Konum) / dist;
-                    k.Konum += dir * (10.5f * dt);
-                }
-                if (dist < 0.65f)
-                {
-                    k.Toplandi = true;
-                    Xp += k.Deger;
-                    olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.XpToplandı, k.Id, k.Konum, OyuncuKonum, k.Deger));
-                    if (Xp >= SonrakiSeviyeXp)
+                    _yaySoguma = KartSecildiMi("M5") ? 1.0f : 1.25f;
+                    _yaySayaci++;
+                    bool geriSavur = KartSecildiMi("M4") && _yaySayaci % 2 == 0;
+                    bool agirlik = KartSecildiMi("M3");
+                    for (int i = 0; i < Dusmanlar.Count; i++)
                     {
-                        Xp -= SonrakiSeviyeXp;
-                        Seviye++;
-                        SonrakiSeviyeXp += 5;
-                        KartTeklifiHazirla();
-                        Durum = SavasDurumu.KartSecimi;
-                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.SeviyeAtlandi, Seviye, OyuncuKonum, OyuncuKonum, Seviye));
-                        return;
+                        DusmanVarligi d = Dusmanlar[i];
+                        if (!d.Hayatta) continue;
+                        float mesafe = SimVektor2.Mesafe(OyuncuKonum, d.Konum);
+                        if (mesafe > menzil) continue;
+
+                        int hasar = agirlik && mesafe >= menzil - YayUcBandi ? (int)Math.Round(30f * 1.35f) : 30;
+                        bool kucuk = d.Tur == DusmanTuru.Bit || d.Tur == DusmanTuru.Kosucu;
+                        if (geriSavur && !kucuk) hasar += 8;
+                        DusmanaHasarVer(d, hasar, OyuncuKonum, true, olaylar);
+                        if (geriSavur && kucuk && d.Hayatta && mesafe > 1e-4f)
+                        {
+                            SimVektor2 itme = (d.Konum - OyuncuKonum) / mesafe;
+                            SimVektor2 yeni = SimVektor2.Kisitla(d.Konum + itme * 0.8f,
+                                -ArenaYariGenislik + d.Yaricap, ArenaYariGenislik - d.Yaricap,
+                                -ArenaYariDerinlik + d.Yaricap, ArenaYariDerinlik - d.Yaricap);
+                            d.Konum = EngellerdenCikar(yeni, d.Yaricap);
+                        }
                     }
                 }
             }
@@ -778,14 +978,14 @@ namespace Glowbite.Simulasyon
             }
         }
 
-        private DusmanVarligi EnYakinDusman(float maxMenzil)
+        private DusmanVarligi EnYakinDusman(float maxMenzil, DusmanVarligi haric = null)
         {
             DusmanVarligi secilen = null;
             float enKisa = maxMenzil;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta) continue;
+                if (!d.Hayatta || d == haric) continue;
                 float m = SimVektor2.Mesafe(OyuncuKonum, d.Konum);
                 if (m <= enKisa)
                 {
@@ -798,24 +998,16 @@ namespace Glowbite.Simulasyon
 
         private void KartTeklifiHazirla()
         {
-            SunulanKartlar.Clear();
             if (_kartTeklifSayisi == 0)
             {
-                SunulanKartlar.Add(TumKartlar[0]);
-                SunulanKartlar.Add(TumKartlar[1]);
-                SunulanKartlar.Add(TumKartlar[2]);
+                SunulanKartlar.Clear();
+                TeklifeEkle("K1");
+                TeklifeEkle("N1");
+                TeklifeEkle("P1");
             }
             else
             {
-                for (int i = 0; i < TumKartlar.Length && SunulanKartlar.Count < 3; i++)
-                {
-                    if (!_secilenKartlar.Contains(TumKartlar[i].Id))
-                        SunulanKartlar.Add(TumKartlar[i]);
-                }
-                while (SunulanKartlar.Count < 3)
-                {
-                    SunulanKartlar.Add(TumKartlar[SunulanKartlar.Count]);
-                }
+                KuralTeklifiDoldur(null, _kartTeklifSayisi == 1);
             }
             _kartTeklifSayisi++;
         }

@@ -4,25 +4,28 @@
 Claude Code (2026-12-23). Önceki: Antigravity. Unity `6000.7.1f1`, URP.
 
 ## Son Commit
-`Milestone 02: CamSera Savas 3B, HUD, Claude/Antigravity skills ve handoff sistemi` (hash: `git log -1`)
+`Gorev 09: parsomen seviye secim kartlari ve Yenile` (hash: `git log -1`)
 
 ## Tamamlananlar
-- **Milestone 01** `AnaMenu.unity` (`v2-anamenu-13`).
-- **Milestone 02** `CamSera_Savas.unity` (`v2-savas-04`): gerçek 3B Mira/Bit/çevre (`External3D/Local3D/Savas06`, `Prefabs3D/Savas06`), V2 savaş HUD'ı, Kök Çekici + İkiz Darbe, dekor engel çarpışması.
-- **Ortak sistem:** `CLAUDE.md`, `DECISIONS.md`, `.agents/rules/kota-ve-yonlendirme.md`, `.claude/skills/{unity-urp-mobile,glowbite-gorsel-v2}`, `/devret`, `/devral`, `.agents/skills/handoff-sync`. Mevcut 7 ajan ve beceriler korundu.
+- **Milestone 01** `AnaMenu.unity`; **Milestone 02** `CamSera_Savas.unity` (3B Mira/Bit, V2 HUD, Kök Çekici).
+- **Görev 09:** 3 parşömen kart (`KartSecimGorunumu`), koşu başı 1 `Yenile` (derecelide gizli), 180 ms koruma, 0/35/70 ms giriş, 0.965 basış.
+- Kart havuzu 11 kart (K1, N1-N2, P1-P2-P4, M1-M5), ön koşullar `kartlar.json` ile testle kilitli.
+- **Davranış değişti:** İkiz Darbe artık baştan açık değil; M ≥3 + P ≥2 ile açılır, ilk imza kilitlenir.
+- Sahne paneli menüsü: `Glowbite/GorselV2/09 Kart Panelini Yenile`; kanıt: `09 Kart Secimi Kaniti (Play Mode)`.
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **22/22 geçti** (Unity dışında `dotnet` ile, güncel kaynak; 22. test `DekorEngelCarpismaTesti`).
-- `olaylar.json`: 180 / 215 / 430 ms, yankı `0.55`, özyineleme yok, `timeScale 1.00`. `poz.csv`: 7 poz, sapma 0 ms.
-- `Logs/Editor.log`: derleme hatası yok; `v2-savas-04` ve sonraki Play oturumunda DOTween hatası yok. `CS0618`/`UAL` derleyici uyarıları var.
-- `gb-goruntu-hakemi`: `GEÇTİ` (kullanıcı bildirimi). `normal.png` ayrıca gözle incelendi.
+- `SimulasyonDogrulama`: **30/30 geçti** (Unity dışında `dotnet`).
+- Play modu `GorselKanit/Secim09/davranis.txt`: 5/5 (koruma, Yenile, seçim, birleşim teklifi); Unity derlemesi temiz.
+- 9:16 ve 9:20 kareleri gözle incelendi (tuval geçici olarak kameraya bağlanarak alındı, Overlay değil).
 
 ## Gerçek Eksikler
-- `SavasVfxYoneticisi.cs`, `v2-savas-04` kanıtından yaklaşık 2 dk sonra değişti (12:54 → 12:56). Derlendi, ama son VFX hali için kare yenilenmedi.
-- `gb-hareket-hakemi` için `v2-savas-04` kararı kayıtlı değil; bu oturumda çalıştırılmadı.
-- Editör ölçümü 4,4 FPS (kare yakalama sırasında); gerçek performans ölçülmedi.
-- Fiziksel Android testi ve MP4 kaydı: çalıştırılmadı.
+- İkonlar ve parşömen kodla üretilen düz dokular; referanstaki boyalı ikon/başlık sanatı yok.
+- Cep Kulesi (E), Element (Z), K2-K5, N3-N5, P3, P5 ve MP dışı birleşimler kodlanmadı.
+- P1 kartı "%15 güç" veriyor; `kartlar.json` P1'i pet'in sahaya inişi olarak tanımlıyor (pet baştan sahada).
+- Seviye atlama gerçek oynanışta XP ile elle denenmedi; fiziksel Android, MP4, hakem ajanları çalıştırılmadı.
+- Eski `VerticalSlice3DKurucu` yeni panele bağlandı, menüsü çalıştırılmadı.
+- Milestone 02 eksikleri sürüyor: VFX karesi yenilenmedi, performans ölçülmedi.
 - `GorselKanit/` Git'te yok, yalnız bu PC'de.
 
 ## Sıradaki 1 Adım
-**Görev 09 — Parşömen Seviye Seçim Kartları.** `GorselV2/Gorev/09.md` dosyasını aç, `glowbite-gorsel-v2` becerisini kullan.
+Kullanıcı Play modunda bir koşu oynayıp kartları ve İkiz Darbe'nin kartla açılmasını onaylasın.

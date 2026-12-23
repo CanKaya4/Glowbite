@@ -411,53 +411,8 @@ namespace Glowbite.Editor
             joyNokta.GetComponent<Image>().raycastTarget = false;
             joyHalka.SetActive(false);
 
-            // 3'lü Kart Seçim Ekranı (180 ms yanlış dokunma korumalı)
-            GameObject kartPanel = new GameObject("KartSecimPaneli", typeof(RectTransform), typeof(Image));
-            kartPanel.transform.SetParent(safe, false);
-            RectTransform kpRect = kartPanel.GetComponent<RectTransform>();
-            kpRect.anchorMin = Vector2.zero; kpRect.anchorMax = Vector2.one; kpRect.offsetMin = Vector2.zero; kpRect.offsetMax = Vector2.zero;
-            kartPanel.GetComponent<Image>().color = new Color(0.04f, 0.08f, 0.16f, 0.84f);
-            GameObject kBasGo = new GameObject("KartBaslik", typeof(RectTransform));
-            kBasGo.transform.SetParent(kartPanel.transform, false);
-            RectTransform kbr = kBasGo.GetComponent<RectTransform>();
-            kbr.anchorMin = new Vector2(0.5f, 1f);
-            kbr.anchorMax = new Vector2(0.5f, 1f);
-            kbr.pivot = new Vector2(0.5f, 1f);
-            kbr.anchoredPosition = new Vector2(0f, -240f);
-            kbr.sizeDelta = new Vector2(920f, 180f);
-            TextMeshProUGUI kBasTmp = kBasGo.AddComponent<TextMeshProUGUI>();
-            if (font != null) kBasTmp.font = font;
-            kBasTmp.text = "SEVİYE ATLADIN!\n<size=58%><color=#A5D8FF>Bir güçlendirme seç</color></size>";
-            kBasTmp.fontSize = 58f;
-            kBasTmp.fontStyle = FontStyles.Bold;
-            kBasTmp.color = Hex("#FFD863");
-            kBasTmp.alignment = TextAlignmentOptions.Center;
-            kBasTmp.raycastTarget = false;
-
-            ModernButonEfekti[] kBtn = new ModernButonEfekti[3];
-            TMP_Text[] kBas = new TMP_Text[3];
-            TMP_Text[] kEtk = new TMP_Text[3];
-            Color[] kRenk = { Hex("#0EA5E9"), Hex("#F59E0B"), Hex("#22C55E") };
-            string[] kOrnekAd = { "Zırhlı Kalp", "Seri Atış", "Pırpır" };
-            string[] kOrnekEtki = { "+25 maks ve mevcut can.", "Saldırı hızı +%20 artar.", "Pırpır her 1 sn'de 14 hasar." };
-            for (int i = 0; i < 3; i++)
-            {
-                GameObject kart = ModernPanel(kartPanel.transform, "Kart_" + i, new Color(0.09f, 0.15f, 0.28f, 0.98f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 180f - i * 245f), new Vector2(860f, 205f));
-                kart.GetComponent<Image>().raycastTarget = true;
-                GameObject şerit = new GameObject("RenkSerit", typeof(RectTransform), typeof(Image));
-                şerit.transform.SetParent(kart.transform, false);
-                RectTransform sr = şerit.GetComponent<RectTransform>();
-                sr.anchorMin = new Vector2(0f, 0f); sr.anchorMax = new Vector2(0f, 1f); sr.pivot = new Vector2(0f, 0.5f);
-                sr.anchoredPosition = Vector2.zero; sr.sizeDelta = new Vector2(22f, 0f);
-                şerit.GetComponent<Image>().color = kRenk[i];
-                kBas[i] = UiTmp(kart.transform, "Ad", kOrnekAd[i], font, 44f, kRenk[i], TextAlignmentOptions.TopLeft, new Vector2(52f, -34f), new Vector2(-40f, 0f));
-                kEtk[i] = UiTmp(kart.transform, "Etki", kOrnekEtki[i], font, 32f, Color.white, TextAlignmentOptions.BottomLeft, new Vector2(52f, 34f), new Vector2(-40f, -92f));
-                kBtn[i] = kart.AddComponent<ModernButonEfekti>();
-                SerializedObject kbSo = new SerializedObject(kBtn[i]);
-                kbSo.FindProperty("yanlisDokunmaKorumaSuresi").floatValue = 0.18f;
-                kbSo.ApplyModifiedPropertiesWithoutUndo();
-            }
-            kartPanel.SetActive(false);
+            // Parşömen seviye seçimi (Görev 09)
+            KartSecimGorunumu kartGorunumu = Savas06KartPaneliKurucu.Kur(safe);
 
             // Zafer / Yenilgi paneli
             GameObject sonucPanel = ModernPanel(safe, "SonucPaneli", new Color(0.07f, 0.12f, 0.24f, 0.96f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(840f, 520f));
@@ -496,23 +451,14 @@ namespace Glowbite.Editor
             cSo.FindProperty("bossBarKok").objectReferenceValue = bossKok;
             cSo.FindProperty("bossBarDolgu").objectReferenceValue = bossDolgu;
             cSo.FindProperty("menuButon").objectReferenceValue = btnMenu;
-            cSo.FindProperty("kartPanel").objectReferenceValue = kartPanel;
+            cSo.FindProperty("kartGorunumu").objectReferenceValue = kartGorunumu;
             cSo.FindProperty("sonucPanel").objectReferenceValue = sonucPanel;
             cSo.FindProperty("sonucBaslik").objectReferenceValue = sBas;
             cSo.FindProperty("sonucDetay").objectReferenceValue = sDet;
             cSo.FindProperty("tekrarButon").objectReferenceValue = sTekrar;
             cSo.FindProperty("sonucMenuButon").objectReferenceValue = sMenu;
 
-            SerializedProperty kbProp = cSo.FindProperty("kartButonlar");
-            SerializedProperty kaProp = cSo.FindProperty("kartBasliklar");
-            SerializedProperty keProp = cSo.FindProperty("kartEtkiler");
-            kbProp.arraySize = 3; kaProp.arraySize = 3; keProp.arraySize = 3;
-            for (int i = 0; i < 3; i++)
-            {
-                kbProp.GetArrayElementAtIndex(i).objectReferenceValue = kBtn[i];
-                kaProp.GetArrayElementAtIndex(i).objectReferenceValue = kBas[i];
-                keProp.GetArrayElementAtIndex(i).objectReferenceValue = kEtk[i];
-            }
+
             cSo.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(sahne, SavasYolu);

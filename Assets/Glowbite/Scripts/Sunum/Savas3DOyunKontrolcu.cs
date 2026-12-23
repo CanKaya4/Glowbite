@@ -27,7 +27,7 @@ namespace Glowbite.Sunum
         [SerializeField] private SavasVfxYoneticisi vfx;
         [SerializeField] private SeraSesKontrolcu ses;
         [SerializeField] private bool sahne06KokCekiciModu = true;
-        [SerializeField] private bool ikizDarbeBaslangicAcik = true;
+        [SerializeField] private bool ikizDarbeBaslangicAcik;
 
         [Header("Arena & Dekor")]
         [SerializeField] private float arenaYariGenislik = 5.2f;
@@ -65,10 +65,7 @@ namespace Glowbite.Sunum
         [SerializeField] private ModernButonEfekti duraklatMenuButon;
 
         [Header("3'lü Kart Seçimi")]
-        [SerializeField] private GameObject kartPanel;
-        [SerializeField] private ModernButonEfekti[] kartButonlar;
-        [SerializeField] private TMP_Text[] kartBasliklar;
-        [SerializeField] private TMP_Text[] kartEtkiler;
+        [SerializeField] private KartSecimGorunumu kartGorunumu;
 
         [Header("Zafer / Yenilgi")]
         [SerializeField] private GameObject sonucPanel;
@@ -81,7 +78,6 @@ namespace Glowbite.Sunum
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
-        private float _kartAcilisZamani;
         private int _sonOynananDalga;
 
         public DalgaSavasSimulasyonu SimulasyonErisim => _sim;
@@ -99,13 +95,10 @@ namespace Glowbite.Sunum
             if (sonucMenuButon != null) sonucMenuButon.Tiklandi += () => SceneManager.LoadScene("AnaMenu");
             if (tekrarButon != null) tekrarButon.Tiklandi += YenidenBaslat;
 
-            if (kartButonlar != null)
+            if (kartGorunumu != null)
             {
-                for (int i = 0; i < kartButonlar.Length; i++)
-                {
-                    int idx = i;
-                    if (kartButonlar[i] != null) kartButonlar[i].Tiklandi += () => KartSecildi(idx);
-                }
+                kartGorunumu.KartTiklandi += KartSecildi;
+                kartGorunumu.YenileTiklandi += KartlariYenile;
             }
         }
 
@@ -130,7 +123,7 @@ namespace Glowbite.Sunum
             foreach (var kv in _xpObjeleri) if (kv.Value != null) Destroy(kv.Value);
             _xpObjeleri.Clear();
 
-            if (kartPanel != null) kartPanel.SetActive(false);
+            if (kartGorunumu != null) kartGorunumu.Gizle();
             if (sonucPanel != null) sonucPanel.SetActive(false);
             if (duraklatPanel != null) duraklatPanel.SetActive(false);
             if (girisKontrolcu != null) girisKontrolcu.Sifirla();
@@ -455,31 +448,19 @@ namespace Glowbite.Sunum
 
         private void KartSeciminiAc()
         {
-            if (kartPanel == null) return;
-            kartPanel.SetActive(true);
-            _kartAcilisZamani = Time.unscaledTime;
-            for (int i = 0; i < _sim.SunulanKartlar.Count && i < kartButonlar.Length; i++)
-            {
-                if (kartBasliklar != null && i < kartBasliklar.Length && kartBasliklar[i] != null)
-                    kartBasliklar[i].text = _sim.SunulanKartlar[i].Ad;
-                if (kartEtkiler != null && i < kartEtkiler.Length && kartEtkiler[i] != null)
-                    kartEtkiler[i].text = _sim.SunulanKartlar[i].Etki;
-                if (kartButonlar[i] != null)
-                {
-                    Transform t = kartButonlar[i].transform;
-                    t.DOKill();
-                    t.localScale = Vector3.one * 0.88f;
-                    t.DOScale(1f, 0.11f).SetDelay(i * 0.035f).SetEase(Ease.OutCubic).SetUpdate(true);
-                }
-            }
+            if (kartGorunumu != null) kartGorunumu.Goster(_sim);
         }
 
         private void KartSecildi(int index)
         {
-            if (Time.unscaledTime - _kartAcilisZamani < 0.18f) return;
             if (_sim.Durum != SavasDurumu.KartSecimi || index < 0 || index >= _sim.SunulanKartlar.Count) return;
             _sim.KartSec(_sim.SunulanKartlar[index].Id);
-            if (kartPanel != null) kartPanel.SetActive(false);
+            if (_sim.Durum == SavasDurumu.DevamEdiyor && kartGorunumu != null) kartGorunumu.Gizle();
+        }
+
+        private void KartlariYenile()
+        {
+            if (_sim.KartlariYenile()) KartSeciminiAc();
         }
 
         private void SonucAc(bool zafer)
