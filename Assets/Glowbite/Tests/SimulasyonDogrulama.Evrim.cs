@@ -415,6 +415,7 @@ namespace Glowbite.Tests
             Dogrula(sim.SunulanKartlar.Exists(k => k.Id == "K1"), "Dusuk canda savunma karti: " + TeklifKimlikleri(sim));
         }
 
+        // Altı dalın da evrimi var: en ilerideki yol plan kartıdır; başka yol sabitlenirse kurtarma olarak gelir.
         private static void DorduncuSecimdeEvrimYoluTesti()
         {
             var sim = new DalgaSavasSimulasyonu();
@@ -424,15 +425,21 @@ namespace Glowbite.Tests
             sim.KartSec("N2");
 
             sim.ZorlaKartTeklifiAc();
-            KartVerisi kurtarma = sim.SunulanKartlar.Find(k => sim.KurtarmaKartiMi(k.Id));
-            Dogrula(kurtarma.Id != null && kurtarma.Dal == "M", "4. secimde evrim yolu gosterilmeli: " + TeklifKimlikleri(sim));
+            KartVerisi ilk = sim.SunulanKartlar[0];
+            Dogrula(ilk.Dal == "N" && sim.EvrimIpucu(ilk.Id) == "Delici Ark açılır", "4. secimde en ilerideki evrim yolu: " + TeklifKimlikleri(sim));
 
-            // Yoldaş yolu daha ilerideyse kurtarma onu gösterir.
+            KartVerisi baska = sim.SunulanKartlar.Find(k => k.Dal != "N");
+            Dogrula(sim.YolSabitle(baska.Id) && sim.KartlariYenile(), "Baska yol sabitlenip yenilenebilmeli");
+            KartVerisi kurtarma = sim.SunulanKartlar.Find(k => sim.KurtarmaKartiMi(k.Id));
+            Dogrula(kurtarma.Id != null && kurtarma.Dal == "N", "Sabit yol baskaysa kurtarma ilerideki yol: " + TeklifKimlikleri(sim));
+            Dogrula(sim.SunulanKartlar[0].Dal == baska.Dal, "Sabit yol ilk yerde kalir: " + TeklifKimlikleri(sim));
+
+            // Yoldaş yolu daha ilerideyse o gösterilir.
             var yoldas = new DalgaSavasSimulasyonu();
-            Sec(yoldas, "N1", "P1", "K1"); // plan N yolunu ilerletir, kurtarma Yoldaş
+            Sec(yoldas, "K1", "P1", "P2");
             yoldas.ZorlaKartTeklifiAc();
-            KartVerisi p = yoldas.SunulanKartlar.Find(k => yoldas.KurtarmaKartiMi(k.Id));
-            Dogrula(p.Id != null && p.Dal == "P", "Ilerideki yoldas yolu kurtarma olmali: " + TeklifKimlikleri(yoldas));
+            Dogrula(yoldas.SunulanKartlar[0].Dal == "P" && yoldas.SuruBagiAcar(yoldas.SunulanKartlar[0].Id),
+                "Ilerideki yoldas yolu ilk yerde: " + TeklifKimlikleri(yoldas));
 
             var evrimli = new DalgaSavasSimulasyonu();
             Sec(evrimli, "M1", "M2", "M3");

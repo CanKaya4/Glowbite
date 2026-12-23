@@ -32,6 +32,11 @@ namespace Glowbite.Sunum
         [SerializeField] private GameObject kaziciPrefab;
         [SerializeField] private GameObject anacPrefab;
 
+        [Header("Tohum Yayı: pivot kabzada, namlu +Z. Boşsa İğne Tüfeği modeli yer tutucudur")]
+        [SerializeField] private GameObject tohumYayiPrefab;
+        [Header("Cep Kulesi: pivot tabanda. Boşsa mevcut fener modeli yer tutucudur")]
+        [SerializeField] private GameObject cepKulesiPrefab;
+
         /// <summary>Bölüme özel model seti. Boş alan yukarıdaki varsayılanda kalır.</summary>
         [Serializable]
         private struct BolumTemasi
@@ -55,6 +60,8 @@ namespace Glowbite.Sunum
         public GameObject TukurenPrefab => tukurenPrefab;
         public GameObject KaziciPrefab => kaziciPrefab;
         public GameObject AnacPrefab => anacPrefab;
+        public GameObject TohumYayiPrefab => tohumYayiPrefab;
+        public GameObject CepKulesiPrefab => cepKulesiPrefab;
 
         /// <summary>CevreKur'dan önce çağrılır. Bölüm sahne açılışında sabittir.</summary>
         public void TemaSec(string bolumId)

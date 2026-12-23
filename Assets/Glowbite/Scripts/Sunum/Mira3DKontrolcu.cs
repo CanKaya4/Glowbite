@@ -62,9 +62,23 @@ namespace Glowbite.Sunum
             return transform.position + Vector3.up * 1.85f + transform.right * 0.75f;
         }
 
+        private GameObject _tohumYayi;
+
+        /// <summary>ModelYuvalari'ndaki Tohum Yayı modelini İğne Tüfeği'nin elindeki yere takar. Boş yuva: tüfek yer tutucudur.</summary>
+        public void TohumYayiModeli(GameObject prefab)
+        {
+            if (prefab == null || _tohumYayi != null || igneTufegiObjesi == null) return;
+            Transform t = igneTufegiObjesi.transform;
+            _tohumYayi = Instantiate(prefab, t.parent, false);
+            _tohumYayi.transform.SetLocalPositionAndRotation(t.localPosition, t.localRotation);
+            _tohumYayi.SetActive(false);
+        }
+
         public void SilahDegistir(SilahTuru tur, bool efektli = false)
         {
-            if (igneTufegiObjesi != null) igneTufegiObjesi.SetActive(tur == SilahTuru.IgneTufegi);
+            bool yay = tur == SilahTuru.TohumYayi;
+            if (_tohumYayi != null) _tohumYayi.SetActive(yay);
+            if (igneTufegiObjesi != null) igneTufegiObjesi.SetActive(tur == SilahTuru.IgneTufegi || (yay && _tohumYayi == null));
             if (kokCekiciObjesi != null) kokCekiciObjesi.SetActive(tur == SilahTuru.KokCekici);
 
             if (efektli)

@@ -372,8 +372,6 @@ namespace Glowbite.Editor
                 // ---- 7. SONUÇ PANELİ (ZAFER / DÜŞTÜ) ----
                 SonucPaneliKurucu.Kur(safeGo.transform, ctrlSo);
 
-                SerializedProperty modProp = ctrlSo.FindProperty("sahne06KokCekiciModu");
-                if (modProp != null) modProp.boolValue = true;
                 SerializedProperty ikizProp = ctrlSo.FindProperty("ikizDarbeBaslangicAcik");
                 if (ikizProp != null) ikizProp.boolValue = false;
 

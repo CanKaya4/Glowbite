@@ -123,7 +123,7 @@ namespace Glowbite.Simulasyon
 
         private bool PetSaldirabilir => PirpirAktif;
 
-        private float SilahMenzili => Silah == SilahTuru.IgneTufegi ? IgneMenzili : CekicMenzili;
+        private float SilahMenzili => Silah == SilahTuru.IgneTufegi ? IgneMenzili : Silah == SilahTuru.TohumYayi ? TohumMenzili : CekicMenzili;
 
         /// <summary>En uzun otomatik saldırının menzili; hedef bunun dışına çıkınca öncelik düşer.</summary>
         public float OncelikMenzili => PetSaldirabilir ? Math.Max(SilahMenzili, PetMenzil) : SilahMenzili;

@@ -14,16 +14,18 @@ namespace Glowbite.Sunum
             if (panel == null || panel.Find("Kimlik") == null) return;
             KaliciKayit kayit = OyuncuProfili.Kayit;
             int seviye = Mathf.Max(1, kayit.Seviye);
-            bool cekic = OyuncuProfili.SeciliSilah == SilahTuru.KokCekici;
+            SilahTuru silah = OyuncuProfili.SeciliSilah;
 
             Yaz(panel, "Kimlik/SeviyeRozet/Sayi", seviye.ToString());
             Yaz(panel, "Kimlik/Unvan", $"Bahçıvan · Seviye {seviye}");
             Yaz(panel, "KutuPolen/Deger", Mathf.Max(0, kayit.Polen).ToString("N0", CultureInfo.GetCultureInfo("tr-TR")));
             Yaz(panel, "KutuRota/Deger", kayit.SeciliBolum.Ad);
-            Yaz(panel, "KutuSilah/Deger", cekic ? "Kök Çekici" : "İğne Tüfeği");
+            Yaz(panel, "KutuSilah/Deger", silah == SilahTuru.KokCekici ? "Kök Çekici" : silah == SilahTuru.TohumYayi ? "Tohum Yayı" : "İğne Tüfeği");
             Yaz(panel, "KutuCicek/Deger", OyuncuProfili.KazanilanCicek ? "Kazanıldı" : "Kilitli");
-            panel.Find("KutuSilah/IkonCekic").gameObject.SetActive(cekic);
-            panel.Find("KutuSilah/IkonIgne").gameObject.SetActive(!cekic);
+            panel.Find("KutuSilah/IkonCekic").gameObject.SetActive(silah == SilahTuru.KokCekici);
+            panel.Find("KutuSilah/IkonIgne").gameObject.SetActive(silah == SilahTuru.IgneTufegi);
+            Transform yayIkonu = panel.Find("KutuSilah/IkonYay");
+            if (yayIkonu != null) yayIkonu.gameObject.SetActive(silah == SilahTuru.TohumYayi);
 
             int acik = 0;
             foreach (BolumTanimi b in Bolumler.Tumu)

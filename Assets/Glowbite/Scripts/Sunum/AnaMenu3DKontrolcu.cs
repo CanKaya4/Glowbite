@@ -79,16 +79,17 @@ namespace Glowbite.Sunum
         private void SilahSec(SilahTuru tur)
         {
             OyuncuProfili.SeciliSilah = tur;
-            if (miraVitrin != null) miraVitrin.SilahDegistir(tur, true);
+            if (miraVitrin != null) miraVitrin.SilahDegistir(OyuncuProfili.SeciliSilah, true);
             SilahMetniniGuncelle();
         }
 
         private void SilahMetniniGuncelle()
         {
             if (seciliSilahYazi == null) return;
-            seciliSilahYazi.text = OyuncuProfili.SeciliSilah == SilahTuru.IgneTufegi
+            SilahTuru silah = OyuncuProfili.SeciliSilah;
+            seciliSilahYazi.text = silah == SilahTuru.IgneTufegi
                 ? "Seçili: İğne Tüfeği"
-                : "Seçili: Kök Çekici";
+                : silah == SilahTuru.TohumYayi ? "Seçili: Tohum Yayı" : "Seçili: Kök Çekici";
         }
 
         private void BilgiAc(string baslik, string icerik)

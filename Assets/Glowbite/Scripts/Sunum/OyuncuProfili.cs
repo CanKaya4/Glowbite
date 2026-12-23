@@ -5,7 +5,12 @@ namespace Glowbite.Sunum
 {
     public static class OyuncuProfili
     {
-        public static SilahTuru SeciliSilah = SilahTuru.IgneTufegi;
+        /// <summary>Kalıcı kayıttaki silah; kilitli silah seçilemez.</summary>
+        public static SilahTuru SeciliSilah
+        {
+            get => Kayit.SeciliSilah;
+            set { if (Kayit.SilahSec(value)) Kaydet(); }
+        }
         private const string KayitAnahtari = "glowbite.kalici";
         private static KaliciKayit _kayit;
 

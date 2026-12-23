@@ -111,7 +111,12 @@ namespace Glowbite.Editor
             Baslik(panel, "Atolye", "ATÖLYE", "Silahını seç, parçalarını güçlendir");
 
             Button igne = SilahKarti("IgneTufegiBtn", panel, sp, SecimSprite("IkonIgne"), "İğne Tüfeği", "Hızlı ve keskin", 0f, out Image igneZemin);
-            Button cekic = SilahKarti("KokCekiciBtn", panel, sp, SecimSprite("IkonCekic"), "Kök Çekici", "Geniş nane yayı", 450f, out Image cekicZemin);
+            Button cekic = SilahKarti("KokCekiciBtn", panel, sp, SecimSprite("IkonCekic"), "Kök Çekici", "Geniş nane yayı", 300f, out Image cekicZemin);
+            Button yay = SilahKarti("TohumYayiBtn", panel, sp, SecimSprite("IkonYay"), "Tohum Yayı", "300 Polen", 600f, out Image yayZemin);
+            Resim("KilitIsareti", yayZemin.transform, sp["Kilit"], Color.white, 10f, 8f, 50f, 50f).preserveAspect = true;
+            so.FindProperty("tohumYayiButon").objectReferenceValue = yay;
+            so.FindProperty("tohumYayiZemin").objectReferenceValue = yayZemin;
+            so.FindProperty("tohumYayiAlt").objectReferenceValue = yayZemin.transform.Find("Alt").GetComponent<TMP_Text>();
             so.FindProperty("igneTufegiButon").objectReferenceValue = igne;
             so.FindProperty("igneTufegiZemin").objectReferenceValue = igneZemin;
             so.FindProperty("kokCekiciButon").objectReferenceValue = cekic;
@@ -152,15 +157,16 @@ namespace Glowbite.Editor
         private static Button SilahKarti(string ad, Transform panel, Dictionary<string, Sprite> sp, Sprite ikon, string isim, string aciklama,
             float x, out Image zemin)
         {
-            zemin = Cerceveli(ad, panel, Tas, KartIc, x, 148f, 426f, 196f, 6f);
+            zemin = Cerceveli(ad, panel, Tas, KartIc, x, 148f, 276f, 196f, 6f);
             zemin.raycastTarget = true;
             var buton = zemin.gameObject.AddComponent<Button>();
             buton.transition = Selectable.Transition.None;
 
-            Resim("Ikon", zemin.transform, ikon, Color.white, 22f, 38f, 120f, 120f).preserveAspect = true;
-            Yazi("Ad", zemin.transform, isim, EkKalin, 36f, Krem, TextAlignmentOptions.MidlineLeft, 160f, 52f, 248f, 50f);
-            Yazi("Alt", zemin.transform, aciklama, Kalin, 24f, KremSoluk, TextAlignmentOptions.MidlineLeft, 160f, 106f, 248f, 36f);
-            Resim("SecimIsareti", zemin.transform, sp["Onay"], Color.white, 364f, 8f, 54f, 54f).gameObject.SetActive(false);
+            // Üç silah yan yana: simge üstte, ad ve kısa not altında.
+            Resim("Ikon", zemin.transform, ikon, Color.white, 94f, 16f, 88f, 88f).preserveAspect = true;
+            Yazi("Ad", zemin.transform, isim, EkKalin, 32f, Krem, TextAlignmentOptions.Center, 8f, 108f, 260f, 42f);
+            Yazi("Alt", zemin.transform, aciklama, Kalin, 23f, KremSoluk, TextAlignmentOptions.Center, 8f, 150f, 260f, 32f);
+            Resim("SecimIsareti", zemin.transform, sp["Onay"], Color.white, 216f, 8f, 50f, 50f).gameObject.SetActive(false);
             return buton;
         }
 
@@ -238,6 +244,7 @@ namespace Glowbite.Editor
                 {
                     Resim("IkonIgne", t, SecimSprite("IkonIgne"), Color.white, 22f, 36f, 84f, 84f);
                     Resim("IkonCekic", t, SecimSprite("IkonCekic"), Color.white, 22f, 36f, 84f, 84f);
+                    Resim("IkonYay", t, SecimSprite("IkonYay"), Color.white, 22f, 36f, 84f, 84f);
                 }
                 else
                 {

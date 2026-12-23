@@ -12830,6 +12830,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 9bb06620380dddc448e5c4824aa0332e, type: 3}
   - {fileID: 21300000, guid: f6ab2196198c6d441a1a9767584ea90e, type: 3}
   - {fileID: 21300000, guid: 424af61f5d0f7dc479bbd5c787f41db9, type: 3}
+  - {fileID: 21300000, guid: 694374d08664e154ab998c66965641af, type: 3}
+  - {fileID: 21300000, guid: 79c41f78ded1b614a942585635235591, type: 3}
   yenileButon: {fileID: 214039892}
   yenileGrup: {fileID: 214039893}
   yenileYazi: {fileID: 1734000801}
@@ -16387,17 +16389,17 @@ MonoBehaviour:
   vfx: {fileID: 985504415}
   ses: {fileID: 571133852}
   jenerator: {fileID: 772974017}
-  sahne06KokCekiciModu: 1
   ikizDarbeBaslangicAcik: 0
   mimari: {fileID: 772974018}
   yuvalar: {fileID: 1666050011}
   sektor: {fileID: 772974019}
+  geciciKule: {fileID: 919132149155446097, guid: ccf745bbc7e97114e806afdf171c6211, type: 3}
+  geciciKuleMat: {fileID: 2100000, guid: 8b5f9a5abc0ede24abe74ea864afb136, type: 2}
   bossKabukMat: {fileID: 2100000, guid: 410e9be098de366488f7af694a8a990f, type: 2}
   bitPrefab: {fileID: 7387355991765392717, guid: 02f25dc450dd8924a94ab3e0d98863f5, type: 3}
   kosucuPrefab: {fileID: 7549887040232884488, guid: 342bb58d392433d4b83e7d6dc2a2a24b, type: 3}
   kabukPrefab: {fileID: 5547015558491155723, guid: 20d0096e998ee29498cdaa9a8dd41ddf, type: 3}
   tokmakPrefab: {fileID: 440587503381975875, guid: d2aab046b3cfe8a49b83df7ffe8745ec, type: 3}
-  uyariHalkaPrefab: {fileID: 4274026500439029593, guid: 5f49e27792e09e642b32991abad714c9, type: 3}
   hudKatmanKok: {fileID: 754506365}
   avatarGorsel: {fileID: 2095040706}
   canBarDolgu: {fileID: 674160819}
@@ -35941,6 +35943,11 @@ MonoBehaviour:
   bossPrefab: {fileID: 0}
   kasaPrefab: {fileID: 0}
   yuvaPrefab: {fileID: 0}
+  tukurenPrefab: {fileID: 0}
+  kaziciPrefab: {fileID: 0}
+  anacPrefab: {fileID: 0}
+  tohumYayiPrefab: {fileID: 0}
+  cepKulesiPrefab: {fileID: 0}
   temalar: []
 --- !u!4 &1666050012
 Transform:

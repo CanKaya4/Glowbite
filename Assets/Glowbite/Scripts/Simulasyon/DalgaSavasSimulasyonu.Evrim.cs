@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Glowbite.Simulasyon
 {
-    // Yay Bıçağı, ana evrimler (Hilal, Sürü Bağı) ve karma imza (İkiz Darbe): Docs/10_Kartlar_A.md, 12_Evrim.md, 14_Birlesimler.md.
+    // Yay Bıçağı, altı ana evrim ve karma imza (İkiz Darbe): Docs/10_Kartlar_A.md, 12_Evrim.md, 14_Birlesimler.md.
     // Sayılar kurallar.json "blade" ve "evolution" (test kilitler).
     public sealed partial class DalgaSavasSimulasyonu
     {
@@ -34,6 +34,25 @@ namespace Glowbite.Simulasyon
         public string Imza => ImzaBul(_secimSirasi);
         public bool HilalAktif => AnaDal == "M";
         public bool SuruBagiAktif => AnaDal == "P";
+        public bool DeliciArkAktif => AnaDal == "N";
+        public bool RayUstasiAktif => AnaDal == "E";
+        public bool KiragiAktif => AnaDal == "Z";
+        public bool CanKabuguAktif => AnaDal == "K";
+
+        /// <summary>Dalın ana evrimi (dallar.json "evo").</summary>
+        public static string EvrimAdi(string dal)
+        {
+            switch (dal)
+            {
+                case "M": return "Hilal";
+                case "N": return "Delici Ark";
+                case "P": return "Sürü Bağı";
+                case "E": return "Ray Ustası";
+                case "Z": return "Kırağı";
+                case "K": return "Çan Kabuğu";
+                default: return null;
+            }
+        }
 
         private int _yaySayaci;
         private float _yaySoguma;
@@ -64,11 +83,12 @@ namespace Glowbite.Simulasyon
             YayBicagiAktif = true;
         }
 
-        /// <summary>Bu kart seçilirse Hilal ilk kez açılır mı?</summary>
-        public bool HilalAcar(string kartId) => AnaDal == null && YasalMi(kartId) && AnaDalBul(Deneme(kartId)) == "M";
+        /// <summary>Bu kart seçilirse ilk kez açılacak ana evrimin adı; açmıyorsa null. Koşuda tek ana evrim vardır.</summary>
+        public string AcilacakEvrim(string kartId) =>
+            AnaDal == null && YasalMi(kartId) ? EvrimAdi(AnaDalBul(Deneme(kartId))) : null;
 
-        /// <summary>Bu kart seçilirse Sürü Bağı ilk kez açılır mı?</summary>
-        public bool SuruBagiAcar(string kartId) => AnaDal == null && YasalMi(kartId) && AnaDalBul(Deneme(kartId)) == "P";
+        public bool HilalAcar(string kartId) => AcilacakEvrim(kartId) == "Hilal";
+        public bool SuruBagiAcar(string kartId) => AcilacakEvrim(kartId) == "Sürü Bağı";
 
         /// <summary>Bu kart seçilirse İkiz Darbe (MP) ilk kez açılır mı?</summary>
         public bool IkizDarbeAcar(string kartId) => !IkizDarbeAktif && YasalMi(kartId) && ImzaBul(Deneme(kartId)) == "MP";
@@ -76,7 +96,7 @@ namespace Glowbite.Simulasyon
         /// <summary>Kartın üstündeki "1 kart kaldı" ipucu; hiçbir evrim açmıyorsa null.</summary>
         public string EvrimIpucu(string kartId)
         {
-            string ana = HilalAcar(kartId) ? "Hilal" : SuruBagiAcar(kartId) ? "Sürü Bağı" : null;
+            string ana = AcilacakEvrim(kartId);
             bool ikiz = IkizDarbeAcar(kartId);
             if (ana != null) return ana + (ikiz ? " + İkiz Darbe açılır" : " açılır");
             return ikiz ? "İkiz Darbe açılır" : null;

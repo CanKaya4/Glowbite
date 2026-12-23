@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using DG.Tweening;
 using Glowbite.Simulasyon;
 using TMPro;
@@ -34,24 +35,27 @@ namespace Glowbite.Sunum
         [SerializeField] private ParsomenKart[] kartlar;
         [SerializeField] private Sprite normalZemin;
         [SerializeField] private Sprite altinZemin;
-        [Tooltip("Sıra: K, N, P, M")]
+        [Tooltip("Sıra: K, N, P, M, E, Z")]
         [SerializeField] private Sprite[] dalIkonlari;
         [SerializeField] private ModernButonEfekti yenileButon;
         [SerializeField] private CanvasGroup yenileGrup;
         [SerializeField] private TMP_Text yenileYazi;
 
-        private static readonly string[] DalKodlari = { "K", "N", "P", "M" };
-        private static readonly string[] DalAdlari = { "DAYANIKLILIK", "NİŞANCI", "YOLDAŞ", "YAKIN DÖVÜŞ" };
+        private static readonly string[] DalKodlari = { "K", "N", "P", "M", "E", "Z" };
+        private static readonly string[] DalAdlari = { "KORUYUCU", "NİŞANCI", "YOLDAŞ", "YAKIN DÖVÜŞ", "MÜHENDİS", "ELEMENT" };
+        private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
         // Kutu boyası ve aynı dalın krem üstünde okunan koyu yazı tonu.
         private static readonly Color32[] DalKutu =
         {
             new Color32(0x54, 0x83, 0x72, 0xFF), new Color32(0x2E, 0x4D, 0x5A, 0xFF),
-            new Color32(0x5F, 0x4E, 0x6E, 0xFF), new Color32(0x9A, 0x62, 0x3A, 0xFF)
+            new Color32(0x5F, 0x4E, 0x6E, 0xFF), new Color32(0x9A, 0x62, 0x3A, 0xFF),
+            new Color32(0x6E, 0x66, 0x30, 0xFF), new Color32(0x2F, 0x5E, 0x8A, 0xFF)
         };
         private static readonly Color32[] DalYaziRengi =
         {
             new Color32(0x2F, 0x5C, 0x4C, 0xFF), new Color32(0x2E, 0x4D, 0x5A, 0xFF),
-            new Color32(0x5F, 0x4E, 0x6E, 0xFF), new Color32(0x7E, 0x4C, 0x28, 0xFF)
+            new Color32(0x5F, 0x4E, 0x6E, 0xFF), new Color32(0x7E, 0x4C, 0x28, 0xFF),
+            new Color32(0x5A, 0x51, 0x1C, 0xFF), new Color32(0x1F, 0x4E, 0x7A, 0xFF)
         };
 
         private float _acilisZamani;
@@ -118,7 +122,7 @@ namespace Glowbite.Sunum
 
                 k.baslik.text = veri.Ad;
                 k.etki.text = veri.Etki;
-                string yol = !sim.KurtarmaKartiMi(veri.Id) ? DalAdlari[dal] : veri.Dal == "P" ? "SÜRÜ BAĞI YOLU" : "HİLAL YOLU";
+                string yol = sim.KurtarmaKartiMi(veri.Id) ? DalgaSavasSimulasyonu.EvrimAdi(veri.Dal).ToUpper(Turkce) + " YOLU" : DalAdlari[dal];
                 k.dalYazi.text = $"{yol} · Sv. {sim.DalSeviyesi(veri.Dal) + 1}";
                 k.dalYazi.color = DalYaziRengi[dal];
                 k.dalYazi.gameObject.SetActive(!birlesim);

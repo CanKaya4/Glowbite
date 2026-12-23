@@ -267,7 +267,6 @@ namespace Glowbite.Editor
             cSo.FindProperty("safeAreaUyarlayici").objectReferenceValue = safeArea;
             cSo.FindProperty("pauseHedefRect").objectReferenceValue = pauseRect;
             cSo.FindProperty("stickHedefRect").objectReferenceValue = stickRect;
-            cSo.FindProperty("sahne06KokCekiciModu").boolValue = true;
             cSo.FindProperty("ikizDarbeBaslangicAcik").boolValue = false;
             cSo.ApplyModifiedPropertiesWithoutUndo();
             JeneratorBagla(ctrl);

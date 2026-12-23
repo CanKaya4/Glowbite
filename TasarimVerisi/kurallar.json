@@ -293,5 +293,10 @@
       7,
       30
     ]
-  }
+  },
+  "seedBow": { "damage": 20, "range": 5, "period": 0.8, "pierce": 1, "arrowHalfWidth": 0.3, "price": 300 },
+  "marksman": { "needleDamage": 10, "bounceRange": 3, "bouncePower": 0.65, "splitEvery": 3, "splitPower": 0.7, "focusEvery": 3, "focusBonus": 18, "arkEvery": 4, "arkPierce": 2 },
+  "turret": { "redeploy": 6, "period": 0.6, "damage": 10, "range": 5, "longRange": 1.5, "placeDistance": 0.9, "sideEvery": 4, "sideAngle": 60, "sideDamage": 8, "pullRadius": 2.5, "pull": 0.8, "blastRadius": 1.6, "blastDamage": 20, "railSeconds": 2, "railDamage": 20, "railHalfWidth": 0.6 },
+  "element": { "markSeconds": 2, "markSlow": 0.15, "sparkEvery": 2, "sparkDamage": 10, "chainRadius": 2.5, "chainDamage": 8, "trailSeconds": 1, "trailSlow": 0.2, "trailRadius": 1.6, "hailEvery": 4, "hailDamage": 16, "hailRadius": 1.8, "frostEvery": 3, "frostDamage": 18, "frostRadius": 1.8 },
+  "guard": { "shield": 10, "shieldEvery": 8, "shieldCap": 25, "thornDamage": 18, "thornRadius": 2, "thornCooldown": 2, "guardedFactor": 1.15, "humEvery": 6, "humRadius": 2.5, "humPush": 1, "humDamage": 10, "bellDamage": 32, "bellRadius": 3, "bellCooldown": 3, "bellTimer": 6 }
 }

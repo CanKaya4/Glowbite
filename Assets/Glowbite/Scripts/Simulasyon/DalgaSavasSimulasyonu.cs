@@ -6,7 +6,8 @@ namespace Glowbite.Simulasyon
     public enum SilahTuru
     {
         IgneTufegi = 0,
-        KokCekici = 1
+        KokCekici = 1,
+        TohumYayi = 2
     }
 
     public enum DusmanTuru
@@ -70,7 +71,7 @@ namespace Glowbite.Simulasyon
         public readonly string Ad;
         public readonly string Etki;
 
-        /// <summary>Dal kodu: K, N, P, M (dallar.json).</summary>
+        /// <summary>Dal kodu: M, N, P, E, Z, K (dallar.json).</summary>
         public readonly string Dal;
         /// <summary>Önce seçilmiş olması gereken kart; kök kartta null.</summary>
         public readonly string Gerekli;
@@ -142,6 +143,12 @@ namespace Glowbite.Simulasyon
         /// <summary>Anaç'ın doğurduğu yavruda annesinin kimliği; diğerlerinde 0.</summary>
         public int AnaId;
         public int TitresimSayisi;
+
+        /// <summary>Soğuk Mühür işaretinin kalan süresi.</summary>
+        public float IsaretKalan;
+        public float KivilcimSoguma;
+        /// <summary>Kırağı: işaretliyken alınan ana darbe sayısı.</summary>
+        public int KiragiDarbe;
     }
 
     public sealed class XpKristali
@@ -197,7 +204,24 @@ namespace Glowbite.Simulasyon
         KaziciKilitlendi = 39,
         KaziciCikti = 40,
         AnacTitredi = 41,
-        AnacDogurdu = 42
+        AnacDogurdu = 42,
+        TohumOkuAtildi = 43,
+        EkIgneAtildi = 44,
+        DeliciArkAtisi = 45,
+        KuleKuruldu = 46,
+        KuleAtesEtti = 47,
+        KulePatladi = 48,
+        KuleCekti = 49,
+        RayCizildi = 50,
+        KivilcimCakti = 51,
+        KiragiCatladi = 52,
+        DoluYagdi = 53,
+        KisIziBirakildi = 54,
+        KalkanYenilendi = 55,
+        KalkanEmdi = 56,
+        DikenPatladi = 57,
+        UgultuItti = 58,
+        CanDalgasi = 59
     }
 
     public readonly struct DalgaOlayi
@@ -243,7 +267,24 @@ namespace Glowbite.Simulasyon
             new KartVerisi("M2", "Uzun Sap", "Yayın erişimi 0,7 m uzar, açısı 150° olur.", "M1"),
             new KartVerisi("M3", "Ağırlık", "Yayın ucundaki düşmanlar %35 fazla hasar alır.", "M1"),
             new KartVerisi("M4", "Geri Savur", "Her 2. yay küçükleri 0,8 m iter, irilere +8 hasar.", "M1"),
-            new KartVerisi("M5", "Hızlı Bilek", "Yay Bıçağı 1 sn'de bir döner.", "M1")
+            new KartVerisi("M5", "Hızlı Bilek", "Yay Bıçağı 1 sn'de bir döner.", "M1"),
+            new KartVerisi("N3", "Sekme", "İğne 3 m içindeki başka düşmana %65 güçle sıçrar.", "N2"),
+            new KartVerisi("N4", "Çifte Uç", "Her 3. iğne ikiye ayrılır; ikinci ok %70 güçte.", "N2"),
+            new KartVerisi("N5", "Nokta Atışı", "Aynı hedefe 3. iğne 18 ek hasar verir.", "N2"),
+            new KartVerisi("E1", "Cep Kulesi", "6 sn'de bir yanına kule kurulur; 5 m'ye 10 hasar atar."),
+            new KartVerisi("E2", "Mıknatıs", "Kule kurulunca yakındaki küçükleri 0,8 m çeker.", "E1"),
+            new KartVerisi("E3", "Çapraz Ateş", "Kule her 4. atışta 60° açıyla iki yan ok yollar.", "E1"),
+            new KartVerisi("E4", "Uzun Namlu", "Kule menzili +1,5 m; ilk mermisi bir kez deler.", "E1"),
+            new KartVerisi("E5", "Bakım", "Kule taşınırken eski yerde 20 hasarlık patlama bırakır.", "E1"),
+            new KartVerisi("Z1", "Soğuk Mühür", "Ana isabet 2 sn işaretler ve %15 yavaşlatır."),
+            new KartVerisi("Z2", "Kıvılcım", "İşaretli düşmana 2 sn'de bir 10 elektrik hasarı.", "Z1"),
+            new KartVerisi("Z3", "İletken", "Kıvılcım yakındaki ikinci düşmana 8 hasar sıçratır.", "Z2"),
+            new KartVerisi("Z4", "Kış İzi", "İşaretli düşman ölünce 1 sn yavaşlatma alanı bırakır.", "Z1"),
+            new KartVerisi("Z5", "Dolu", "Her 4. işaretlemede hedef çevresine 16 hasar.", "Z1"),
+            new KartVerisi("K2", "Yaprak Zırh", "8 sn'de bir 10 kalkan; ilk yük hemen gelir.", "K1"),
+            new KartVerisi("K3", "Diken", "Hasar alınca yakındaki düşmanlara 18 hasar.", "K1"),
+            new KartVerisi("K4", "Emniyet", "Kalkan varken ana silah %15 daha güçlü.", "K2"),
+            new KartVerisi("K5", "Uğultu", "6 sn'de bir küçükleri 1 m iter ve 10 hasar verir.", "K1")
         };
 
         public const float XpCekimHizi = 10.5f;
@@ -433,6 +474,10 @@ namespace Glowbite.Simulasyon
 
             EvrimSifirla();
             NisanZekasiSifirla();
+            NisanciSifirla();
+            KuleSifirla();
+            ElementSifirla();
+            KoruyucuSifirla();
             SabitKartId = null;
             _kurtarmaKartId = null;
             CekicYaySayaci = 0;
@@ -504,7 +549,15 @@ namespace Glowbite.Simulasyon
                 case "N2":
                     CifteIgneAktif = true;
                     break;
+                case "K2":
+                    _kalkanSoguma = 0f;
+                    break;
+                case "K5":
+                    _ugultuSoguma = 0f;
+                    break;
             }
+            // Her Mühendis kartında kule hemen yeniden kurulur: yeni davranış beklemeden görülür.
+            if (kartId[0] == 'E') _kuleYenileme = 0f;
         }
 
         public bool KartSecildiMi(string kartId) => _secilenKartlar.Contains(kartId);
@@ -719,7 +772,7 @@ namespace Glowbite.Simulasyon
                 // Kabuk ağır döner: çevresinde dolaşan oyuncu veya Pırpır sırtını yakalar.
                 d.BakinisYon = d.Tur == DusmanTuru.Kabuk ? YoneDon(d.BakinisYon, gidis, Sabitler.KabukDonusDerece * dt) : gidis;
                 if (itiliyor) continue;
-                if (d.Hiz > 0f) d.Konum = EngellerdenCikar(d.Konum + (gidis * d.Hiz + Ayrilma(d)) * dt, d.Yaricap);
+                if (d.Hiz > 0f) d.Konum = EngellerdenCikar(d.Konum + (gidis * (d.Hiz * YavaslatmaCarpani(d)) + Ayrilma(d)) * dt, d.Yaricap);
 
                 if (mesafe < Sabitler.OyuncuYaricap + d.Yaricap)
                 {
@@ -734,6 +787,9 @@ namespace Glowbite.Simulasyon
 
             KasalariIlerlet(dt, olaylar);
             PetIlerlet(dt);
+            KoruyucuIlerlet(dt, olaylar);
+            ElementIlerlet(dt, olaylar);
+            KuleIlerlet(dt, olaylar);
 
             YankiIlerlet(dt, olaylar);
 
@@ -759,6 +815,7 @@ namespace Glowbite.Simulasyon
                     }
                     NisanAl(guncelHedefKonum);
                     float yayEsik = (float)Math.Cos(Sabitler.CekicYayDerece * 0.5f * Math.PI / 180.0);
+                    AnaDonguBaslat();
                     for (int i = 0; i < Dusmanlar.Count; i++)
                     {
                         DusmanVarligi d = Dusmanlar[i];
@@ -769,7 +826,7 @@ namespace Glowbite.Simulasyon
                             (uzaklik <= Sabitler.CekicYakinTemas || SimVektor2.Nokta(ara / uzaklik, _nisanYon) >= yayEsik))
                         {
                             isabetSayisi++;
-                            DusmanaHasarVer(d, CekicHasari, OyuncuKonum, true, olaylar, Sabitler.CekicItme);
+                            AnaIsabet(d, CekicHasari, OyuncuKonum, true, olaylar, Sabitler.CekicItme);
                         }
                     }
                     YaydakiKasalariAtesle(_cekicMenzil, _nisanYon, yayEsik, olaylar);
@@ -781,75 +838,7 @@ namespace Glowbite.Simulasyon
                 _cekicBekliyor = false;
             }
 
-            if (_atesSoguma <= 0f && !_cekicBekliyor)
-            {
-                float menzil = SilahMenzili;
-                PatlayanKasa kasa = KasaHedefi(menzil);
-                DusmanVarligi hedef = null;
-                SimVektor2 nisan = SimVektor2.Sifir;
-                if (kasa == null && Silah == SilahTuru.IgneTufegi)
-                {
-                    hedef = IgneHedefi(menzil);
-                    if (hedef != null) nisan = hedef.Konum;
-                }
-                else if (kasa == null && KalabalikYonu(menzil, Sabitler.CekicYayDerece, Sabitler.CekicYakinTemas, out SimVektor2 yayYonu, out hedef))
-                {
-                    nisan = OyuncuKonum + yayYonu * SimVektor2.Mesafe(OyuncuKonum, hedef.Konum);
-                }
-                if (kasa != null)
-                {
-                    NisanAl(kasa.Konum);
-                    if (Silah == SilahTuru.IgneTufegi)
-                    {
-                        _atesSoguma = IgnePeriyodu / SaldiriHizCarpani;
-                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, 0, OyuncuKonum, kasa.Konum, IgneHasari));
-                        KasaAtesle(kasa, olaylar);
-                    }
-                    else
-                    {
-                        _atesSoguma = CekicPeriyodu / SaldiriHizCarpani;
-                        CekicYaySayaci++;
-                        _cekicBekliyor = true;
-                        _cekicKalan = CekicTemasGecikmesiSn;
-                        _cekicHedefId = 0;
-                        _cekicHedefKonum = kasa.Konum;
-                        _cekicMenzil = menzil;
-                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.CekicHazirlandi, 0, OyuncuKonum, kasa.Konum, CekicYaySayaci));
-                    }
-                }
-                else if (hedef != null)
-                {
-                    NisanAl(nisan);
-                    if (Silah == SilahTuru.IgneTufegi)
-                    {
-                        _atesSoguma = IgnePeriyodu / SaldiriHizCarpani;
-                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, IgneHasari));
-                        DusmanaHasarVer(hedef, IgneHasari, OyuncuKonum, false, olaylar);
-                        if (CifteIgneAktif && hedef.Hayatta)
-                        {
-                            DusmanaHasarVer(hedef, 10, OyuncuKonum, true, olaylar);
-                        }
-                    }
-                    else
-                    {
-                        _atesSoguma = CekicPeriyodu / SaldiriHizCarpani;
-                        CekicYaySayaci++;
-                        if (CifteIgneAktif)
-                        {
-                            // İğne en yakına gider; çekicin yayı kalabalığa bakar.
-                            DusmanVarligi yakin = HedefSec(menzil);
-                            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, yakin.Id, OyuncuKonum, yakin.Konum, 10));
-                            DusmanaHasarVer(yakin, 10, OyuncuKonum, false, olaylar);
-                        }
-                        _cekicBekliyor = true;
-                        _cekicKalan = CekicTemasGecikmesiSn;
-                        _cekicHedefId = hedef.Id;
-                        _cekicHedefKonum = nisan;
-                        _cekicMenzil = menzil;
-                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.CekicHazirlandi, hedef.Id, OyuncuKonum, nisan, CekicYaySayaci));
-                    }
-                }
-            }
+            if (_atesSoguma <= 0f && !_cekicBekliyor) AnaSaldiri(olaylar);
 
             if (PetSaldirabilir && _petSoguma <= 0f && PetHazir)
             {
@@ -916,6 +905,52 @@ namespace Glowbite.Simulasyon
                     DalgaDogur(DalgaNo, olaylar);
                 }
             }
+        }
+
+        private void AnaSaldiri(List<DalgaOlayi> olaylar)
+        {
+            float menzil = SilahMenzili;
+            PatlayanKasa kasa = KasaHedefi(menzil);
+            if (kasa != null)
+            {
+                NisanAl(kasa.Konum);
+                if (MenzilliSilah)
+                {
+                    bool tohum = Silah == SilahTuru.TohumYayi;
+                    _atesSoguma = (tohum ? TohumPeriyodu : IgnePeriyodu) / SaldiriHizCarpani;
+                    olaylar?.Add(new DalgaOlayi(tohum ? DalgaOlayTuru.TohumOkuAtildi : DalgaOlayTuru.AtesEdildi,
+                        0, OyuncuKonum, kasa.Konum, tohum ? 0 : IgneHasari));
+                    KasaAtesle(kasa, olaylar);
+                }
+                else
+                {
+                    CekicHazirla(0, kasa.Konum, menzil, olaylar);
+                }
+                return;
+            }
+
+            if (Silah == SilahTuru.IgneTufegi) IgneTufegiAtisi(menzil, olaylar);
+            else if (Silah == SilahTuru.TohumYayi) TohumAtisi(menzil, olaylar);
+            else if (KalabalikYonu(menzil, Sabitler.CekicYayDerece, Sabitler.CekicYakinTemas, out SimVektor2 yayYonu, out DusmanVarligi hedef))
+            {
+                SimVektor2 nisan = OyuncuKonum + yayYonu * SimVektor2.Mesafe(OyuncuKonum, hedef.Konum);
+                NisanAl(nisan);
+                // İğne en yakına gider; çekicin yayı kalabalığa bakar.
+                IgneDongusu(olaylar);
+                CekicHazirla(hedef.Id, nisan, menzil, olaylar);
+            }
+        }
+
+        private void CekicHazirla(int hedefId, SimVektor2 nisan, float menzil, List<DalgaOlayi> olaylar)
+        {
+            _atesSoguma = CekicPeriyodu / SaldiriHizCarpani;
+            CekicYaySayaci++;
+            _cekicBekliyor = true;
+            _cekicKalan = CekicTemasGecikmesiSn;
+            _cekicHedefId = hedefId;
+            _cekicHedefKonum = nisan;
+            _cekicMenzil = menzil;
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.CekicHazirlandi, hedefId, OyuncuKonum, nisan, CekicYaySayaci));
         }
 
         private void ZaferIlan(List<DalgaOlayi> olaylar)
@@ -1292,6 +1327,7 @@ namespace Glowbite.Simulasyon
                 d.Can = 0;
                 d.Hayatta = false;
                 if (d.AnaId == 0) OldurulenSayisi++;
+                KisIziBirak(d, olaylar);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DusmanOldu, d.Id, kaynak, d.Konum, d.XpDegeri, d.Tur == DusmanTuru.Tokmak));
                 // Yakında ölen böceğin enerjisi uyanmış jeneratöre akar; dolum yine oyuncu alandayken biter.
                 if (!SektorAkisiVar && JeneratorUyandi && !JeneratorTamamlandi &&
@@ -1312,8 +1348,10 @@ namespace Glowbite.Simulasyon
         private void OyuncuyaHasarVer(int hasar, SimVektor2 kaynak, List<DalgaOlayi> olaylar)
         {
             if (HasarKorumaKalan > 0f || Durum != SavasDurumu.DevamEdiyor) return;
-            OyuncuCan = Math.Max(0, OyuncuCan - hasar);
             HasarKorumaKalan = Sabitler.HasarKorumaSuresi;
+            hasar = KalkanSogur(hasar, kaynak, olaylar);
+            if (hasar <= 0) return;
+            OyuncuCan = Math.Max(0, OyuncuCan - hasar);
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.OyuncuHasarAldi, 0, kaynak, OyuncuKonum, hasar));
 
             if (OyuncuCan <= 0)

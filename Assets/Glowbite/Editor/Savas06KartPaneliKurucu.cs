@@ -67,6 +67,60 @@ namespace Glowbite.Editor
             Debug.Log("SECIM09_PANEL_KURULDU");
         }
 
+        private const string KuleModeli = "Assets/Glowbite/External3D/Local3D/Savas06/Lamba.fbx";
+        private const string KuleMalzemesi = "Assets/Glowbite/Materials/Savas06/MatSavas06_BitPalet.mat";
+
+        /// <summary>
+        /// Paneli yeniden kurmadan altı yolun simgelerini ve Cep Kulesi yer tutucusunu bağlar.
+        /// </summary>
+        [MenuItem("Glowbite/GorselV2/14 Yetenek Baglantilari")]
+        public static void YetenekBaglantilari()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogError("YETENEK_HATA: Once Play modundan cikin.");
+                return;
+            }
+            Scene sahne = SceneManager.GetActiveScene();
+            if (sahne.path != SahneYolu)
+            {
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                sahne = EditorSceneManager.OpenScene(SahneYolu);
+            }
+
+            Savas3DOyunKontrolcu ctrl = Object.FindAnyObjectByType<Savas3DOyunKontrolcu>();
+            KartSecimGorunumu gorunum = Object.FindAnyObjectByType<KartSecimGorunumu>(FindObjectsInactive.Include);
+            GameObject kule = AssetDatabase.LoadAssetAtPath<GameObject>(KuleModeli);
+            Material kuleMat = AssetDatabase.LoadAssetAtPath<Material>(KuleMalzemesi);
+            if (ctrl == null || gorunum == null || kule == null || kuleMat == null)
+            {
+                Debug.LogError($"YETENEK_HATA: ctrl={ctrl != null} panel={gorunum != null} model={kule != null} mat={kuleMat != null}");
+                return;
+            }
+
+            var sozluk = new Dictionary<string, Sprite>();
+            Kaydet(sozluk, "IkonKule", Ciz(256, 256, KuleIkonu), Vector4.zero);
+            Kaydet(sozluk, "IkonElement", Ciz(256, 256, ElementIkonu), Vector4.zero);
+            // Atölye ve Profil kartlarındaki Tohum Yayı simgesi (menü 13 kullanır).
+            Kaydet(sozluk, "IkonYay", Ciz(256, 256, YayIkonu), Vector4.zero);
+
+            SerializedObject panel = new SerializedObject(gorunum);
+            SerializedProperty ikon = panel.FindProperty("dalIkonlari");
+            ikon.arraySize = 6;
+            ikon.GetArrayElementAtIndex(4).objectReferenceValue = sozluk["IkonKule"];
+            ikon.GetArrayElementAtIndex(5).objectReferenceValue = sozluk["IkonElement"];
+            panel.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject so = new SerializedObject(ctrl);
+            so.FindProperty("geciciKule").objectReferenceValue = kule;
+            so.FindProperty("geciciKuleMat").objectReferenceValue = kuleMat;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.MarkSceneDirty(sahne);
+            EditorSceneManager.SaveScene(sahne);
+            Debug.Log("YETENEK_BAGLANDI");
+        }
+
         public static KartSecimGorunumu Kur(Transform guvenliAlan)
         {
             Dictionary<string, Sprite> sp = SpriteleriUret();
@@ -126,7 +180,7 @@ namespace Glowbite.Editor
             so.FindProperty("yenileGrup").objectReferenceValue = yenileGrup;
             so.FindProperty("yenileYazi").objectReferenceValue = yenileYazi;
 
-            string[] ikonlar = { "IkonKalp", "IkonIgne", "IkonPirpir", "IkonCekic" };
+            string[] ikonlar = { "IkonKalp", "IkonIgne", "IkonPirpir", "IkonCekic", "IkonKule", "IkonElement" };
             SerializedProperty ikonProp = so.FindProperty("dalIkonlari");
             ikonProp.arraySize = ikonlar.Length;
             for (int i = 0; i < ikonlar.Length; i++)
@@ -278,6 +332,9 @@ namespace Glowbite.Editor
             Kaydet(sozluk, "IkonIgne", Ciz(256, 256, IgneIkonu), Vector4.zero);
             Kaydet(sozluk, "IkonPirpir", Ciz(256, 256, PirpirIkonu), Vector4.zero);
             Kaydet(sozluk, "IkonCekic", Ciz(256, 256, CekicIkonu), Vector4.zero);
+            Kaydet(sozluk, "IkonKule", Ciz(256, 256, KuleIkonu), Vector4.zero);
+            Kaydet(sozluk, "IkonElement", Ciz(256, 256, ElementIkonu), Vector4.zero);
+            Kaydet(sozluk, "IkonYay", Ciz(256, 256, YayIkonu), Vector4.zero);
             return sozluk;
         }
 
@@ -436,6 +493,60 @@ namespace Glowbite.Editor
             Vector2 merkez = new Vector2(164f, 160f);
             c = Parca(c, Hex("#AEBFC4"), Cizgi(p, merkez - eksen * 52f, merkez + eksen * 52f, 34f));
             c = Katman(c, Hex("#FCB82D"), Cizgi(p, new Vector2(132f, 128f), new Vector2(194f, 190f), 9f));
+            return c;
+        }
+
+        // Kavisli filiz yayı, kiriş ve safran uçlu ok.
+        private static Color YayIkonu(Vector2 p)
+        {
+            var merkez = new Vector2(60f, 60f);
+            float kol = 1000f;
+            var onceki = Vector2.zero;
+            for (int i = 0; i <= 12; i++)
+            {
+                float a = Mathf.Lerp(-8f, 98f, i / 12f) * Mathf.Deg2Rad;
+                Vector2 n = merkez + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 146f;
+                if (i > 0) kol = Mathf.Min(kol, Cizgi(p, onceki, n, 14f));
+                onceki = n;
+            }
+            Color c = Parca(Color.clear, Hex("#FCE7BE"), Cizgi(p, new Vector2(204f, 40f), new Vector2(40f, 204f), 4f));
+            c = Parca(c, Hex("#6FBF5A"), kol);
+            c = Parca(c, Hex("#8A5A34"), Cizgi(p, new Vector2(64f, 64f), new Vector2(188f, 188f), 7f));
+            c = Parca(c, Hex("#FCB82D"), Ucgen(p, new Vector2(214f, 214f), new Vector2(166f, 198f), new Vector2(198f, 166f)));
+            c = Parca(c, Hex("#67E5C8"), Daire(p, 62f, 62f, 18f));
+            return c;
+        }
+
+        private static Color KuleIkonu(Vector2 p)
+        {
+            Color c = Parca(Color.clear, Hex("#8A5A34"), Kutucuk(p, new Vector2(128f, 98f), new Vector2(20f, 44f), 8f));
+            c = Parca(c, Hex("#D9A44E"), Kutucuk(p, new Vector2(128f, 50f), new Vector2(72f, 22f), 16f));
+            c = Parca(c, Hex("#D9A44E"), Cizgi(p, new Vector2(150f, 168f), new Vector2(214f, 188f), 18f));
+            c = Parca(c, Hex("#FCB82D"), Daire(p, 118f, 160f, 54f));
+            c = Parca(c, Hex("#FCE7BE"), Daire(p, 112f, 166f, 20f));
+            c = Katman(c, Murekkep, Daire(p, 116f, 166f, 8f));
+            return c;
+        }
+
+        // Altı kollu kar kristali.
+        private static Color ElementIkonu(Vector2 p)
+        {
+            var orta = new Vector2(128f, 128f);
+            float kol = 1000f;
+            for (int i = 0; i < 6; i++)
+            {
+                float a = (i * 60f + 30f) * Mathf.Deg2Rad;
+                var yon = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                Vector2 bogum = orta + yon * 56f;
+                kol = Mathf.Min(kol, Cizgi(p, orta, orta + yon * 90f, 10f));
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float b = a + s * 50f * Mathf.Deg2Rad;
+                    kol = Mathf.Min(kol, Cizgi(p, bogum, bogum + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * 30f, 8f));
+                }
+            }
+            Color c = Parca(Color.clear, Hex("#A8DEFF"), kol);
+            c = Parca(c, Hex("#FCE7BE"), Daire(p, 128f, 128f, 22f));
             return c;
         }
 

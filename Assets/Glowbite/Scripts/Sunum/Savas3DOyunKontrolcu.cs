@@ -19,11 +19,13 @@ namespace Glowbite.Sunum
         [SerializeField] private SavasVfxYoneticisi vfx;
         [SerializeField] private SeraSesKontrolcu ses;
         [SerializeField] private BolgeJeneratorGorunumu jenerator;
-        [SerializeField] private bool sahne06KokCekiciModu = true;
         [SerializeField] private bool ikizDarbeBaslangicAcik;
         [SerializeField] private SeraMimariGorunumu mimari;
         [SerializeField] private ModelYuvalari yuvalar;
         [SerializeField] private SektorGorunumu sektor;
+        [Header("Cep Kulesi yer tutucusu (ModelYuvalari.cepKulesiPrefab doluysa o kullanılır)")]
+        [SerializeField] private GameObject geciciKule;
+        [SerializeField] private Material geciciKuleMat;
 
         [Header("Boss Böcek")]
         [SerializeField] private Material bossKabukMat;
@@ -69,6 +71,7 @@ namespace Glowbite.Sunum
         private DalgaSavasSimulasyonu _sim;
         private AyarlarPaneli _ayarlarKatmani;
         private AsitDamlaGorunumu _damlalar;
+        private YetenekGorunumu _yetenek;
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
@@ -109,6 +112,7 @@ namespace Glowbite.Sunum
 
             DuraklatAyarlarButonuKur();
             _damlalar = new GameObject("AsitDamlalari").AddComponent<AsitDamlaGorunumu>();
+            _yetenek = new GameObject("Yetenekler").AddComponent<YetenekGorunumu>();
         }
 
         /// <summary>Duraklatma kartına "Ana Menü"nün kopyasından bir AYARLAR butonu ekler.</summary>
@@ -148,11 +152,6 @@ namespace Glowbite.Sunum
 
         private void Start()
         {
-            if (sahne06KokCekiciModu)
-            {
-                OyuncuProfili.SeciliSilah = SilahTuru.KokCekici;
-            }
-
             // Edit modundaki önizleme düşmanlarını temizle ve Dalga 1 başlat
             GameObject onizleme = GameObject.Find("OnizlemeSavasGrubu");
             if (onizleme != null) Destroy(onizleme);
@@ -175,6 +174,8 @@ namespace Glowbite.Sunum
             foreach (var kv in _dusmanObjeleri) if (kv.Value != null) Destroy(kv.Value.gameObject);
             _dusmanObjeleri.Clear();
             _damlalar.Temizle();
+            _yetenek.Temizle();
+            _yetenek.KuleModeli(yuvalar != null ? yuvalar.CepKulesiPrefab : null, geciciKule, geciciKuleMat);
             foreach (var kv in _xpObjeleri) if (kv.Value != null) Destroy(kv.Value);
             _xpObjeleri.Clear();
 
@@ -191,6 +192,7 @@ namespace Glowbite.Sunum
             if (mira3D != null)
             {
                 mira3D.Sifirla();
+                mira3D.TohumYayiModeli(yuvalar != null ? yuvalar.TohumYayiPrefab : null);
                 mira3D.SilahDegistir(OyuncuProfili.SeciliSilah, false);
             }
 
@@ -346,7 +348,11 @@ namespace Glowbite.Sunum
             XpEsitle(dt);
             if (jenerator != null) jenerator.Guncelle(_sim);
             if (sektor != null) sektor.Guncelle(_sim);
-            if (_sim.Durum != SavasDurumu.Zafer && _sim.Durum != SavasDurumu.Yenilgi) _damlalar.Guncelle(_sim);
+            if (_sim.Durum != SavasDurumu.Zafer && _sim.Durum != SavasDurumu.Yenilgi)
+            {
+                _damlalar.Guncelle(_sim);
+                _yetenek.Guncelle(_sim);
+            }
             if (pirpir3D != null)
             {
                 pirpir3D.SahadaAyarla(_sim.PirpirAktif);
@@ -370,8 +376,28 @@ namespace Glowbite.Sunum
 
         private void OlayIsle(DalgaOlayi o)
         {
+            Vector3 namlu = mira3D != null ? mira3D.NamluKonumu() : new Vector3(o.Baslangic.X, 0.9f, o.Baslangic.Y);
+            _yetenek.OlayIsle(o, namlu, new Vector3(_sim.OyuncuKonum.X, 0f, _sim.OyuncuKonum.Y));
+
             switch (o.Tur)
             {
+                case DalgaOlayTuru.TohumOkuAtildi:
+                    mira3D?.AtesTepkisi();
+                    ses?.AtesCal();
+                    break;
+
+                case DalgaOlayTuru.KulePatladi:
+                case DalgaOlayTuru.CanDalgasi:
+                    kamera?.Sars(0.16f, 0.18f);
+                    ses?.IsabetCal();
+                    break;
+
+                case DalgaOlayTuru.KiragiCatladi:
+                case DalgaOlayTuru.DoluYagdi:
+                case DalgaOlayTuru.UgultuItti:
+                    ses?.IsabetCal();
+                    break;
+
                 case DalgaOlayTuru.DalgaBasladi:
                     if (_sim.BossDalgasiMi(o.Deger))
                     {
@@ -717,7 +743,7 @@ namespace Glowbite.Sunum
         private void HudGuncelle()
         {
             if (canBarDolgu != null) canBarDolgu.fillAmount = _sim.OyuncuMaxCan > 0 ? _sim.OyuncuCan / (float)_sim.OyuncuMaxCan : 0f;
-            if (canYazi != null) canYazi.text = $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}";
+            if (canYazi != null) canYazi.text = _sim.Kalkan > 0 ? $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}  +{_sim.Kalkan}" : $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}";
             if (dalgaYazi != null) dalgaYazi.text = _sim.KusatmaSuruyor ? $"KUŞATMA {Mathf.CeilToInt(_sim.KusatmaKalan)}" : $"DALGA {_sim.DalgaNo}/{_sim.ToplamDalga}";
 
             if (dalgaIlerlemeDolgu != null)
@@ -799,6 +825,7 @@ namespace Glowbite.Sunum
             if (duraklatButon != null) duraklatButon.gameObject.SetActive(false);
             foreach (var kv in _dusmanObjeleri) if (kv.Value != null) kv.Value.KosuBitti();
             _damlalar.Temizle();
+            _yetenek.Temizle();
 
             if (sonucPanel == null) return;
             sonucPanel.SetActive(true);

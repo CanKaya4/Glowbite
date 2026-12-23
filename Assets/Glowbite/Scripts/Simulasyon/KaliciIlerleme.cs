@@ -72,6 +72,9 @@ namespace Glowbite.Simulasyon
         public const float SeraMiknatis = 0.6f;
         public const float SeraPolenArtisi = 0.10f;
 
+        public const int TohumYayiFiyati = 300;
+        public static int SilahFiyati(SilahTuru silah) => silah == SilahTuru.TohumYayi ? TohumYayiFiyati : 0;
+
         public static KosuOdulu OdulHesapla(int tamamlananDalga, int oldurulen, bool jenerator, int zaferPoleni, float polenArtisi, float bolumCarpani = 1f)
         {
             var odul = new KosuOdulu
@@ -101,6 +104,32 @@ namespace Glowbite.Simulasyon
         /// <summary>Bit i = Bolumler.Tumu[i] en az bir kez kazanıldı.</summary>
         private int _kazanilanBolumler;
         private int _seciliBolum;
+        /// <summary>Bit i = (SilahTuru)i Polenle açıldı. Ücretsiz silahlar bit gerektirmez.</summary>
+        private int _acikSilahlar;
+        private int _seciliSilah = (int)SilahTuru.KokCekici;
+
+        public bool SilahAcikMi(SilahTuru silah) =>
+            KaliciKurallar.SilahFiyati(silah) == 0 || (_acikSilahlar & (1 << (int)silah)) != 0;
+
+        public SilahTuru SeciliSilah => SilahAcikMi((SilahTuru)_seciliSilah) ? (SilahTuru)_seciliSilah : SilahTuru.KokCekici;
+
+        /// <summary>Yalnız açık silah seçilir.</summary>
+        public bool SilahSec(SilahTuru silah)
+        {
+            if (!SilahAcikMi(silah)) return false;
+            _seciliSilah = (int)silah;
+            return true;
+        }
+
+        /// <summary>Kilitli silahı Polenle bir kez açar ve seçer.</summary>
+        public bool SilahAl(SilahTuru silah)
+        {
+            int fiyat = KaliciKurallar.SilahFiyati(silah);
+            if (SilahAcikMi(silah) || Polen < fiyat) return false;
+            Polen -= fiyat;
+            _acikSilahlar |= 1 << (int)silah;
+            return SilahSec(silah);
+        }
 
         public bool BolumKazanildiMi(string id)
         {
@@ -209,7 +238,7 @@ namespace Glowbite.Simulasyon
 
         public string Yaz()
         {
-            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2], _kazanilanBolumler, _seciliBolum });
+            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2], _kazanilanBolumler, _seciliBolum, _acikSilahlar, _seciliSilah });
         }
 
         /// <summary>Boş veya bozuk alanlar varsayılana döner; değerler geçerli aralığa kırpılır.</summary>
@@ -229,6 +258,9 @@ namespace Glowbite.Simulasyon
             // Bölüm öncesi kayıtlarda her zafer Cam Sera zaferidir.
             if (p.Length <= 8 && kayit.ZaferSayisi > 0) kayit._kazanilanBolumler = 1;
             kayit._seciliBolum = Math.Min(Al(9), Bolumler.Tumu.Length - 1);
+            kayit._acikSilahlar = Al(10);
+            // Silah seçimi saklanmayan eski kayıtlarda savaş Kök Çekici ile oynanıyordu.
+            if (p.Length > 11) kayit._seciliSilah = Math.Min(Al(11), (int)SilahTuru.TohumYayi);
             return kayit;
         }
     }

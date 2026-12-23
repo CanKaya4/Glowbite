@@ -9,8 +9,8 @@ namespace Glowbite.Simulasyon
         public const float IhtiyacCanOrani = 0.35f;
         /// <summary>Bu kadar karttan sonra ana evrim yoksa (4. seçim) evrim yolu gösterilir.</summary>
         public const int KurtarmaSecimEsigi = 3;
-        /// <summary>Ana evrimi kodlu dallar (Hilal, Sürü Bağı); eşitlikte ilki.</summary>
-        private static readonly string[] EvrimDallari = { "M", "P" };
+        /// <summary>Ana evrimi olan altı dal; hiçbiri başlanmadıysa kurtarma sırasıyla ilki.</summary>
+        private static readonly string[] EvrimDallari = { "M", "P", "N", "E", "Z", "K" };
 
         /// <summary>Sabitlenen yolu başlatan kart; sabitleme yoksa null.</summary>
         public string SabitKartId { get; private set; }
@@ -112,7 +112,11 @@ namespace Glowbite.Simulasyon
                 }
             }
 
-            if (OyuncuCan < OyuncuMaxCan * IhtiyacCanOrani && aday.Contains("K1")) TeklifeEkle("K1");
+            if (OyuncuCan < OyuncuMaxCan * IhtiyacCanOrani)
+            {
+                if (aday.Contains("K1")) TeklifeEkle("K1");
+                else if (aday.Contains("K2")) TeklifeEkle("K2");
+            }
 
             // Her evrim için tek açıcı: üç yer de aynı yola gitmez.
             for (int i = 0; i < aday.Count; i++)
