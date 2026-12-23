@@ -100,6 +100,9 @@ namespace Glowbite.Editor
             Image rozet = Resim("YeniBolumRozet", k, sp["Rozet"], Nane, 80f, 800f, 760f, 88f);
             TMP_Text rozetYazi = Yazi("Metin", rozet.transform, "Yeni bölüm açıldı", EkKalin, 34f, Murekkep, TextAlignmentOptions.Center, 44f, 14f, 672f, 60f);
 
+            // Yenilgide rozetin yerine gelir; ikisi aynı anda görünmez.
+            ModernButonEfekti kayitDevam = Buton("KayitDevamButon", k, sp["BiletBuyuk"], Nane, "6. DALGADAN DEVAM", EkKalin, 42f, Murekkep, 140f, 788f, 120f);
+
             ModernButonEfekti tekrar = Buton("TekrarButon", k, sp["BiletBuyuk"], Safran, "TEKRAR OYNA", EkKalin, 52f, Murekkep, 140f, 920f, 136f);
             ModernButonEfekti menu = Buton("SonucMenuButon", k, sp["BiletCerceve"], Pirinc, "ANA MENÜ", Kalin, 40f, Krem, 140f, 1078f, 116f);
 
@@ -116,6 +119,9 @@ namespace Glowbite.Editor
             so.FindProperty("cuzdan").objectReferenceValue = cuzdan;
             so.FindProperty("yeniBolumRozet").objectReferenceValue = rozet.gameObject;
             so.FindProperty("yeniBolumYazi").objectReferenceValue = rozetYazi;
+            so.FindProperty("kayitButon").objectReferenceValue = kayitDevam;
+            so.FindProperty("kayitYazi").objectReferenceValue = kayitDevam.GetComponentInChildren<TMP_Text>(true);
+            so.FindProperty("tekrarYazi").objectReferenceValue = tekrar.GetComponentInChildren<TMP_Text>(true);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             ctrlSo.FindProperty("sonucPanel").objectReferenceValue = panel.gameObject;

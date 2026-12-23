@@ -78,6 +78,7 @@ namespace Glowbite.Tests
             Calistir("BolumCarpanlariVeDalgaSayisiUygulanirTesti", BolumCarpanlariVeDalgaSayisiUygulanirTesti, ref gecen);
 
             SektorTestleri(kurallarJsonYolu, ref gecen);
+            KusatmaTestleri(kurallarJsonYolu, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }

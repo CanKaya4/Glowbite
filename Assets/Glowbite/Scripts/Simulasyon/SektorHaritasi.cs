@@ -22,6 +22,35 @@ namespace Glowbite.Simulasyon
         /// <summary>Görünür böcek yuvaları; önce titreşir, sonra çıkış verir.</summary>
         public SimVektor2[] Yuvalar = Array.Empty<SimVektor2>();
         public SimVektor2[] Kasalar = Array.Empty<SimVektor2>();
+        /// <summary>Jeneratörden çıkan bakır hatlar; her biri kırık çizgidir.</summary>
+        public SimVektor2[][] BakirHatlar = Array.Empty<SimVektor2[]>();
+        /// <summary>Jeneratör kuşatmasının dalgası; sonraki dalga Tokmak'tır. 0 ise sektör akışı kapalıdır.</summary>
+        public int KusatmaDalgasi;
+        /// <summary>Bölüm dalga sayısına eklenen ilk durak (1-5).</summary>
+        public int EkDalga;
+
+        public const int FideEkDalga = 5;
+
+        /// <summary>Noktanın en yakın bakır hatta uzaklığı.</summary>
+        public float HattaUzaklik(SimVektor2 p, out SimVektor2 yakin)
+        {
+            float enKisa = float.MaxValue;
+            yakin = p;
+            foreach (SimVektor2[] hat in BakirHatlar)
+            {
+                for (int i = 1; i < hat.Length; i++)
+                {
+                    SimVektor2 ab = hat[i] - hat[i - 1];
+                    float t = Math.Max(0f, Math.Min(1f, SimVektor2.Nokta(p - hat[i - 1], ab) / Math.Max(1e-6f, ab.UzunlukKare)));
+                    SimVektor2 q = hat[i - 1] + ab * t;
+                    float m = SimVektor2.Mesafe(p, q);
+                    if (m >= enKisa) continue;
+                    enKisa = m;
+                    yakin = q;
+                }
+            }
+            return enKisa;
+        }
 
         private static SimVektor2 V(float x, float y) => new SimVektor2(x, y);
         private static ArenaEngeli Saksi(float x, float y, float r) => ArenaEngeli.Daire(V(x, y), r);
@@ -61,7 +90,16 @@ namespace Glowbite.Simulasyon
                     V(-12.2f, -11f), V(-12.2f, -1f), V(-12.2f, 8f)
                 },
                 Yuvalar = new[] { V(-8.8f, 11.4f), V(6.8f, 7.2f), V(7.4f, -7.8f), V(-5.6f, -12.2f) },
-                Kasalar = new[] { V(5.2f, 1.6f), V(-5.4f, 1.0f), V(-7.0f, 7.0f), V(4.8f, 10.2f), V(-5.8f, -7.6f), V(5.6f, -3.0f) }
+                Kasalar = new[] { V(5.2f, 1.6f), V(-5.4f, 1.0f), V(-7.0f, 7.0f), V(4.8f, 10.2f), V(-5.8f, -7.6f), V(5.6f, -3.0f) },
+                // Doğu: orta koridordan cepteki ödüle. Kuzey ve güney: batıdaki iki yuvaya.
+                BakirHatlar = new[]
+                {
+                    new[] { V(-7.6f, -3.2f), V(-3.4f, -1.6f), V(3.2f, -0.6f), V(11.2f, 0.4f) },
+                    new[] { V(-7.6f, -3.2f), V(-6.5f, 1.4f), V(-6.0f, 8.6f), V(-8.8f, 11.4f) },
+                    new[] { V(-7.6f, -3.2f), V(-6.8f, -8.4f), V(-5.6f, -12.2f) }
+                },
+                KusatmaDalgasi = 4,
+                EkDalga = FideEkDalga
             };
         }
     }

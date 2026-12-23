@@ -264,7 +264,6 @@ namespace Glowbite.Editor
             cSo.FindProperty("kosucuPrefab").objectReferenceValue = pKosucu;
             cSo.FindProperty("kabukPrefab").objectReferenceValue = pKabuk;
             cSo.FindProperty("tokmakPrefab").objectReferenceValue = pTokmak;
-            cSo.FindProperty("uyariHalkaPrefab").objectReferenceValue = pUyari;
             cSo.FindProperty("safeAreaUyarlayici").objectReferenceValue = safeArea;
             cSo.FindProperty("pauseHedefRect").objectReferenceValue = pauseRect;
             cSo.FindProperty("stickHedefRect").objectReferenceValue = stickRect;

@@ -44,6 +44,9 @@ namespace Glowbite.Simulasyon
 
         public static BolumTanimi Ilk => Tumu[0];
 
+        /// <summary>Fide Tezgâhı'nda koşulan dalga sayısı: ilk durak + bölümün kendi dalgaları.</summary>
+        public static int SektorDalgaSayisi(BolumTanimi b) => b.DalgaSayisi + SektorHaritasi.FideEkDalga;
+
         /// <summary>Bilinmeyen kimlik -1.</summary>
         public static int Sira(string id) => Array.FindIndex(Tumu, b => b.Id == id);
     }

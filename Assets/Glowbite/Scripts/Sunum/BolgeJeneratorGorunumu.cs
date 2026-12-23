@@ -33,6 +33,7 @@ namespace Glowbite.Sunum
         private Material _cizgiMat;
         private float _yaricap;
         private bool _acik;
+        private bool _hazir;
         private int _sonYuzde = -1;
 
         /// <summary>Her koşu başında yeniden kurar.</summary>
@@ -76,8 +77,10 @@ namespace Glowbite.Sunum
             _etiket.fontSize = 3.4f;
             _etiket.fontStyle = FontStyles.Bold;
             _etiket.alignment = TextAlignmentOptions.Center;
-            _etiket.color = Safran;
-            _etiket.text = "FENERİ YAK";
+            _etiket.color = new Color(1f, 0.95f, 0.82f);
+            _etiket.sortingOrder = 5; // parlayan bakır hatların ve yön okunun üstünde okunur
+            _etiket.text = sim.SektorAkisiVar ? string.Empty : "FENERİ YAK";
+            _hazir = !sim.SektorAkisiVar;
 
             _isikHavuzu = VfxHalka.Olustur("IsikHavuzu", _jenerator);
             _isikHavuzu.transform.localPosition = new Vector3(0f, 0.03f, 0f);
@@ -121,7 +124,7 @@ namespace Glowbite.Sunum
 
             if (sim.JeneratorTamamlandi)
             {
-                if (!_acik) Ac(sim.Sabitler.SokYaricap);
+                if (!_acik) Ac(sim.Sabitler.SokYaricap, !sim.OdulAlindi);
                 if (_odulElmas != null)
                 {
                     _odulElmas.localPosition = new Vector3(0f, 1.15f + Mathf.Sin(Time.time * 3f) * 0.18f, 0f);
@@ -130,11 +133,18 @@ namespace Glowbite.Sunum
                 return;
             }
 
+            // 4. dalgaya kadar uyur: soluk halka, etiket yok. Hazır olunca eşik parlar.
+            if (!_hazir && sim.JeneratorHazir)
+            {
+                _hazir = true;
+                _etiket.text = "FENERİ YAK";
+                _jenerator.DOPunchScale(Vector3.one * 0.18f, 0.4f, 5, 0.6f);
+            }
             YayCiz(_sarjHalkasi, _yaricap * 0.82f, oran, 0.09f);
             // Dolum ilerledikçe halka kalınlaşır, ışık havuzu yoğunlaşır ve hızlanarak atar.
             _sarjHalkasi.widthMultiplier = 0.16f + 0.2f * oran;
             _alanHalkasi.widthMultiplier = 0.06f + 0.08f * oran * nabiz;
-            Renklendir(_alanHalkasi, Safran, 0.35f + 0.55f * oran);
+            Renklendir(_alanHalkasi, Safran, sim.JeneratorHazir ? 0.55f + 0.4f * Mathf.PingPong(Time.time * 1.6f, 1f) : (_hazir ? 0.35f : 0.12f) + 0.55f * oran);
             float yogunluk = (0.12f + 0.6f * oran) * nabiz;
             _isikHavuzu.Ciz(0f, _yaricap * (0.7f + 0.3f * oran), 360f,
                 new Color(1f, 0.8f, 0.35f, yogunluk), new Color(1f, 0.72f, 0.18f, yogunluk * 0.45f), new Color(1f, 0.72f, 0.18f, 0f));
@@ -146,7 +156,7 @@ namespace Glowbite.Sunum
             }
         }
 
-        private void Ac(float sokYaricap)
+        private void Ac(float sokYaricap, bool odulVar)
         {
             _acik = true;
             _etiket.text = string.Empty;
@@ -163,6 +173,7 @@ namespace Glowbite.Sunum
                 _solPano.DOMoveY(-1.5f, 0.5f).SetDelay(0.15f).SetEase(Ease.InBack);
                 _sagPano.DOMoveY(-1.5f, 0.5f).SetDelay(0.15f).SetEase(Ease.InBack);
             }
+            if (!odulVar) return;
             _odul.gameObject.SetActive(true);
             _odul.localScale = Vector3.zero;
             _odul.DOScale(1f, 0.4f).SetDelay(0.35f).SetEase(Ease.OutBack);

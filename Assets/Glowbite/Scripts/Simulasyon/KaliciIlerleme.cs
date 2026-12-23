@@ -32,6 +32,20 @@ namespace Glowbite.Simulasyon
         public int BolumEki;
         public int SeraEki;
         public int Toplam => Dalga + Dusman + Jenerator + Zafer + BolumEki + SeraEki;
+
+        /// <summary>Daha önce ödenenin üstünde kalan pay; hiçbir kalem eksiye düşmez.</summary>
+        public KosuOdulu Kalan(KosuOdulu odenen) => Birlestir(odenen, (a, b) => Math.Max(0, a - b));
+        public KosuOdulu EnCok(KosuOdulu diger) => Birlestir(diger, Math.Max);
+
+        private KosuOdulu Birlestir(KosuOdulu o, Func<int, int, int> f) => new KosuOdulu
+        {
+            Dalga = f(Dalga, o.Dalga),
+            Dusman = f(Dusman, o.Dusman),
+            Jenerator = f(Jenerator, o.Jenerator),
+            Zafer = f(Zafer, o.Zafer),
+            BolumEki = f(BolumEki, o.BolumEki),
+            SeraEki = f(SeraEki, o.SeraEki)
+        };
     }
 
     /// <summary>

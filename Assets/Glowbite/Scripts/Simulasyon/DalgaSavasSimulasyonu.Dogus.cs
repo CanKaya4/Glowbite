@@ -74,9 +74,22 @@ namespace Glowbite.Simulasyon
             }
         }
 
-        /// <summary>Dalga bileşimi. 1-3 TasarimVerisi/sera_dalgalari.json ile aynıdır (test kilitler).</summary>
+        // 6-10. dalgalar. Kodda olmayan türün yerini benzer görevli tür alır:
+        // Tüküren ve Kazıcı → Koşucu, Anaç → Kabuk, Makaracı → Tokmak (test kilitler).
+        private static readonly int[,] IkinciDurak =
+        {
+            // Bit, Koşucu, Kabuk, Tokmak
+            { 12, 2, 3, 0 },
+            { 12, 6, 0, 0 },
+            { 14, 4, 2, 0 },
+            { 16, 3, 4, 0 },
+            { 8, 0, 0, 1 }
+        };
+
+        /// <summary>Dalga bileşimi. 1-3 ve 6-10 TasarimVerisi/sera_dalgalari.json ile uyumludur (test kilitler).</summary>
         public static int DalgaAdedi(int duzen, DusmanTuru tur)
         {
+            if (duzen >= 6 && duzen <= 10) return IkinciDurak[duzen - 6, (int)tur];
             switch (tur)
             {
                 case DusmanTuru.Bit: return duzen == 3 ? 10 : duzen == 4 ? 14 : duzen == 5 ? 6 : 12;
@@ -86,23 +99,38 @@ namespace Glowbite.Simulasyon
             }
         }
 
-        private void DalgaDogur(int dalga, List<DalgaOlayi> olaylar)
+        // Son dalga boss. Eski arenada fazladan dalgalar 4., sektörde 9. dalga düzenini tekrarlar.
+        private int DalgaDuzeni(int dalga)
         {
-            Dusmanlar.Clear();
-            _gruplar.Clear();
-            for (int i = 0; i < Yuvalar.Count; i++) { Yuvalar[i].UyariKalan = 0f; Yuvalar[i].Mesgul = false; }
+            if (SektorAkisiVar) return dalga >= ToplamDalga ? 10 : Math.Min(dalga, 9);
+            return dalga >= ToplamDalga ? 5 : Math.Min(dalga, 4);
+        }
 
-            // Son dalga boss; aradaki fazladan dalgalar 4. dalga düzenini tekrarlar.
-            int duzen = dalga >= ToplamDalga ? 5 : Math.Min(dalga, 4);
+        private void DalgaDogur(int dalga, List<DalgaOlayi> olaylar, bool kalanlariKoru = false)
+        {
+            if (kalanlariKoru) Dusmanlar.RemoveAll(d => !d.Hayatta);
+            else Dusmanlar.Clear();
+            BekleyenleriBirak();
+            _bossDogdu = false;
+
+            int duzen = DalgaDuzeni(dalga);
             float ilk = dalga == 1 ? 0f : DalgaArasiSn;
             GruplaraBol(DusmanTuru.Tokmak, DalgaAdedi(duzen, DusmanTuru.Tokmak), ilk, 0);
-            GruplaraBol(DusmanTuru.Bit, DalgaAdedi(duzen, DusmanTuru.Bit), ilk, 0);
-            // Koşucu ve Kabuk ilk gruptan sonra, sürüden ayrı bir kaynaktan gelir.
-            GruplaraBol(DusmanTuru.Kosucu, DalgaAdedi(duzen, DusmanTuru.Kosucu), ilk, 1);
-            GruplaraBol(DusmanTuru.Kabuk, DalgaAdedi(duzen, DusmanTuru.Kabuk), ilk, 1);
+            if (JeneratorHazir)
+            {
+                // Eşik geçilene kadar yalnız öncü grup vardır; gerisi kuşatmayla akar.
+                GrupEkle(DusmanTuru.Bit, Sabitler.KusatmaOncuBit, ilk);
+            }
+            else
+            {
+                GruplaraBol(DusmanTuru.Bit, DalgaAdedi(duzen, DusmanTuru.Bit), ilk, 0);
+                // Koşucu ve Kabuk ilk gruptan sonra, sürüden ayrı bir kaynaktan gelir.
+                GruplaraBol(DusmanTuru.Kosucu, DalgaAdedi(duzen, DusmanTuru.Kosucu), ilk, 1);
+                GruplaraBol(DusmanTuru.Kabuk, DalgaAdedi(duzen, DusmanTuru.Kabuk), ilk, 1);
+            }
 
             _dogusSaat = 0f;
-            DalgaBaslangicDusmanSayisi = BekleyenDusmanSayisi;
+            DalgaBaslangicDusmanSayisi = BekleyenDusmanSayisi + CanliDusmanSayisi();
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DalgaBasladi, dalga, OyuncuKonum, OyuncuKonum, dalga));
             DogusIlerlet(0f, olaylar);
         }
@@ -132,7 +160,7 @@ namespace Glowbite.Simulasyon
         private void DogusIlerlet(float dt, List<DalgaOlayi> olaylar)
         {
             _dogusSaat += dt;
-            if (Harita != null) BosAlandaIleriAl();
+            if (Harita != null && !KusatmaSuruyor) BosAlandaIleriAl();
 
             for (int i = 0; i < _gruplar.Count; i++)
             {
@@ -210,6 +238,8 @@ namespace Glowbite.Simulasyon
                 if (k == kacinilan || (y != null && (y.Mesgul || tur == DusmanTuru.Tokmak))) continue;
                 if (GuvenliMi(CikisNoktasi(k, 0, tur), tur, y != null)) _kaynakAday.Add(k);
             }
+            // Kuşatma yuvalardan akar; güvenli yuva kalmadıysa kenar girişleri devreye girer.
+            if (KusatmaSuruyor && _kaynakAday.Exists(k => k >= _girisler.Count)) _kaynakAday.RemoveAll(k => k < _girisler.Count);
             if (_kaynakAday.Count > 1) _kaynakAday.Remove(_sonKaynak);
             if (_kaynakAday.Count == 0) return -1;
 
@@ -307,6 +337,7 @@ namespace Glowbite.Simulasyon
                     d.MaxCan = 420; d.XpDegeri = 0; d.TemasHasari = 16; d.SaldiriSoguma = 1.8f;
                     break;
             }
+            if (tur == DusmanTuru.Tokmak) _bossDogdu = true;
             d.MaxCan = (int)Math.Round(d.MaxCan * AktifBolum.CanCarpani);
             d.Hiz *= AktifBolum.HizCarpani;
             d.Can = d.MaxCan;

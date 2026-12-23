@@ -1,3 +1,4 @@
+using System;
 using Glowbite.Simulasyon;
 using TMPro;
 using UnityEngine;
@@ -22,9 +23,25 @@ namespace Glowbite.Sunum
         [SerializeField] private TMP_Text cuzdan;
         [SerializeField] private GameObject yeniBolumRozet;
         [SerializeField] private TMP_Text yeniBolumYazi;
+        [SerializeField] private ModernButonEfekti kayitButon;
+        [SerializeField] private TMP_Text kayitYazi;
+        [SerializeField] private TMP_Text tekrarYazi;
 
-        public void Goster(bool kazandi, KosuOdulu odul, string kosuBilgisi, int cuzdandakiPolen, string acilanBolum)
+        /// <summary>Yenilgide "kayıttan devam" seçildi.</summary>
+        public event Action KayittanDevamTiklandi;
+
+        private void Awake()
         {
+            if (kayitButon != null) kayitButon.Tiklandi += () => KayittanDevamTiklandi?.Invoke();
+        }
+
+        /// <param name="kayitDalgasi">Devam edilebilecek dalga; kayıt yoksa 0.</param>
+        public void Goster(bool kazandi, KosuOdulu odul, string kosuBilgisi, int cuzdandakiPolen, string acilanBolum, int kayitDalgasi = 0)
+        {
+            bool devam = !kazandi && kayitDalgasi > 0;
+            if (kayitButon != null) kayitButon.gameObject.SetActive(devam);
+            if (kayitYazi != null) kayitYazi.text = $"{kayitDalgasi}. DALGADAN DEVAM";
+            if (tekrarYazi != null) tekrarYazi.text = devam ? "YENİ KOŞU" : "TEKRAR OYNA";
             baslik.text = kazandi ? "ZAFER!" : "DÜŞTÜ";
             baslik.color = kazandi ? ZaferRengi : YenilgiRengi;
             altBilgi.text = kosuBilgisi;

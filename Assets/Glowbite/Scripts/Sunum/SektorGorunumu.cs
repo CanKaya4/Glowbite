@@ -40,6 +40,7 @@ namespace Glowbite.Sunum
         private readonly List<YuvaGorseli> _yuvalar = new List<YuvaGorseli>(8);
         private GameObject _kok;
         private VfxHalka _isaret;
+        private BakirHatGorunumu _hatlar;
 
         /// <summary>Her koşu başında yeniden kurar.</summary>
         public void Kur(DalgaSavasSimulasyonu sim, ModelYuvalari yuvalar)
@@ -77,6 +78,7 @@ namespace Glowbite.Sunum
                 _yuvalar.Add(g);
             }
 
+            _hatlar = BakirHatGorunumu.Olustur(sim, _kok.transform);
             _isaret = Halka("OncelikIsareti", _kok.transform, 0f);
             _isaret.gameObject.SetActive(false);
         }
@@ -86,8 +88,11 @@ namespace Glowbite.Sunum
             if (_kok == null) return;
             for (int i = 0; i < _kasalar.Count; i++) KasaGuncelle(_kasalar[i], sim.Kasalar[i], sim.Sabitler);
             for (int i = 0; i < _yuvalar.Count; i++) YuvaGuncelle(_yuvalar[i], sim.Yuvalar[i], sim.Sabitler);
+            _hatlar.Guncelle(sim);
             IsaretGuncelle(sim);
         }
+
+        public void HatBosaldi() => _hatlar?.Bosalt();
 
         private void KasaGuncelle(KasaGorseli g, PatlayanKasa k, SavasSabitleri s)
         {
@@ -224,6 +229,7 @@ namespace Glowbite.Sunum
         {
             _kasalar.Clear();
             _yuvalar.Clear();
+            _hatlar = null;
             if (_kok == null) return;
             _kok.SetActive(false);
             Destroy(_kok);

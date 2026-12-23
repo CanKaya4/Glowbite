@@ -329,6 +329,7 @@ namespace Glowbite.Tests
         {
             SektorHaritasi h = SektorHaritasi.FideTezgahi();
             h.Kasalar = Array.Empty<SimVektor2>();
+            h.KusatmaDalgasi = 0; // Yalniz yol bulma olculur: jeneratore yurumeden Tokmak dogsun.
             h.Baslangic = new SimVektor2(-0.8f, 2.6f);
             foreach (DusmanTuru tur in new[] { DusmanTuru.Bit, DusmanTuru.Kabuk, DusmanTuru.Tokmak })
             {

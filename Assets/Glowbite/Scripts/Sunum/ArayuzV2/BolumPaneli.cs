@@ -45,7 +45,7 @@ namespace Glowbite.Sunum
                 _kartlar[i].Uygula(
                     !acik ? KartDurumu.Kilitli : secili ? KartDurumu.Etkin : KartDurumu.Acik,
                     bolum.Ad,
-                    $"{bolum.DalgaSayisi} dalga · Polen x{carpan}",
+                    $"{Bolumler.SektorDalgaSayisi(bolum)} dalga · Polen x{carpan}",
                     !acik ? $"{Bolumler.Tumu[Bolumler.Sira(bolum.Gerekli)].Ad} zaferi gerekir" : secili ? "Sıradaki sefer" : "Açık durak",
                     !acik ? "KİLİTLİ" : secili ? "SEÇİLİ" : "SEÇ");
             }

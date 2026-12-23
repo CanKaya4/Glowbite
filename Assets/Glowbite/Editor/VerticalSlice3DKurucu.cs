@@ -443,7 +443,6 @@ namespace Glowbite.Editor
             cSo.FindProperty("kosucuPrefab").objectReferenceValue = pKosucu;
             cSo.FindProperty("kabukPrefab").objectReferenceValue = pKabuk;
             cSo.FindProperty("tokmakPrefab").objectReferenceValue = pTokmak;
-            cSo.FindProperty("uyariHalkaPrefab").objectReferenceValue = pUyari;
             cSo.FindProperty("canBarDolgu").objectReferenceValue = canDolgu;
             cSo.FindProperty("canYazi").objectReferenceValue = canTxt;
             cSo.FindProperty("dalgaYazi").objectReferenceValue = dalgaTxt;

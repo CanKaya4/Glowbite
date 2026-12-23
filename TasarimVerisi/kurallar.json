@@ -157,8 +157,15 @@
     "chargeSpeed": 12,
     "chargeDamage": 24,
     "chargeCooldown": 2.6,
-    "recoverSeconds": 1.2
+    "recoverSeconds": 1.2,
+    "ringInner": 3.4,
+    "ringOuter": 9.5,
+    "ringGap": 1.2,
+    "ringSpread": 0.45,
+    "ringDamage": 14,
+    "ringRecover": 2
   },
+  "siege": { "seconds": 25, "scoutBit": 4, "refillInterval": 2.5, "refillBit": 4, "arrowDelay": 4, "lineWarn": 5, "lineHalfWidth": 0.7, "lineStun": 1, "armorBreak": 3 },
   "runner": { "contactDamage": 12, "lungeRange": 5.2, "warn": 0.85, "lungeLength": 7, "lungeSpeed": 11, "lungeHalfWidth": 0.8, "lungeCooldown": 2.2, "recoverSeconds": 0.35, "stunSeconds": 1 },
   "shell": { "contactDamage": 9, "frontReduction": 0.35, "frontArc": 150, "turnDegrees": 110 },
   "crate": { "triggerRadius": 1.2, "fuseSeconds": 0.6, "radius": 2.5, "damage": 45, "knockback": 1.8, "bodyRadius": 0.5 },

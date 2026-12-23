@@ -213,7 +213,7 @@ namespace Glowbite.Simulasyon
             DusmanVarligi hedef = PirpirAktif && KasaHedefi(PetMenzil) == null ? HedefSec(PetMenzil) : null;
             SimVektor2 varis = OyuncuKonum;
             PetDolaniyor = false;
-            if (hedef != null && hedef.Tur == DusmanTuru.Kabuk)
+            if (hedef != null && hedef.Tur == DusmanTuru.Kabuk && hedef.ZirhKirikKalan <= 0f)
             {
                 SimVektor2 arka = hedef.Konum - hedef.BakinisYon * (hedef.Yaricap + 0.7f);
                 if (NoktaBos(arka, 0.1f)) { varis = arka; PetDolaniyor = true; }

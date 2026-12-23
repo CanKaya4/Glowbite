@@ -89,6 +89,28 @@ namespace Glowbite.Simulasyon
         public float BossHucumSoguma = 2.6f;
         public float BossToparlanma = 1.2f;
 
+        // Tokmak çift halkası (yalnız haritalı sektör): Docs/08_Boss.md, kurallar.json "boss" (test kilitler).
+        /// <summary>İlk vuruşun yarıçapı ve ikinci halkanın iç sınırı.</summary>
+        public float HalkaIcYaricap = 3.4f;
+        public float HalkaDisYaricap = 9.5f;
+        /// <summary>İç vuruştan dış halkanın yürümesine kadar geçen, uyarısı çizili süre.</summary>
+        public float HalkaAraligi = 1.2f;
+        public float HalkaYayilma = 0.45f;
+        public int HalkaHasar = 14;
+        public float HalkaToparlanma = 2f;
+
+        // Jeneratör kuşatması ve bakır hat: kurallar.json "siege" (test kilitler).
+        public float KusatmaSuresi = 25f;
+        public int KusatmaOncuBit = 4;
+        public float KusatmaTakviyeAraligi = 2.5f;
+        public int KusatmaTakviyeBit = 4;
+        public float YonOkuGecikme = 4f;
+        /// <summary>Boşalmadan önce hattın parladığı süre.</summary>
+        public float HatUyari = 5f;
+        public float HatYariGenislik = 0.7f;
+        public float HatSersem = 1f;
+        public float HatZirhKirma = 3f;
+
         // Koşucu: kurallar.json "runner" (test kilitler).
         public int KosucuCan = 24;
         public int KosucuHasar = 12;

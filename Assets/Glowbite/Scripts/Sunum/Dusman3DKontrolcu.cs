@@ -15,6 +15,7 @@ namespace Glowbite.Sunum
 
         private UyariHatti _hamleHatti;
         private VfxHalka _sersemHalkasi;
+        private VfxHalka _kirikZirh;
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int WalkSpeedHash = Animator.StringToHash("WalkSpeed");
@@ -56,7 +57,7 @@ namespace Glowbite.Sunum
         /// <summary>Koşucu: yerdeki hamle çizgisi. Ayrı köktür; düşman dönse de hat sabit kalır.</summary>
         public void HamleHattiKur(float yariGenislik)
         {
-            _hamleHatti = UyariHatti.Olustur("KosucuHatti", null, yariGenislik);
+            _hamleHatti = UyariHatti.Olustur("KosucuHatti", null, yariGenislik, true);
         }
 
         /// <summary>Doğan düşman yerden büyüyerek çıkar.</summary>
@@ -70,6 +71,21 @@ namespace Glowbite.Sunum
         {
             if (_hamleHatti != null) _hamleHatti.Gizle();
             if (_sersemHalkasi != null) _sersemHalkasi.gameObject.SetActive(false);
+            if (_kirikZirh != null) _kirikZirh.gameObject.SetActive(false);
+        }
+
+        // Kırık zırh: Kabuk'un ayağında kalan süreyi gösteren, daralan safran yay.
+        private void KirikZirhGoster(DusmanVarligi d)
+        {
+            bool kirik = d.ZirhKirikKalan > 0f;
+            if (kirik && _kirikZirh == null) _kirikZirh = VfxHalka.Olustur("KirikZirh", transform);
+            if (_kirikZirh == null) return;
+            if (_kirikZirh.gameObject.activeSelf != kirik) _kirikZirh.gameObject.SetActive(kirik);
+            if (!kirik) return;
+            Color bos = new Color32(0xFC, 0xB8, 0x2D, 0x00);
+            Color dolu = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
+            _kirikZirh.transform.position = new Vector3(d.Konum.X, 0.07f, d.Konum.Y);
+            _kirikZirh.Ciz(1.1f, 1.45f, Mathf.Clamp(d.ZirhKirikKalan * 115f, 20f, 345f), bos, dolu, dolu);
         }
 
         // Sersem Koşucu yalpalar, başının üstünde safran yay döner: vurma zamanı.
@@ -142,7 +158,8 @@ namespace Glowbite.Sunum
             }
 
             if (_hamleHatti != null) _hamleHatti.Guncelle(d);
-            if (d.Tur == DusmanTuru.Kosucu) SersemGoster(d.SersemKalan > 0f);
+            if (d.Tur == DusmanTuru.Kosucu || d.Tur == DusmanTuru.Kabuk) SersemGoster(d.SersemKalan > 0f);
+            if (d.Tur == DusmanTuru.Kabuk) KirikZirhGoster(d);
 
             if (temasGolgesi != null)
             {
