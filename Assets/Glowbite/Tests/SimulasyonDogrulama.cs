@@ -45,6 +45,8 @@ namespace Glowbite.Tests
             Calistir("IlkImzaKilitlenirTesti", IlkImzaKilitlenirTesti, ref gecen);
             Calistir("KeskinKanatUcuncuSaldiridaIkinciHedefTesti", KeskinKanatUcuncuSaldiridaIkinciHedefTesti, ref gecen);
             Calistir("GercekXpToplamaSeviyeAtlatirVeUcKartAcarTesti", GercekXpToplamaSeviyeAtlatirVeUcKartAcarTesti, ref gecen);
+            Calistir("YenilgiKesindirZaferVeKartAcilmazTesti", YenilgiKesindirZaferVeKartAcilmazTesti, ref gecen);
+            Calistir("KartSonrasiCanVeYeniKosuSenkronTesti", KartSonrasiCanVeYeniKosuSenkronTesti, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }
@@ -89,6 +91,59 @@ namespace Glowbite.Tests
             Dogrula(seviyeOlayi && sim.Seviye == 2, "Esik dolunca seviye atlanmali");
             Dogrula(toplanan >= esik && sim.Xp == toplanan - esik, "XP toplanan kristallerden gelmeli");
             Dogrula(sim.Durum == SavasDurumu.KartSecimi && sim.SunulanKartlar.Count == 3, "3 kartlik secim acilmali");
+        }
+
+        // Ölümcül temasın olduğu adımda pet/XP sürerse Zafer veya kart seçimi Yenilgi'yi ezer.
+        private static void YenilgiKesindirZaferVeKartAcilmazTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            for (int d = 1; d < 5; d++)
+            {
+                for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+                sim.Adim(0.02f, HareketNiyeti.Bos);
+            }
+            for (int i = 1; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            DusmanVarligi son = sim.Dusmanlar[0];
+            son.Konum = sim.OyuncuKonum;
+            son.Hiz = 0f;
+            son.Can = 1;
+            son.TemasHasari = 10000;
+            son.SaldiriSoguma = 10f;
+            // Aynı adımda hem temas öldürür hem hazır saldırı son düşmanı vurur.
+            for (int i = 0; i < 40 && sim.Durum == SavasDurumu.DevamEdiyor; i++) sim.Adim(0.02f, HareketNiyeti.Bos);
+            Dogrula(sim.Durum == SavasDurumu.Yenilgi && sim.OyuncuCan == 0, "Olumcul temas Yenilgi olarak kalmali");
+
+            sim.Baslat(SilahTuru.IgneTufegi);
+            for (int i = 1; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            son = sim.Dusmanlar[0];
+            son.Konum = sim.OyuncuKonum;
+            son.Hiz = 0f;
+            son.TemasHasari = 10000;
+            sim.Kristaller.Add(new XpKristali { Id = 999, Konum = sim.OyuncuKonum, Deger = 100 });
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(sim.Durum == SavasDurumu.Yenilgi && sim.SunulanKartlar.Count == 0, "Yenilgi adiminda kart secimi acilmamali");
+            Dogrula(olaylar.FindAll(o => o.Tur == DalgaOlayTuru.SeviyeAtlandi || o.Tur == DalgaOlayTuru.ZaferKazanildi).Count == 0,
+                "Yenilgiden sonra olay uretilmemeli");
+        }
+
+        private static void KartSonrasiCanVeYeniKosuSenkronTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            int taban = sim.OyuncuMaxCan;
+            DusmanVarligi d = sim.Dusmanlar[0];
+            d.Konum = sim.OyuncuKonum;
+            d.Hiz = 0f;
+            sim.Adim(0.02f, HareketNiyeti.Bos);
+            int hasarli = sim.OyuncuCan;
+            Dogrula(hasarli < taban, "Temas hasari alinmali");
+
+            Sec(sim, "K1");
+            Dogrula(sim.OyuncuMaxCan == taban + 25 && sim.OyuncuCan == hasarli + 25, "K1 can ve azami cani birlikte guncellemeli");
+
+            sim.Baslat(SilahTuru.IgneTufegi);
+            Dogrula(sim.OyuncuMaxCan == taban && sim.OyuncuCan == taban && sim.Seviye == 1 && sim.Xp == 0 && sim.DalgaNo == 1,
+                "Yeni kosu statlari basa sarmali");
         }
 
         private static void Calistir(string ad, Action test, ref int gecen)

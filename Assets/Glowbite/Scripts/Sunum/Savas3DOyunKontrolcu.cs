@@ -124,10 +124,19 @@ namespace Glowbite.Sunum
             _xpObjeleri.Clear();
 
             if (kartGorunumu != null) kartGorunumu.Gizle();
-            if (sonucPanel != null) sonucPanel.SetActive(false);
+            if (sonucPanel != null)
+            {
+                sonucPanel.transform.DOKill();
+                sonucPanel.SetActive(false);
+            }
             if (duraklatPanel != null) duraklatPanel.SetActive(false);
+            if (duraklatButon != null) duraklatButon.gameObject.SetActive(true);
             if (girisKontrolcu != null) girisKontrolcu.Sifirla();
-            if (mira3D != null) mira3D.SilahDegistir(OyuncuProfili.SeciliSilah, false);
+            if (mira3D != null)
+            {
+                mira3D.Sifirla();
+                mira3D.SilahDegistir(OyuncuProfili.SeciliSilah, false);
+            }
 
             _olaylar.Clear();
             ArenaEngelleriniUygula();
@@ -136,6 +145,7 @@ namespace Glowbite.Sunum
             _sim.Duraklatildi = false;
             _sonOynananDalga = _sim.DalgaNo;
             DusmanlariEsitle(0f);
+            if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuYon, 0f);
             HudGuncelle();
         }
 
@@ -255,8 +265,15 @@ namespace Glowbite.Sunum
 
             for (int i = 0; i < _olaylar.Count; i++) OlayIsle(_olaylar[i]);
 
-            if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuYon, dt);
-            DusmanlariEsitle(dt);
+            // Koşu bu karede bittiyse sonuç pozu ve kapanan uyarılar ezilmesin.
+            if (_sim.Durum != SavasDurumu.Zafer && _sim.Durum != SavasDurumu.Yenilgi)
+            {
+                if (mira3D != null && _sim.Durum == SavasDurumu.DevamEdiyor)
+                {
+                    mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuYon, dt);
+                }
+                DusmanlariEsitle(dt);
+            }
             XpEsitle(dt);
             HudGuncelle();
         }
@@ -448,6 +465,9 @@ namespace Glowbite.Sunum
 
         private void KartSeciminiAc()
         {
+            // Panel açıkken parmak bırakışı okunmaz; eski sürükleme seçimden sonra sürmesin.
+            if (girisKontrolcu != null) girisKontrolcu.Sifirla();
+            mira3D?.Dur();
             if (kartGorunumu != null) kartGorunumu.Goster(_sim);
         }
 
@@ -456,6 +476,7 @@ namespace Glowbite.Sunum
             if (_sim.Durum != SavasDurumu.KartSecimi || index < 0 || index >= _sim.SunulanKartlar.Count) return;
             _sim.KartSec(_sim.SunulanKartlar[index].Id);
             if (_sim.Durum == SavasDurumu.DevamEdiyor && kartGorunumu != null) kartGorunumu.Gizle();
+            HudGuncelle();
         }
 
         private void KartlariYenile()
@@ -465,8 +486,15 @@ namespace Glowbite.Sunum
 
         private void SonucAc(bool zafer)
         {
+            // Koşu kapanışı: giriş, uyarı halkaları ve yürüyen düşmanlar sonuç ekranının altında durur.
+            if (girisKontrolcu != null) girisKontrolcu.Sifirla();
+            if (kartGorunumu != null) kartGorunumu.Gizle();
+            if (duraklatButon != null) duraklatButon.gameObject.SetActive(false);
+            foreach (var kv in _dusmanObjeleri) if (kv.Value != null) kv.Value.KosuBitti();
+
             if (sonucPanel == null) return;
             sonucPanel.SetActive(true);
+            sonucPanel.transform.DOKill();
             sonucPanel.transform.localScale = Vector3.one * 0.8f;
             sonucPanel.transform.DOScale(1f, 0.28f).SetEase(Ease.OutBack).SetUpdate(true);
             if (sonucBaslik != null) sonucBaslik.text = zafer ? "ZAFER!" : "DÜŞTÜ";

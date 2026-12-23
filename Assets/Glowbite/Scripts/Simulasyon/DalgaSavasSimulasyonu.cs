@@ -634,6 +634,9 @@ namespace Glowbite.Simulasyon
                 }
             }
 
+            // Yenilgi kesindir: aynı adımda saldırı, XP veya dalga ilerlemesi onu ezemez.
+            if (Durum != SavasDurumu.DevamEdiyor) return;
+
             if (_yankiBekliyor)
             {
                 _yankiKalan -= dt;

@@ -120,12 +120,34 @@ namespace Glowbite.Sunum
 
         public void ZaferTepkisi()
         {
+            Dur();
             KlipOynat(VictoryHash, 0f);
         }
 
         public void DusmeTepkisi()
         {
+            Dur();
             KlipOynat(DownHash, 0f);
+        }
+
+        /// <summary>Yürüme/koşu karışımını keser; simülasyon durduğunda yerinde koşmasın.</summary>
+        public void Dur()
+        {
+            if (animator != null && animator.isActiveAndEnabled) animator.SetFloat(SpeedHash, 0f);
+        }
+
+        /// <summary>Yeni koşu: düşme/zafer pozundan çıkar.</summary>
+        public void Sifirla()
+        {
+            Transform hedef = modelKoku != null ? modelKoku : transform;
+            hedef.DOKill(true);
+            _yon = Vector3.forward;
+            _aktifCekicIkiz = false;
+            if (animator != null && animator.isActiveAndEnabled)
+            {
+                animator.Rebind();
+                animator.Update(0f);
+            }
         }
 
         public void PozOrnekle(string klipAdi, float saniye)

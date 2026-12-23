@@ -38,6 +38,19 @@ namespace Glowbite.Sunum
         private void OnDestroy()
         {
             transform.DOKill();
+            // Halka ayrı bir köktür; uyarı sırasında ölen veya silinen düşman onu yetim bırakmasın.
+            if (uyariHalkasi != null) Destroy(uyariHalkasi);
+        }
+
+        public void KosuBitti()
+        {
+            if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
+            _parlamaKare = 0;
+            Parlama(0f);
+            if (animator != null && animator.isActiveAndEnabled && ParametreVar(SpeedHash))
+            {
+                animator.SetFloat(SpeedHash, 0f);
+            }
         }
 
         public void FazAyarla(int id)
