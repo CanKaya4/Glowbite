@@ -388,49 +388,11 @@ namespace Glowbite.Editor
             TextMeshProUGUI kapatTmp = TmpOlustur("X", kapatGo.transform, uiLayer, fontExtra, "×", 64f, Cream, FontStyles.Bold, TextAlignmentOptions.Center);
             StretchDoldur(kapatTmp.rectTransform, 0f);
 
-            // ---- SERA PANELİ (Kartlı, temiz ve okunaklı!) ----
-            GameObject seraPanel = SeraPaneliOlustur(cekmeceKok.transform, uiLayer, kartSprite, fontBold, fontExtra, spSera, spFiliz);
-
-            // ---- ATÖLYE PANELİ ----
+            // ---- SERA / ATÖLYE / İSTASYON / PROFİL (içerik: ArayuzPanelKurucu) ----
+            GameObject seraPanel = YeniUi("SeraPanel", cekmeceKok.transform, uiLayer);
             GameObject atolyePanel = YeniUi("AtolyePanel", cekmeceKok.transform, uiLayer);
-            StretchDoldur(atolyePanel.GetComponent<RectTransform>(), 48f);
-            PanelBaslikSatiri(atolyePanel.transform, uiLayer, fontExtra, fontBold, spAtolye, "ATÖLYE", "Silah Seçimi", 0f);
-
-            TextMeshProUGUI atDurum = TmpOlustur("Durum", atolyePanel.transform, uiLayer, fontBold, "Seçili: İğne Tüfeği  •  Hızlı keskin atış", 32f, Cream, FontStyles.Normal, TextAlignmentOptions.TopLeft);
-            AnchorUstSol(atDurum.rectTransform, 0f, -138f, 840f, 54f);
-
-            Button igneBtn = KartButonOlustur("IgneTufegiBtn", atolyePanel.transform, uiLayer, kartSprite, fontExtra,
-                "İĞNE TÜFEĞİ\n<size=26><color=#FCE7BE>Hızlı • Keskin</color></size>", new Vector2(0f, -220f), new Vector2(418f, 210f), out Image igneZemin);
-            Button cekicBtn = KartButonOlustur("KokCekiciBtn", atolyePanel.transform, uiLayer, kartSprite, fontExtra,
-                "KÖK ÇEKİCİ\n<size=26><color=#FCE7BE>Geniş Nane Yayı</color></size>", new Vector2(458f, -220f), new Vector2(418f, 210f), out Image cekicZemin);
-
-            TextMeshProUGUI atNot = TmpOlustur("Not", atolyePanel.transform, uiLayer, fontBold, "Seçim sonraki koşuda geçerli olur.", 26f, CreamSoft, FontStyles.Normal, TextAlignmentOptions.BottomLeft);
-            var atNotRt = atNot.rectTransform;
-            atNotRt.anchorMin = new Vector2(0f, 0f);
-            atNotRt.anchorMax = new Vector2(1f, 0f);
-            atNotRt.pivot = new Vector2(0f, 0f);
-            atNotRt.anchoredPosition = new Vector2(0f, 12f);
-            atNotRt.sizeDelta = new Vector2(0f, 48f);
-
-            // ---- İSTASYON PANELİ ----
             GameObject istasyonPanel = YeniUi("IstasyonPanel", cekmeceKok.transform, uiLayer);
-            StretchDoldur(istasyonPanel.GetComponent<RectTransform>(), 48f);
-            PanelBaslikSatiri(istasyonPanel.transform, uiLayer, fontExtra, fontBold, spIstasyon, "İSTASYON", "Tramvay Hattı · Bakım", 0f);
-            TextMeshProUGUI istGovde = TmpOlustur("Govde", istasyonPanel.transform, uiLayer, fontBold,
-                "Sonraki sefer: Cam Sera\nKatkı rayı: 2 / 5 tamamlandı.\n\nHat düzenli çalışıyor.", 34f, Cream, FontStyles.Normal, TextAlignmentOptions.TopLeft);
-            AnchorUstSol(istGovde.rectTransform, 0f, -148f, 840f, 360f);
-            istGovde.lineSpacing = 14f;
-
-            // ---- PROFİL PANELİ ----
             GameObject profilPanel = YeniUi("ProfilPanel", cekmeceKok.transform, uiLayer);
-            StretchDoldur(profilPanel.GetComponent<RectTransform>(), 48f);
-            PanelBaslikSatiri(profilPanel.transform, uiLayer, fontExtra, fontBold, spProfil, "PROFİL", "Oyuncu Kartı", 0f);
-            TextMeshProUGUI profilAdTmp = TmpOlustur("ProfilAd", profilPanel.transform, uiLayer, fontExtra, "Ali", 44f, Cream, FontStyles.Bold, TextAlignmentOptions.TopLeft);
-            AnchorUstSol(profilAdTmp.rectTransform, 0f, -140f, 760f, 60f);
-            TextMeshProUGUI profilOzetTmp = TmpOlustur("Govde", profilPanel.transform, uiLayer, fontBold,
-                "Seviye: 1\nPolen: 240", 33f, Cream, FontStyles.Normal, TextAlignmentOptions.TopLeft);
-            AnchorUstSol(profilOzetTmp.rectTransform, 0f, -214f, 840f, 380f);
-            profilOzetTmp.lineSpacing = 14f;
 
             // ---- AYARLAR PANELİ ----
             GameObject ayarlarPanel = YeniUi("AyarlarPanel", cekmeceKok.transform, uiLayer);
@@ -540,141 +502,10 @@ namespace Glowbite.Editor
             uiKontrolcu.BiletVeSekmeBagla(konumTmp, biletKontrolcu, biletDisRt, sekmeler);
             uiKontrolcu.CekmecePerdeBagla(perdeGo, perdeBtn);
             uiKontrolcu.CekmeceBagla(cekmeceRt, cekmeceGrup, seraPanel, atolyePanel, istasyonPanel, profilPanel, ayarlarPanel, kapatBtn);
-            uiKontrolcu.AtolyeBagla(igneBtn, igneZemin, cekicBtn, cekicZemin, atDurum);
-            uiKontrolcu.ProfilAyarlarBagla(profilAdTmp, profilOzetTmp, azBtn, azZemin, azLbl, sesBtn, sesZemin, sesLbl);
+            ArayuzPanelKurucu.PanelleriKur(uiKontrolcu);
+            uiKontrolcu.ProfilAyarlarBagla(null, azBtn, azZemin, azLbl, sesBtn, sesZemin, sesLbl);
             uiKontrolcu.ProfiliYenile();
             uiKontrolcu.SekmeSec(AnaMenuV2Kontrolcu.OynaSekmeIndeks, true);
-        }
-
-        private static GameObject SeraPaneliOlustur(
-            Transform parent,
-            int layer,
-            Sprite kartSprite,
-            TMP_FontAsset fontBold,
-            TMP_FontAsset fontExtra,
-            Sprite spSera,
-            Sprite spFiliz)
-        {
-            GameObject panel = YeniUi("SeraPanel", parent, layer);
-            StretchDoldur(panel.GetComponent<RectTransform>(), 48f);
-
-            PanelBaslikSatiri(panel.transform, layer, fontExtra, fontBold, spSera, "SERA", "Cam Sera Saksıları  ·  3 Yuva", 0f);
-
-            SaksiKartOlustur(panel.transform, layer, kartSprite, fontBold, fontExtra,
-                "SaksiKart_1", -150f, spFiliz, Sun, "1. Saksı  •  Altın Filiz", "Sıcak polen ışıltısı",
-                "AÇIK", Mint, Ink, null);
-
-            SaksiKartOlustur(panel.transform, layer, kartSprite, fontBold, fontExtra,
-                "SaksiKart_2", -298f, spSera, Mint, "2. Saksı  •  Nane Yaprağı", "Cam Sera Dalga 2 hedefi",
-                null, Slate, Cream, null);
-
-            SaksiKartOlustur(panel.transform, layer, kartSprite, fontBold, fontExtra,
-                "SaksiKart_3", -446f, null, Sun, "3. Saksı  •  Boş Yuva", "Yeni tohum için hazır",
-                null, SlateDark, Sun, "+");
-
-            TextMeshProUGUI altNot = TmpOlustur("AltNot", panel.transform, layer, fontBold,
-                "Sera çiçekleri koşu ödülleriyle burada açılır.", 26f, CreamSoft, FontStyles.Normal, TextAlignmentOptions.BottomLeft);
-            var altNotRt = altNot.rectTransform;
-            altNotRt.anchorMin = new Vector2(0f, 0f);
-            altNotRt.anchorMax = new Vector2(1f, 0f);
-            altNotRt.pivot = new Vector2(0f, 0f);
-            altNotRt.anchoredPosition = new Vector2(0f, 8f);
-            altNotRt.sizeDelta = new Vector2(0f, 44f);
-
-            return panel;
-        }
-
-        private static void SaksiKartOlustur(
-            Transform parent,
-            int layer,
-            Sprite kartSprite,
-            TMP_FontAsset fontBold,
-            TMP_FontAsset fontExtra,
-            string ad,
-            float y,
-            Sprite ikon,
-            Color ikonRenk,
-            string baslik,
-            string altMetin,
-            string rozetYazi,
-            Color rozetBg,
-            Color rozetFg,
-            string ikonYaziFallback)
-        {
-            GameObject kart = YeniUi(ad, parent, layer);
-            AnchorUstSol(kart.GetComponent<RectTransform>(), 0f, y, 876f, 130f);
-            var kImg = kart.AddComponent<Image>();
-            kImg.sprite = kartSprite;
-            kImg.type = Image.Type.Sliced;
-            kImg.color = InkCardBorder;
-            kImg.raycastTarget = false;
-
-            GameObject ic = YeniUi("Ic", kart.transform, layer);
-            StretchDoldur(ic.GetComponent<RectTransform>(), 3f);
-            var icImg = ic.AddComponent<Image>();
-            icImg.sprite = kartSprite;
-            icImg.type = Image.Type.Sliced;
-            icImg.color = InkCard;
-            icImg.raycastTarget = false;
-
-            // Sol ikon kutusu
-            GameObject ikonKutu = YeniUi("IkonKutu", ic.transform, layer);
-            var ikRt = ikonKutu.GetComponent<RectTransform>();
-            ikRt.anchorMin = new Vector2(0f, 0.5f);
-            ikRt.anchorMax = new Vector2(0f, 0.5f);
-            ikRt.pivot = new Vector2(0f, 0.5f);
-            ikRt.anchoredPosition = new Vector2(20f, 0f);
-            ikRt.sizeDelta = new Vector2(84f, 84f);
-            var ikBg = ikonKutu.AddComponent<Image>();
-            ikBg.sprite = kartSprite;
-            ikBg.type = Image.Type.Sliced;
-            ikBg.color = SlateDark;
-            ikBg.raycastTarget = false;
-
-            if (ikon != null)
-            {
-                GameObject ig = YeniUi("Ikon", ikonKutu.transform, layer);
-                StretchDoldur(ig.GetComponent<RectTransform>(), 16f);
-                var iImg = ig.AddComponent<Image>();
-                iImg.sprite = ikon;
-                iImg.color = ikonRenk;
-                iImg.preserveAspect = true;
-                iImg.raycastTarget = false;
-            }
-            else if (!string.IsNullOrEmpty(ikonYaziFallback))
-            {
-                TextMeshProUGUI plusTmp = TmpOlustur("IkonYazi", ikonKutu.transform, layer, fontExtra, ikonYaziFallback, 52f, ikonRenk, FontStyles.Bold, TextAlignmentOptions.Center);
-                StretchDoldur(plusTmp.rectTransform, 0f);
-            }
-
-            // Başlık + Alt açıklama
-            TextMeshProUGUI bTmp = TmpOlustur("Baslik", ic.transform, layer, fontExtra, baslik, 31f, Cream, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
-            AnchorUstSol(bTmp.rectTransform, 126f, -24f, 520f, 44f);
-            bTmp.textWrappingMode = TextWrappingModes.NoWrap;
-
-            TextMeshProUGUI aTmp = TmpOlustur("Alt", ic.transform, layer, fontBold, altMetin, 25f, CreamSoft, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
-            AnchorUstSol(aTmp.rectTransform, 126f, -68f, 520f, 38f);
-            aTmp.textWrappingMode = TextWrappingModes.NoWrap;
-
-            // Sağ durum rozeti: yalnız kullanılabilir yuvada
-            if (rozetYazi == null) return;
-
-            GameObject rozet = YeniUi("DurumRozet", ic.transform, layer);
-            var rRt = rozet.GetComponent<RectTransform>();
-            rRt.anchorMin = new Vector2(1f, 0.5f);
-            rRt.anchorMax = new Vector2(1f, 0.5f);
-            rRt.pivot = new Vector2(1f, 0.5f);
-            rRt.anchoredPosition = new Vector2(-22f, 0f);
-            rRt.sizeDelta = new Vector2(196f, 54f);
-            var rImg = rozet.AddComponent<Image>();
-            rImg.sprite = kartSprite;
-            rImg.type = Image.Type.Sliced;
-            rImg.color = rozetBg;
-            rImg.raycastTarget = false;
-
-            TextMeshProUGUI rLbl = TmpOlustur("Etiket", rozet.transform, layer, fontExtra, rozetYazi, 24f, rozetFg, FontStyles.Bold, TextAlignmentOptions.Center);
-            StretchDoldur(rLbl.rectTransform, 4f);
-            rLbl.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
         private static void PanelBaslikSatiri(
@@ -777,42 +608,6 @@ namespace Glowbite.Editor
             var sh = go.AddComponent<Shadow>();
             sh.effectColor = new Color(Ink.r, Ink.g, Ink.b, alpha);
             sh.effectDistance = uzaklik;
-        }
-
-        private static Button KartButonOlustur(
-            string ad,
-            Transform parent,
-            int layer,
-            Sprite kartSprite,
-            TMP_FontAsset font,
-            string metin,
-            Vector2 poz,
-            Vector2 boyut,
-            out Image zemin)
-        {
-            GameObject go = YeniUi(ad, parent, layer);
-            AnchorUstSol(go.GetComponent<RectTransform>(), poz.x, poz.y, boyut.x, boyut.y);
-            zemin = go.AddComponent<Image>();
-            zemin.sprite = kartSprite;
-            zemin.type = Image.Type.Sliced;
-            zemin.color = Slate;
-            zemin.raycastTarget = true;
-
-            var btn = go.AddComponent<Button>();
-            btn.transition = Selectable.Transition.None;
-
-            GameObject icGo = YeniUi("Ic", go.transform, layer);
-            StretchDoldur(icGo.GetComponent<RectTransform>(), 6f);
-            var icImg = icGo.AddComponent<Image>();
-            icImg.sprite = kartSprite;
-            icImg.type = Image.Type.Sliced;
-            icImg.color = InkCard;
-            icImg.raycastTarget = false;
-
-            TextMeshProUGUI tmp = TmpOlustur("Etiket", icGo.transform, layer, font, metin, 34f, Sun, FontStyles.Bold, TextAlignmentOptions.Center);
-            StretchDoldur(tmp.rectTransform, 14f);
-
-            return btn;
         }
 
         private static Button AnahtarSatiriOlustur(

@@ -75,8 +75,7 @@ namespace Glowbite.Sunum
 
         [Header("Zafer / Yenilgi")]
         [SerializeField] private GameObject sonucPanel;
-        [SerializeField] private TMP_Text sonucBaslik;
-        [SerializeField] private TMP_Text sonucDetay;
+        [SerializeField] private SonucGorunumu sonucGorunumu;
         [SerializeField] private ModernButonEfekti tekrarButon;
         [SerializeField] private ModernButonEfekti sonucMenuButon;
 
@@ -672,22 +671,10 @@ namespace Glowbite.Sunum
             sonucPanel.transform.DOKill();
             sonucPanel.transform.localScale = Vector3.one * 0.8f;
             sonucPanel.transform.DOScale(1f, 0.28f).SetEase(Ease.OutBack).SetUpdate(true);
-            if (sonucBaslik != null) sonucBaslik.text = zafer ? "ZAFER!" : "DÜŞTÜ";
-            if (sonucDetay != null)
+            if (sonucGorunumu != null)
             {
-                KosuOdulu odul = _sim.Odul;
-                string dokum = $"Dalga +{odul.Dalga}  •  Düşman +{odul.Dusman}";
-                if (odul.Jenerator > 0) dokum += $"  •  Jeneratör +{odul.Jenerator}";
-                if (odul.Zafer > 0) dokum += $"  •  Zafer +{odul.Zafer}";
-                if (odul.BolumEki > 0) dokum += $"  •  Bölüm +{odul.BolumEki}";
-                if (odul.SeraEki > 0) dokum += $"  •  Sera +{odul.SeraEki}";
-                sonucDetay.enableAutoSizing = true;
-                sonucDetay.fontSizeMin = 22f;
-                sonucDetay.fontSizeMax = 34f;
-                sonucDetay.text =
-                    $"<size=130%><color=#FCB82D>+{odul.Toplam} Polen</color></size>\n{dokum}\n" +
-                    $"{_sim.AktifBolum.Ad} • Dalga {_sim.DalgaNo}/{_sim.ToplamDalga} • {_sim.OldurulenSayisi} düşman  •  Toplam {OyuncuProfili.Polen} Polen" +
-                    (zafer && _acilanBolum != null ? $"\n<color=#67E5C8>Yeni bölüm açıldı: {_acilanBolum}</color>" : "");
+                string bilgi = $"{_sim.AktifBolum.Ad} · Dalga {_sim.DalgaNo}/{_sim.ToplamDalga} · {_sim.OldurulenSayisi} düşman";
+                sonucGorunumu.Goster(zafer, _sim.Odul, bilgi, OyuncuProfili.Polen, _acilanBolum);
             }
             if (zafer && vfx != null) vfx.OlumEfekti(new Vector3(_sim.OyuncuKonum.X, 0.5f, _sim.OyuncuKonum.Y), true);
         }

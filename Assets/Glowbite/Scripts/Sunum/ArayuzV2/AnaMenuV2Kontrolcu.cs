@@ -66,7 +66,6 @@ namespace Glowbite.Sunum
 
         [Header("Profil & Ayarlar İçeriği")]
         [SerializeField] private TextMeshProUGUI profilAdMetin;
-        [SerializeField] private TextMeshProUGUI profilOzetMetin;
         [SerializeField] private Button azHareketButon;
         [SerializeField] private Image azHareketZemin;
         [SerializeField] private TextMeshProUGUI azHareketEtiket;
@@ -81,7 +80,7 @@ namespace Glowbite.Sunum
         private AyarlarPaneli _ayarlarKatmani;
         private KaliciPaneller _kalici;
         private BolumPaneli _bolumPaneli;
-        private readonly TextMeshProUGUI[] _olcuMetinleri = new TextMeshProUGUI[3];
+        private readonly TMP_Text[] _olcuMetinleri = new TMP_Text[3];
 
         public event Action<bool> AzHareketDegisti;
 
@@ -183,7 +182,6 @@ namespace Glowbite.Sunum
 
         public void ProfilAyarlarBagla(
             TextMeshProUGUI profilAd,
-            TextMeshProUGUI profilOzet,
             Button azHareketBtn,
             Image azHareketBg,
             TextMeshProUGUI azHareketLbl,
@@ -192,7 +190,6 @@ namespace Glowbite.Sunum
             TextMeshProUGUI sesLbl)
         {
             profilAdMetin = profilAd;
-            profilOzetMetin = profilOzet;
             azHareketButon = azHareketBtn;
             azHareketZemin = azHareketBg;
             azHareketEtiket = azHareketLbl;
@@ -206,9 +203,9 @@ namespace Glowbite.Sunum
             OlaylariBagla();
             ProfiliYenile();
             SekmeSec(OynaSekmeIndeks, true);
-            AtolyeOlculeriniKur();
-            KaliciPanelleriKur();
-            BolumPaneliniKur();
+            AtolyeOlculeriniBagla();
+            KaliciPanelleriBagla();
+            BolumPaneliniBagla();
         }
 
         private void Start()
@@ -244,53 +241,33 @@ namespace Glowbite.Sunum
             return null;
         }
 
-        private void KaliciPanelleriKur()
+        private void KaliciPanelleriBagla()
         {
             if (atolyePanel == null || seraPanel == null || _kalici != null) return;
 
-            Sprite kart = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
             _kalici = new KaliciPaneller(() => { SesCal(); ProfiliYenile(); });
-            _kalici.AtolyeKur(atolyePanel.transform, MenuFont(), kart);
-            _kalici.SeraKur(seraPanel.transform, MenuFont(), kart);
+            _kalici.AtolyeBagla(atolyePanel.transform);
+            _kalici.SeraBagla(seraPanel.transform);
             _kalici.Yenile();
         }
 
-        private void BolumPaneliniKur()
+        private void BolumPaneliniBagla()
         {
             if (istasyonPanel == null || _bolumPaneli != null) return;
 
-            Sprite kart = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
             _bolumPaneli = new BolumPaneli(() => { SesCal(); ProfiliYenile(); });
-            _bolumPaneli.Kur(istasyonPanel.transform, MenuFont(), kart);
+            _bolumPaneli.Bagla(istasyonPanel.transform);
             _bolumPaneli.Yenile();
         }
 
         /// <summary>Atölye: silahı denemeden önce üç ölçü birlikte okunur (değerler simülasyondan).</summary>
-        private void AtolyeOlculeriniKur()
+        private void AtolyeOlculeriniBagla()
         {
-            if (atolyePanel == null || _olcuMetinleri[0] != null) return;
-
-            // Yükseltme satırlarına yer açmak için silah kartları kısalır, alt not kalkar.
-            foreach (Button b in new[] { igneTufegiButon, kokCekiciButon })
-            {
-                if (b == null) continue;
-                var rt = (RectTransform)b.transform;
-                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -200f);
-                rt.sizeDelta = new Vector2(rt.sizeDelta.x, 110f);
-            }
-            Transform not = atolyePanel.transform.Find("Not");
-            if (not != null) not.gameObject.SetActive(false);
-
-            string[] adlar = { "Hasar", "Menzil", "Vuruş aralığı" };
-            Sprite zeminSprite = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
+            if (atolyePanel == null) return;
             for (int i = 0; i < 3; i++)
             {
-                Image kutu = ArayuzKurucu.Resim("Olcu" + i, atolyePanel.transform, zeminSprite, ArayuzKurucu.KartIc);
-                ArayuzKurucu.Ust(kutu.rectTransform, (i - 1) * 296f, 322f, 280f, 96f);
-                ArayuzKurucu.Ust(ArayuzKurucu.Yazi("Ad", kutu.transform, MenuFont(), adlar[i], 26f, ArayuzKurucu.Krem).rectTransform,
-                    0f, 6f, 260f, 34f);
-                _olcuMetinleri[i] = ArayuzKurucu.Yazi("Deger", kutu.transform, MenuFont(), "", 42f, ArayuzKurucu.Safran);
-                ArayuzKurucu.Ust(_olcuMetinleri[i].rectTransform, 0f, 40f, 260f, 50f);
+                Transform deger = atolyePanel.transform.Find("Olcu" + i + "/Deger");
+                _olcuMetinleri[i] = deger != null ? deger.GetComponent<TMP_Text>() : null;
             }
             AtolyeDurumunuYenile();
         }
@@ -368,16 +345,9 @@ namespace Glowbite.Sunum
                 profilAdMetin.text = ad;
             }
 
-            if (profilOzetMetin != null)
+            if (profilPanel != null)
             {
-                string silahAdi = OyuncuProfili.SeciliSilah == SilahTuru.KokCekici ? "Kök Çekici" : "İğne Tüfeği";
-                string cicekDurum = OyuncuProfili.KazanilanCicek ? "Kazanıldı" : "Henüz açılmadı";
-                profilOzetMetin.text =
-                    $"Seviye: {Mathf.Max(1, OyuncuProfili.Seviye)}\n" +
-                    $"Polen: {Mathf.Max(0, OyuncuProfili.Polen).ToString("N0", TrKultur)}\n" +
-                    $"Aktif Rota: {OyuncuProfili.Kayit.SeciliBolum.Ad}\n" +
-                    $"Silah: {silahAdi}\n" +
-                    $"Sera Çiçeği: {cicekDurum}";
+                ProfilPaneli.Yenile(profilPanel.transform);
             }
 
             AtolyeDurumunuYenile();
@@ -661,12 +631,20 @@ namespace Glowbite.Sunum
             }
             if (igneTufegiZemin != null) igneTufegiZemin.color = cekic ? PasifCerceve : SeciliCerceve;
             if (kokCekiciZemin != null) kokCekiciZemin.color = cekic ? SeciliCerceve : PasifCerceve;
+            SecimIsareti(igneTufegiZemin, !cekic);
+            SecimIsareti(kokCekiciZemin, cekic);
             if (atolyeDurumMetin != null)
             {
                 atolyeDurumMetin.text = cekic
                     ? "Seçili: Kök Çekici  •  Geniş nane yayı"
                     : "Seçili: İğne Tüfeği  •  Hızlı keskin atış";
             }
+        }
+
+        private static void SecimIsareti(Image kart, bool secili)
+        {
+            Transform isaret = kart != null ? kart.transform.Find("SecimIsareti") : null;
+            if (isaret != null) isaret.gameObject.SetActive(secili);
         }
 
         private void SesCal()

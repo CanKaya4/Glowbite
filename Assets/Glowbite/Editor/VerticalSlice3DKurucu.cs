@@ -453,8 +453,6 @@ namespace Glowbite.Editor
             cSo.FindProperty("menuButon").objectReferenceValue = btnMenu;
             cSo.FindProperty("kartGorunumu").objectReferenceValue = kartGorunumu;
             cSo.FindProperty("sonucPanel").objectReferenceValue = sonucPanel;
-            cSo.FindProperty("sonucBaslik").objectReferenceValue = sBas;
-            cSo.FindProperty("sonucDetay").objectReferenceValue = sDet;
             cSo.FindProperty("tekrarButon").objectReferenceValue = sTekrar;
             cSo.FindProperty("sonucMenuButon").objectReferenceValue = sMenu;
 

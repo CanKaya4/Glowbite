@@ -329,27 +329,6 @@ namespace Glowbite.Editor
             // ---- 6. PARŞÖMEN SEVİYE SEÇİMİ (Görev 09) ----
             KartSecimGorunumu kartGorunumu = Savas06KartPaneliKurucu.Kur(safeGo.transform);
 
-            // ---- 7. SONUÇ PANELİ (ZAFER / YENİLGİ) ----
-            GameObject sonucPanel = YeniOverlayPanel("SonucPaneli", safeGo.transform, new Color(GeceMurekkebi.r, GeceMurekkebi.g, GeceMurekkebi.b, 0.72f));
-            RectTransform sKart = YeniKart("SonucKart", sonucPanel.transform, spKartPanel, GeceMurekkebi, new Vector2(800f, 700f));
-
-            TMP_Text sonucBaslik = YeniYazi("SonucBaslik", sKart, "ZAFER!", fontExtra, 62f, Safran, TextAlignmentOptions.Center);
-            sonucBaslik.rectTransform.anchorMin = new Vector2(0f, 1f);
-            sonucBaslik.rectTransform.anchorMax = new Vector2(1f, 1f);
-            sonucBaslik.rectTransform.pivot = new Vector2(0.5f, 1f);
-            sonucBaslik.rectTransform.anchoredPosition = new Vector2(0f, -64f);
-            sonucBaslik.rectTransform.sizeDelta = new Vector2(-64f, 84f);
-
-            TMP_Text sonucDetay = YeniYazi("SonucDetay", sKart, "", fontBold, 32f, KirikKrem, TextAlignmentOptions.Center);
-            sonucDetay.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-            sonucDetay.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-            sonucDetay.rectTransform.anchoredPosition = new Vector2(0f, 64f);
-            sonucDetay.rectTransform.sizeDelta = new Vector2(-96f, 140f);
-
-            ModernButonEfekti tekrarBtn = YeniButon("TekrarButon", sKart, spKartPanel, Safran, "TEKRAR OYNA", fontExtra, GeceMurekkebi, new Vector2(0f, -92f), new Vector2(540f, 144f), 0f);
-            ModernButonEfekti sonucMenuBtn = YeniButon("SonucMenuButon", sKart, spKartPanel, IslakTas, "ANA MENÜ", fontBold, KirikKrem, new Vector2(0f, -256f), new Vector2(540f, 144f), 0f);
-            sonucPanel.SetActive(false);
-
             // ---- 8. REFERANSLARI BAĞLA (SerializedObject) ----
             if (giris != null)
             {
@@ -390,11 +369,8 @@ namespace Glowbite.Editor
 
                 AtamaYap(ctrlSo, "kartGorunumu", kartGorunumu);
 
-                AtamaYap(ctrlSo, "sonucPanel", sonucPanel);
-                AtamaYap(ctrlSo, "sonucBaslik", sonucBaslik);
-                AtamaYap(ctrlSo, "sonucDetay", sonucDetay);
-                AtamaYap(ctrlSo, "tekrarButon", tekrarBtn);
-                AtamaYap(ctrlSo, "sonucMenuButon", sonucMenuBtn);
+                // ---- 7. SONUÇ PANELİ (ZAFER / DÜŞTÜ) ----
+                SonucPaneliKurucu.Kur(safeGo.transform, ctrlSo);
 
                 SerializedProperty modProp = ctrlSo.FindProperty("sahne06KokCekiciModu");
                 if (modProp != null) modProp.boolValue = true;
