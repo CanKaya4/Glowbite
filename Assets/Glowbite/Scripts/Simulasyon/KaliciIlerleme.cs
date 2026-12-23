@@ -28,8 +28,10 @@ namespace Glowbite.Simulasyon
         public int Dusman;
         public int Jenerator;
         public int Zafer;
+        /// <summary>Bölüm ödül çarpanının eklediği pay.</summary>
+        public int BolumEki;
         public int SeraEki;
-        public int Toplam => Dalga + Dusman + Jenerator + Zafer + SeraEki;
+        public int Toplam => Dalga + Dusman + Jenerator + Zafer + BolumEki + SeraEki;
     }
 
     /// <summary>
@@ -56,7 +58,7 @@ namespace Glowbite.Simulasyon
         public const float SeraMiknatis = 0.6f;
         public const float SeraPolenArtisi = 0.10f;
 
-        public static KosuOdulu OdulHesapla(int tamamlananDalga, int oldurulen, bool jenerator, int zaferPoleni, float polenArtisi)
+        public static KosuOdulu OdulHesapla(int tamamlananDalga, int oldurulen, bool jenerator, int zaferPoleni, float polenArtisi, float bolumCarpani = 1f)
         {
             var odul = new KosuOdulu
             {
@@ -65,6 +67,7 @@ namespace Glowbite.Simulasyon
                 Jenerator = jenerator ? JeneratorPoleni : 0,
                 Zafer = Math.Max(0, zaferPoleni)
             };
+            odul.BolumEki = (int)Math.Round(odul.Toplam * (bolumCarpani - 1f));
             odul.SeraEki = (int)Math.Round(odul.Toplam * polenArtisi);
             return odul;
         }
@@ -81,6 +84,40 @@ namespace Glowbite.Simulasyon
         public int AktifSeraYuvasi;
 
         private readonly int[] _seviyeler = new int[3];
+        /// <summary>Bit i = Bolumler.Tumu[i] en az bir kez kazanıldı.</summary>
+        private int _kazanilanBolumler;
+        private int _seciliBolum;
+
+        public bool BolumKazanildiMi(string id)
+        {
+            int sira = Bolumler.Sira(id);
+            return sira >= 0 && (_kazanilanBolumler & (1 << sira)) != 0;
+        }
+
+        public bool BolumAcikMi(string id)
+        {
+            int sira = Bolumler.Sira(id);
+            if (sira < 0) return false;
+            string gerekli = Bolumler.Tumu[sira].Gerekli;
+            return gerekli == null || BolumKazanildiMi(gerekli);
+        }
+
+        public BolumTanimi SeciliBolum
+        {
+            get
+            {
+                BolumTanimi b = Bolumler.Tumu[_seciliBolum];
+                return BolumAcikMi(b.Id) ? b : Bolumler.Ilk;
+            }
+        }
+
+        /// <summary>Yalnız açık bölüm seçilir.</summary>
+        public bool BolumSec(string id)
+        {
+            if (!BolumAcikMi(id)) return false;
+            _seciliBolum = Bolumler.Sira(id);
+            return true;
+        }
 
         public int YukseltmeSeviyesi(YukseltmeTuru tur) => _seviyeler[(int)tur];
 
@@ -149,12 +186,16 @@ namespace Glowbite.Simulasyon
             Polen += sim.Odul.Toplam;
             Seviye = Math.Max(Seviye, sim.Seviye);
             EnIyiDalga = Math.Max(EnIyiDalga, sim.DalgaNo);
-            if (sim.Durum == SavasDurumu.Zafer) ZaferSayisi++;
+            if (sim.Durum == SavasDurumu.Zafer)
+            {
+                ZaferSayisi++;
+                _kazanilanBolumler |= 1 << Bolumler.Sira(sim.AktifBolum.Id);
+            }
         }
 
         public string Yaz()
         {
-            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2] });
+            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2], _kazanilanBolumler, _seciliBolum });
         }
 
         /// <summary>Boş veya bozuk alanlar varsayılana döner; değerler geçerli aralığa kırpılır.</summary>
@@ -170,6 +211,10 @@ namespace Glowbite.Simulasyon
             kayit.ZaferSayisi = Al(3);
             kayit.AktifSeraYuvasi = Math.Min(Al(4), KaliciKurallar.SeraYuvaSayisi);
             for (int i = 0; i < 3; i++) kayit._seviyeler[i] = Math.Min(Al(5 + i), KaliciKurallar.AzamiSeviye);
+            kayit._kazanilanBolumler = Al(8) & ((1 << Bolumler.Tumu.Length) - 1);
+            // Bölüm öncesi kayıtlarda her zafer Cam Sera zaferidir.
+            if (p.Length <= 8 && kayit.ZaferSayisi > 0) kayit._kazanilanBolumler = 1;
+            kayit._seciliBolum = Math.Min(Al(9), Bolumler.Tumu.Length - 1);
             return kayit;
         }
     }

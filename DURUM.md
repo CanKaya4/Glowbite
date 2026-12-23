@@ -4,9 +4,10 @@
 Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 
 ## Son Commit
-`Paket B: kalici kaynak, Atolye yukseltme, Sera bonusu` (hash: `git log -1`)
+`Paket C: bolum secimi ve ilerleme akisi` (hash: `git log -1`)
 
 ## Tamamlananlar
+- **Paket C:** 3 bölüm (R Cam Sera 5 dalga; A Kızıl Bahçe 6 dalga, can x1,25, hız x1,08, Polen x1,25; I Kutup Hattı 7 dalga, x1,55 / x1,15 / x1,5). Zafer sonrakini açar; kayıtlı. Boss son dalga, ara dalgalar 4. düzeni tekrarlar. İstasyon sekmesinde seçim; bilet seçili bölümü başlatır. Derecelide çarpan yok. Veri: `kurallar.json` → `chapters`; kod: `Bolumler.cs`, `BolumPaneli.cs`; tema yuvası: `ModelYuvalari.temalar`.
 - **Paket B:** zafer ve yenilgide Polen (dalga 8, 2 düşman 1, jeneratör 20, zafer 100), `PlayerPrefs` kaydı `glowbite.kalici` (başlangıç 0), sonuç ekranında döküm. Atölye: Hasar / Menzil+vuruş hızı / Can, 5 seviye (60-420). Sera: 3 yuva, tek etkin bonus (+10 can / mıknatıs / Polen %10). Derecelide uygulanmaz. Veri: `kurallar.json` → `meta`; kod: `KaliciIlerleme.cs`, `KaliciPaneller.cs`.
 - **Arayüz paketi:** oturumda bir kez açılış ekranı (dokunuş veya 2,4 sn); ana menü + duraklatma için ortak Ayarlar (müzik/ortam, efekt, titreşim, az hareket, grafik; `PlayerPrefs`); Atölye üç ölçü; Sera boş yuvada yalnız artı. Kod: `Scripts/Sunum/ArayuzV2/` (çalışma anında kurulur).
 - **Milestone 01** `AnaMenu.unity`; **Milestone 02** `CamSera_Savas.unity` (3B Mira/Bit, V2 HUD, Kök Çekici).
@@ -19,12 +20,14 @@ Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 - Sahne menüleri: `Glowbite/GorselV2/09` (kart), `10` (jeneratör), `11` (ışık/Boss materyali), `12` (dekor, kamera, yuvalar).
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **55/55 geçti** (`dotnet` ve Unity içinde).
+- `SimulasyonDogrulama`: **58/58 geçti** (`dotnet` ve Unity içinde).
+- Play modunda Paket C: İstasyon kart metinleri, kilit/seçim, Kızıl Bahçe koşusu `DALGA 1/6`; Console 0 hata/uyarı. Görsel kare ve dokunma denenmedi.
 - Play modunda Paket B: satın alma, yuva seçimi, koşu başı can/hasar, zafer ve yenilgi kaydı (düşmanlar kodla elendi, elle oynanmadı).
 - Play modunda: açılış, Sera/Atölye metinleri, ses düzeyi, render ölçeği, duraklatmadan Ayarlar denendi; `Unity_GetConsoleLogs` 0 hata.
 - Görsel kare (9:16/9:20), dokunarak gezinme ve cihazda titreşim **denenmedi**.
 
 ## Gerçek Eksikler
+- A ve I aynı sahne, düşman ve müzikle oynanır; tema prefab'ları ve elle denge yok.
 - Müzik parçası yok; "Müzik ve ortam" sürgüsü yağmur sesini ayarlıyor. Paket B fiyat/ödül dengesi elle oynanarak ayarlanmadı.
 - Jeneratörde 6'lı ödül seçimi (vizyon §2) yok; tek jeneratör. Denge elle oynanarak ayarlanmadı.
 - `Docs/08_Boss.md` Tokmak çift halkası (14+14) kodda yok; tek daire (32) korunuyor.

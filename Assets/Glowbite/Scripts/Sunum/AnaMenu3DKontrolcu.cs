@@ -37,7 +37,7 @@ namespace Glowbite.Sunum
             if (kazanilanCicekObjesi != null) kazanilanCicekObjesi.SetActive(OyuncuProfili.KazanilanCicek);
             SilahMetniniGuncelle();
 
-            Bagla(oynaButon, () => SceneManager.LoadScene("CamSera_Savas"));
+            Bagla(oynaButon, () => SceneManager.LoadScene(OyuncuProfili.Kayit.SeciliBolum.SahneAdi));
             Bagla(sekmeYolculuk, PanelleriKapat);
             Bagla(sekmeSera, () =>
             {

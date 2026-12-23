@@ -80,6 +80,7 @@ namespace Glowbite.Sunum
         private Tween _cekmeceTween;
         private AyarlarPaneli _ayarlarKatmani;
         private KaliciPaneller _kalici;
+        private BolumPaneli _bolumPaneli;
         private readonly TextMeshProUGUI[] _olcuMetinleri = new TextMeshProUGUI[3];
 
         public event Action<bool> AzHareketDegisti;
@@ -207,6 +208,7 @@ namespace Glowbite.Sunum
             SekmeSec(OynaSekmeIndeks, true);
             AtolyeOlculeriniKur();
             KaliciPanelleriKur();
+            BolumPaneliniKur();
         }
 
         private void Start()
@@ -251,6 +253,16 @@ namespace Glowbite.Sunum
             _kalici.AtolyeKur(atolyePanel.transform, MenuFont(), kart);
             _kalici.SeraKur(seraPanel.transform, MenuFont(), kart);
             _kalici.Yenile();
+        }
+
+        private void BolumPaneliniKur()
+        {
+            if (istasyonPanel == null || _bolumPaneli != null) return;
+
+            Sprite kart = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
+            _bolumPaneli = new BolumPaneli(() => { SesCal(); ProfiliYenile(); });
+            _bolumPaneli.Kur(istasyonPanel.transform, MenuFont(), kart);
+            _bolumPaneli.Yenile();
         }
 
         /// <summary>Atölye: silahı denemeden önce üç ölçü birlikte okunur (değerler simülasyondan).</summary>
@@ -347,8 +359,8 @@ namespace Glowbite.Sunum
 
             if (konumMetin != null)
             {
-                int dalga = Mathf.Max(1, OyuncuProfili.MevcutDalga);
-                konumMetin.text = $"Cam Sera  •  Dalga {dalga}";
+                BolumTanimi bolum = OyuncuProfili.Kayit.SeciliBolum;
+                konumMetin.text = $"{bolum.Ad}  •  {bolum.DalgaSayisi} dalga";
             }
 
             if (profilAdMetin != null)
@@ -363,13 +375,14 @@ namespace Glowbite.Sunum
                 profilOzetMetin.text =
                     $"Seviye: {Mathf.Max(1, OyuncuProfili.Seviye)}\n" +
                     $"Polen: {Mathf.Max(0, OyuncuProfili.Polen).ToString("N0", TrKultur)}\n" +
-                    $"Aktif Rota: Cam Sera • Dalga {Mathf.Max(1, OyuncuProfili.MevcutDalga)}\n" +
+                    $"Aktif Rota: {OyuncuProfili.Kayit.SeciliBolum.Ad}\n" +
                     $"Silah: {silahAdi}\n" +
                     $"Sera Çiçeği: {cicekDurum}";
             }
 
             AtolyeDurumunuYenile();
             _kalici?.Yenile();
+            _bolumPaneli?.Yenile();
 
             if (biletButon != null)
             {
@@ -604,7 +617,7 @@ namespace Glowbite.Sunum
                 return;
             }
 
-            SceneManager.LoadScene("CamSera_Savas");
+            SceneManager.LoadScene(OyuncuProfili.Kayit.SeciliBolum.SahneAdi);
         }
 
         private void SekmeTiklandi(int indeks)

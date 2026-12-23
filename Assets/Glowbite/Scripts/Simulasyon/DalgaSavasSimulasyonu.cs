@@ -159,7 +159,8 @@ namespace Glowbite.Simulasyon
 
     public sealed class DalgaSavasSimulasyonu
     {
-        public const int ToplamDalga = 5;
+        /// <summary>Koşulan bölümün dalga sayısı; son dalga boss dalgasıdır.</summary>
+        public int ToplamDalga => AktifBolum.DalgaSayisi;
         public const float MinUyariSuresi = 0.85f;
         public const int ZaferPolenOdulu = 100;
         public const float CekicTemasGecikmesiSn = 0.180f;
@@ -211,6 +212,10 @@ namespace Glowbite.Simulasyon
         /// <summary>Kalıcı yükseltme ve Sera artışı; Baslat'tan önce verilir. Derecelide uygulanmaz.</summary>
         public KosuBonusu Bonus { get; set; }
         private KosuBonusu _bonus;
+        /// <summary>Oynanacak bölüm; Baslat'tan önce verilir.</summary>
+        public BolumTanimi Bolum { get; set; } = Bolumler.Ilk;
+        /// <summary>Süren koşunun bölümü. Derecelide her zaman ilk bölüm.</summary>
+        public BolumTanimi AktifBolum { get; private set; } = Bolumler.Ilk;
         /// <summary>Zafer veya yenilgide hesaplanan Polen dökümü.</summary>
         public KosuOdulu Odul { get; private set; }
 
@@ -334,6 +339,7 @@ namespace Glowbite.Simulasyon
             OyuncuHiz = SimVektor2.Sifir;
             OyuncuYon = SimVektor2.Ileri;
             _bonus = DereceliMod ? default : Bonus;
+            AktifBolum = DereceliMod || Bolum == null ? Bolumler.Ilk : Bolum;
             Odul = default;
             OyuncuMaxCan = Sabitler.OyuncuCan + _bonus.EkCan;
             OyuncuCan = OyuncuMaxCan;
@@ -1113,7 +1119,8 @@ namespace Glowbite.Simulasyon
         private void DalgaDogur(int dalga, List<DalgaOlayi> olaylar)
         {
             Dusmanlar.Clear();
-            switch (dalga)
+            // Son dalga boss; aradaki fazladan dalgalar 4. dalga düzenini tekrarlar.
+            switch (dalga >= ToplamDalga ? 5 : Math.Min(dalga, 4))
             {
                 case 1:
                     CemberDogur(DusmanTuru.Bit, 12, 5.8f, 7.2f);
@@ -1172,6 +1179,8 @@ namespace Glowbite.Simulasyon
                     d.MaxCan = 420; d.XpDegeri = 0; d.Hiz = 1.55f; d.Yaricap = 1.35f; d.TemasHasari = 16; d.SaldiriSoguma = 1.8f;
                     break;
             }
+            d.MaxCan = (int)Math.Round(d.MaxCan * AktifBolum.CanCarpani);
+            d.Hiz *= AktifBolum.HizCarpani;
             d.Can = d.MaxCan;
             d.Konum = EngellerdenCikar(d.Konum, d.Yaricap + 0.15f);
             Dusmanlar.Add(d);
@@ -1298,7 +1307,7 @@ namespace Glowbite.Simulasyon
 
         private void OduluHesapla(int tamamlananDalga, int zaferPoleni)
         {
-            Odul = KaliciKurallar.OdulHesapla(tamamlananDalga, OldurulenSayisi, JeneratorTamamlandi, zaferPoleni, _bonus.PolenArtisi);
+            Odul = KaliciKurallar.OdulHesapla(tamamlananDalga, OldurulenSayisi, JeneratorTamamlandi, zaferPoleni, _bonus.PolenArtisi, AktifBolum.OdulCarpani);
         }
 
         private DusmanVarligi EnYakinDusman(float maxMenzil, DusmanVarligi haric = null)

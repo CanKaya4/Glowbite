@@ -139,6 +139,11 @@
     "seraMagnet": 0.6,
     "seraPolenBonus": 0.1
   },
+  "chapters": [
+    { "id": "R", "waveCount": 5, "hpFactor": 1.0, "speedFactor": 1.0, "rewardFactor": 1.0, "requires": null },
+    { "id": "A", "waveCount": 6, "hpFactor": 1.25, "speedFactor": 1.08, "rewardFactor": 1.25, "requires": "R" },
+    { "id": "I", "waveCount": 7, "hpFactor": 1.55, "speedFactor": 1.15, "rewardFactor": 1.5, "requires": "A" }
+  ],
   "boss": {
     "id": "Tokmak",
     "slamRadius": 2.6,

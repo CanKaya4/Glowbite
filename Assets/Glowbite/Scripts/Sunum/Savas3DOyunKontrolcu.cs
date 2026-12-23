@@ -86,6 +86,7 @@ namespace Glowbite.Sunum
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
         private int _sonOynananDalga;
+        private string _acilanBolum;
         private HudBanner _banner;
         private TMP_Text _bossAd;
         private int _sonBossCan = -1;
@@ -194,6 +195,8 @@ namespace Glowbite.Sunum
             _olaylar.Clear();
             ArenaEngelleriniUygula();
             _sim.Bonus = OyuncuProfili.Kayit.Bonus();
+            _sim.Bolum = OyuncuProfili.Kayit.SeciliBolum;
+            if (yuvalar != null) yuvalar.TemaSec(_sim.Bolum.Id);
             _sim.Baslat(OyuncuProfili.SeciliSilah, _olaylar);
             _sim.IkizDarbeAyarla(ikizDarbeBaslangicAcik);
             _sim.Duraklatildi = false;
@@ -362,7 +365,7 @@ namespace Glowbite.Sunum
             switch (o.Tur)
             {
                 case DalgaOlayTuru.DalgaBasladi:
-                    if (o.Deger == DalgaSavasSimulasyonu.ToplamDalga)
+                    if (o.Deger == _sim.ToplamDalga)
                     {
                         BannerGoster("BOSS BÖCEK GELİYOR!", BannerMercan);
                         kamera?.Sars(0.3f, 0.35f);
@@ -590,7 +593,7 @@ namespace Glowbite.Sunum
         {
             if (canBarDolgu != null) canBarDolgu.fillAmount = _sim.OyuncuMaxCan > 0 ? _sim.OyuncuCan / (float)_sim.OyuncuMaxCan : 0f;
             if (canYazi != null) canYazi.text = $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}";
-            if (dalgaYazi != null) dalgaYazi.text = $"DALGA {_sim.DalgaNo}/{DalgaSavasSimulasyonu.ToplamDalga}";
+            if (dalgaYazi != null) dalgaYazi.text = $"DALGA {_sim.DalgaNo}/{_sim.ToplamDalga}";
 
             if (dalgaIlerlemeDolgu != null)
             {
@@ -646,6 +649,12 @@ namespace Glowbite.Sunum
 
         private void KosuyuKaydet()
         {
+            _acilanBolum = null;
+            foreach (BolumTanimi b in Bolumler.Tumu)
+            {
+                if (_sim.Durum == SavasDurumu.Zafer && b.Gerekli == _sim.AktifBolum.Id && !OyuncuProfili.Kayit.BolumAcikMi(b.Id))
+                    _acilanBolum = b.Ad;
+            }
             OyuncuProfili.Kayit.KosuIsle(_sim);
             OyuncuProfili.Kaydet();
         }
@@ -670,13 +679,15 @@ namespace Glowbite.Sunum
                 string dokum = $"Dalga +{odul.Dalga}  •  Düşman +{odul.Dusman}";
                 if (odul.Jenerator > 0) dokum += $"  •  Jeneratör +{odul.Jenerator}";
                 if (odul.Zafer > 0) dokum += $"  •  Zafer +{odul.Zafer}";
+                if (odul.BolumEki > 0) dokum += $"  •  Bölüm +{odul.BolumEki}";
                 if (odul.SeraEki > 0) dokum += $"  •  Sera +{odul.SeraEki}";
                 sonucDetay.enableAutoSizing = true;
                 sonucDetay.fontSizeMin = 22f;
                 sonucDetay.fontSizeMax = 34f;
                 sonucDetay.text =
                     $"<size=130%><color=#FCB82D>+{odul.Toplam} Polen</color></size>\n{dokum}\n" +
-                    $"Dalga {_sim.DalgaNo}/5 • {_sim.OldurulenSayisi} düşman  •  Toplam {OyuncuProfili.Polen} Polen";
+                    $"{_sim.AktifBolum.Ad} • Dalga {_sim.DalgaNo}/{_sim.ToplamDalga} • {_sim.OldurulenSayisi} düşman  •  Toplam {OyuncuProfili.Polen} Polen" +
+                    (zafer && _acilanBolum != null ? $"\n<color=#67E5C8>Yeni bölüm açıldı: {_acilanBolum}</color>" : "");
             }
             if (zafer && vfx != null) vfx.OlumEfekti(new Vector3(_sim.OyuncuKonum.X, 0.5f, _sim.OyuncuKonum.Y), true);
         }

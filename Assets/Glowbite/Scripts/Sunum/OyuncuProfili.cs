@@ -22,6 +22,7 @@ namespace Glowbite.Sunum
         public static int Seviye { get => Kayit.Seviye; set => Kayit.Seviye = value; }
         public static bool KazanilanCicek => Kayit.ZaferSayisi > 0;
         public static string OyuncuAdi = "Ali";
+        /// <summary>Yalnız editör kanıt araçları yazar; arayüz bölümü Kayit.SeciliBolum üzerinden gösterir.</summary>
         public static int MevcutDalga = 1;
         public static bool AzHareket = false;
         public static bool SesAcik = true;

@@ -73,6 +73,10 @@ namespace Glowbite.Tests
             Calistir("YukseltmeKosuBasinaAktarilirTesti", YukseltmeKosuBasinaAktarilirTesti, ref gecen);
             Calistir("SeraYuvaKilidiVeBonusTesti", SeraYuvaKilidiVeBonusTesti, ref gecen);
 
+            Calistir("BolumVerisiUyumTesti", () => BolumVerisiUyumTesti(kurallarJsonYolu), ref gecen);
+            Calistir("BolumKilidiZaferleAcilirVeKalicidirTesti", BolumKilidiZaferleAcilirVeKalicidirTesti, ref gecen);
+            Calistir("BolumCarpanlariVeDalgaSayisiUygulanirTesti", BolumCarpanlariVeDalgaSayisiUygulanirTesti, ref gecen);
+
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }
 
@@ -90,6 +94,100 @@ namespace Glowbite.Tests
             Match fiyatlar = Regex.Match(json, "\"upgradePrices\"\\s*:\\s*\\[([^\\]]*)\\]");
             Dogrula(fiyatlar.Success && fiyatlar.Groups[1].Value.Replace(" ", "") == string.Join(",", KaliciKurallar.Fiyatlar), "meta.upgradePrices koddaki fiyatlarla ayni olmali");
             Dogrula(KaliciKurallar.Fiyatlar.Length == KaliciKurallar.AzamiSeviye, "Her seviyenin fiyati olmali");
+        }
+
+        private static void BolumVerisiUyumTesti(string kurallarJsonYolu)
+        {
+            string yol = string.IsNullOrEmpty(kurallarJsonYolu) ? Path.Combine("TasarimVerisi", "kurallar.json") : kurallarJsonYolu;
+            string json = File.ReadAllText(yol);
+            MatchCollection satirlar = Regex.Matches(json,
+                "\\{ \"id\": \"(\\w+)\", \"waveCount\": (\\d+), \"hpFactor\": ([0-9.]+), \"speedFactor\": ([0-9.]+), \"rewardFactor\": ([0-9.]+), \"requires\": (null|\"\\w+\") \\}");
+            Dogrula(satirlar.Count == Bolumler.Tumu.Length, "chapters sayisi kodla ayni olmali");
+            for (int i = 0; i < satirlar.Count; i++)
+            {
+                GroupCollection g = satirlar[i].Groups;
+                BolumTanimi b = Bolumler.Tumu[i];
+                Dogrula(g[1].Value == b.Id && g[6].Value.Trim('"') == (b.Gerekli ?? "null"), "chapters kimlik/kilit " + b.Id);
+                float[] veri = { float.Parse(g[2].Value, CultureInfo.InvariantCulture), float.Parse(g[3].Value, CultureInfo.InvariantCulture), float.Parse(g[4].Value, CultureInfo.InvariantCulture), float.Parse(g[5].Value, CultureInfo.InvariantCulture) };
+                float[] kod = { b.DalgaSayisi, b.CanCarpani, b.HizCarpani, b.OdulCarpani };
+                for (int k = 0; k < veri.Length; k++) Yakin(veri[k], kod[k], 0.001f, "chapters " + b.Id);
+            }
+        }
+
+        /// <summary>Her dalgadaki düşmanları eleyip koşuyu zafere götürür.</summary>
+        private static void ZafereZorla(DalgaSavasSimulasyonu sim)
+        {
+            for (int i = 0; i < 2000 && sim.Durum != SavasDurumu.Zafer; i++)
+            {
+                for (int k = 0; k < sim.Dusmanlar.Count; k++) sim.Dusmanlar[k].Hayatta = false;
+                sim.Adim(0.02f, HareketNiyeti.Bos);
+                if (sim.Durum == SavasDurumu.KartSecimi) sim.KartSec(sim.SunulanKartlar[0].Id);
+            }
+            Dogrula(sim.Durum == SavasDurumu.Zafer, "Zafere ulasilmali");
+        }
+
+        private static void BolumKilidiZaferleAcilirVeKalicidirTesti()
+        {
+            var kayit = new KaliciKayit();
+            Dogrula(kayit.BolumAcikMi("R") && !kayit.BolumAcikMi("A") && !kayit.BolumAcikMi("I"), "Basta yalniz Cam Sera acik");
+            Dogrula(!kayit.BolumSec("A") && !kayit.BolumSec("yok") && kayit.SeciliBolum.Id == "R", "Kilitli bolum secilemez");
+
+            var sim = new DalgaSavasSimulasyonu();
+            sim.Baslat(SilahTuru.KokCekici);
+            for (int k = 0; k < sim.Dusmanlar.Count; k++) sim.Dusmanlar[k].Hayatta = false;
+            sim.Adim(0.02f, HareketNiyeti.Bos);
+            YenilgiyeZorla(sim);
+            kayit.KosuIsle(sim);
+            Dogrula(!kayit.BolumAcikMi("A"), "Yenilgi bolum acmaz");
+
+            sim.Baslat(SilahTuru.KokCekici);
+            ZafereZorla(sim);
+            kayit.KosuIsle(sim);
+            Dogrula(kayit.BolumAcikMi("A") && !kayit.BolumAcikMi("I"), "Zafer yalniz sonraki bolumu acar");
+            Dogrula(kayit.BolumSec("A"), "Acik bolum secilmeli");
+
+            KaliciKayit okunan = KaliciKayit.Oku(kayit.Yaz());
+            Dogrula(okunan.BolumAcikMi("A") && !okunan.BolumAcikMi("I") && okunan.SeciliBolum.Id == "A", "Kilit ve secim kalici olmali");
+
+            KaliciKayit eski = KaliciKayit.Oku("10;1;5;2;0;0;0;0");
+            Dogrula(eski.BolumAcikMi("A") && eski.SeciliBolum.Id == "R", "Eski kayittaki zafer Cam Sera sayilir");
+            Dogrula(KaliciKayit.Oku("0;1;0;0;0;0;0;0;0;9").SeciliBolum.Id == "R", "Bozuk secim ilk bolume doner");
+        }
+
+        private static void BolumCarpanlariVeDalgaSayisiUygulanirTesti()
+        {
+            var taban = new DalgaSavasSimulasyonu();
+            taban.Baslat(SilahTuru.KokCekici);
+            DusmanVarligi bit = taban.Dusmanlar.Find(d => d.Tur == DusmanTuru.Bit);
+
+            BolumTanimi kizil = Bolumler.Tumu[1];
+            var sim = new DalgaSavasSimulasyonu { Bolum = kizil };
+            sim.Baslat(SilahTuru.KokCekici);
+            DusmanVarligi zor = sim.Dusmanlar.Find(d => d.Tur == DusmanTuru.Bit);
+            Dogrula(sim.ToplamDalga == 6, "Kizil Bahce 6 dalga");
+            Dogrula(zor.MaxCan == 15 && zor.Can == 15, "Can carpani uygulanmali");
+            Yakin(zor.Hiz, bit.Hiz * kizil.HizCarpani, 0.001f, "hiz carpani");
+
+            bool bossGoruldu = false;
+            for (int i = 0; i < 2000 && sim.Durum != SavasDurumu.Zafer; i++)
+            {
+                if (sim.Dusmanlar.Exists(d => d.Hayatta && d.Tur == DusmanTuru.Tokmak))
+                {
+                    Dogrula(sim.DalgaNo == 6, "Boss yalniz son dalgada");
+                    bossGoruldu = true;
+                }
+                for (int k = 0; k < sim.Dusmanlar.Count; k++) sim.Dusmanlar[k].Hayatta = false;
+                sim.Adim(0.02f, HareketNiyeti.Bos);
+                if (sim.Durum == SavasDurumu.KartSecimi) sim.KartSec(sim.SunulanKartlar[0].Id);
+            }
+            Dogrula(bossGoruldu && sim.Durum == SavasDurumu.Zafer && sim.DalgaNo == 6, "6. dalgada boss ve zafer");
+            KosuOdulu o = sim.Odul;
+            int tabanToplam = o.Dalga + o.Dusman + o.Jenerator + o.Zafer;
+            Dogrula(o.Dalga == 48 && o.BolumEki == (int)Math.Round(tabanToplam * 0.25f) && o.Toplam == tabanToplam + o.BolumEki, "Odul carpani");
+
+            sim.DereceliMod = true;
+            sim.Baslat(SilahTuru.KokCekici);
+            Dogrula(sim.ToplamDalga == 5 && sim.Dusmanlar[0].MaxCan == taban.Dusmanlar[0].MaxCan, "Derecelide bolum carpani yok");
         }
 
         private static void YenilgiyeZorla(DalgaSavasSimulasyonu sim)
@@ -320,7 +418,7 @@ namespace Glowbite.Tests
             DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
             List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
             sim.Baslat(SilahTuru.KokCekici, olaylar);
-            for (int dalga = 1; dalga < DalgaSavasSimulasyonu.ToplamDalga; dalga++)
+            for (int dalga = 1; dalga < Bolumler.Ilk.DalgaSayisi; dalga++)
             {
                 Dogrula(sim.DalgaNo == dalga, "Dalga sirasi bozuk: " + sim.DalgaNo);
                 Dogrula(!sim.Dusmanlar.Exists(x => x.Tur == DusmanTuru.Tokmak), "Boss erken dogmamali, dalga " + dalga);

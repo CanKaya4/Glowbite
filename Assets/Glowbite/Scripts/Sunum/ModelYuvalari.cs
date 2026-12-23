@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Glowbite.Sunum
@@ -22,10 +23,37 @@ namespace Glowbite.Sunum
         [SerializeField] private GameObject jeneratorPrefab;
         [SerializeField] private GameObject bossPrefab;
 
+        /// <summary>Bölüme özel model seti. Boş alan yukarıdaki varsayılanda kalır.</summary>
+        [Serializable]
+        private struct BolumTemasi
+        {
+            [Tooltip("bolgeler.json kimliği: R, A, I")] public string bolumId;
+            public GameObject zeminPrefab;
+            public GameObject duvarPrefab;
+            public GameObject jeneratorPrefab;
+            public GameObject bossPrefab;
+        }
+
+        [Header("Bölüm temaları")]
+        [SerializeField] private BolumTemasi[] temalar = Array.Empty<BolumTemasi>();
+
         private bool _kuruldu;
 
         public GameObject JeneratorPrefab => jeneratorPrefab;
         public GameObject BossPrefab => bossPrefab;
+
+        /// <summary>CevreKur'dan önce çağrılır. Bölüm sahne açılışında sabittir.</summary>
+        public void TemaSec(string bolumId)
+        {
+            foreach (BolumTemasi t in temalar)
+            {
+                if (t.bolumId != bolumId) continue;
+                if (t.zeminPrefab != null) zeminPrefab = t.zeminPrefab;
+                if (t.duvarPrefab != null) duvarPrefab = t.duvarPrefab;
+                if (t.jeneratorPrefab != null) jeneratorPrefab = t.jeneratorPrefab;
+                if (t.bossPrefab != null) bossPrefab = t.bossPrefab;
+            }
+        }
 
         public void CevreKur(float yariGenislik, float yariDerinlik)
         {
