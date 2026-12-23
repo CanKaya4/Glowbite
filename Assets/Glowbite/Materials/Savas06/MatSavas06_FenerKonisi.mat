@@ -31,7 +31,7 @@ Material:
     - _Menzil: 7.5
     - _Ortu: 0.7
     - _YariAci: 0.61
-    - _Zemin: 0.3
+    - _Zemin: 0.36
     m_Colors:
     - _BaseColor: {r: 1, g: 0.5, b: 0.13, a: 1}
   m_BuildTextureStacks: []

@@ -5,7 +5,7 @@ namespace Glowbite.Sunum
 {
     /// <summary>
     /// Mira'nın fener konisi: bir Spot Light ve tek çizimlik ışık mesh'i (zemin + iki hava katmanı).
-    /// Yön, açı ve menzil simülasyondan okunur; ekranda aydınlık kenar, vurulabilen alanın kenarıdır.
+    /// Yön, açı ve menzil simülasyondan okunur; ışık vurulabilen alanın kenarına doğru yumuşakça söner.
     /// </summary>
     public sealed class FenerGorunumu : MonoBehaviour
     {
@@ -14,8 +14,10 @@ namespace Glowbite.Sunum
 
         // Spot, Mira'nın arkasından ve üstünden bakar: yakın zemin yanmaz, ışık lekesi koninin içine oturur.
         private const float SpotGeri = 3f, SpotYukseklik = 5f, SpotOdak = 4.2f;
-        private const float SpotDar = 36f, SpotGenis = 74f;
-        private const int Dilim = 28, Boy = 6, Katman = 3;
+        private const float SpotDar = 42f, SpotGenis = 80f;
+        // Geniş yarı gölge: spotun kendi kenarı zeminde çizgi bırakmaz.
+        private const float SpotIcOran = 0.22f;
+        private const int Dilim = 28, Boy = 8, Katman = 3;
         private const float AcilmaHizi = 900f, KapanmaHizi = 260f;
 
         private static readonly int YariAciId = Shader.PropertyToID("_YariAci");
@@ -24,7 +26,11 @@ namespace Glowbite.Sunum
 
         private Mesh _mesh;
         private Material _mat;
-        private MeshRenderer _koni;
+        private MeshRenderer _koni, _kapan;
+        private Material _kapanMat;
+        private float _kapanGuc;
+        // Yeşil alan altın konidan ayrılır; mercan uyarı renginden uzak durur.
+        private static readonly Color KapanRenk = new Color(0.22f, 1f, 0.36f);
         private float _aci = -1f, _spotSiddet, _parlama, _titreme;
 
         /// <summary>Ekranda çizilen anlık tam açı (derece).</summary>
@@ -42,6 +48,7 @@ namespace Glowbite.Sunum
             _koni.sharedMaterial = _mat;
             _koni.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _koni.receiveShadows = false;
+            KapanKur();
             if (spot != null) _spotSiddet = spot.intensity;
         }
 
@@ -52,6 +59,44 @@ namespace Glowbite.Sunum
         {
             _aci = -1f;
             _parlama = 0f;
+            _kapanGuc = 0f;
+            if (_kapan != null) _kapan.enabled = false;
+        }
+
+        // Işık Kapanı aynı koni mesh'ini kullanır ama atıldığı yerde kalır: Mira dönünce alan onunla dönmez.
+        private void KapanKur()
+        {
+            _kapanMat = new Material(koniMat);
+            _kapanMat.SetColor("_BaseColor", KapanRenk);
+            _kapanMat.SetFloat("_Zemin", 0.5f);
+            _kapanMat.SetFloat("_Hava", 0.16f);
+            _kapanMat.SetFloat("_Ortu", 0.35f);
+            _kapanMat.renderQueue = koniMat.renderQueue + 1;
+            var go = new GameObject("IsikKapani", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(transform, false);
+            go.GetComponent<MeshFilter>().sharedMesh = _mesh;
+            _kapan = go.GetComponent<MeshRenderer>();
+            _kapan.sharedMaterial = _kapanMat;
+            _kapan.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _kapan.receiveShadows = false;
+            _kapan.enabled = false;
+        }
+
+        private void KapanGuncelle(DalgaSavasSimulasyonu sim, float dt)
+        {
+            _kapanGuc = Mathf.MoveTowards(_kapanGuc, sim.KapanAcik ? 1f : 0f, dt * (sim.KapanAcik ? 9f : 4f));
+            _kapan.enabled = _kapanGuc > 0.001f;
+            if (!_kapan.enabled) return;
+            if (sim.KapanAcik)
+            {
+                _kapanMat.SetFloat(YariAciId, sim.KapanAcisi * 0.5f * Mathf.Deg2Rad);
+                _kapanMat.SetFloat(MenzilId, sim.FenerMenzili);
+            }
+            _kapan.transform.SetPositionAndRotation(new Vector3(sim.KapanMerkez.X, 0.01f, sim.KapanMerkez.Y),
+                Quaternion.LookRotation(new Vector3(sim.KapanYon.X, 0f, sim.KapanYon.Y), Vector3.up));
+            // Her yarım saniyelik çarpmada alan kısa bir an kabarır.
+            float nabiz = OyuncuProfili.AzHareket ? 0f : 0.35f * Mathf.Abs(Mathf.Cos(sim.SkilKalan * Mathf.PI / Skiller.KapanVurusAraligi));
+            _kapanMat.SetFloat(GucId, _kapanGuc * (1f + nabiz));
         }
 
         public void Guncelle(DalgaSavasSimulasyonu sim, float dt)
@@ -72,10 +117,12 @@ namespace Glowbite.Sunum
             _mat.SetFloat(MenzilId, sim.FenerMenzili);
             _mat.SetFloat(GucId, alev * (1f + 0.9f * parlama));
 
+            KapanGuncelle(sim, dt);
+
             if (spot == null) return;
             float genislik = Mathf.InverseLerp(sim.Sabitler.FenerAci, sim.Sabitler.FenerGenisAci, _aci);
             spot.spotAngle = Mathf.Lerp(SpotDar, SpotGenis, genislik);
-            spot.innerSpotAngle = spot.spotAngle * 0.62f;
+            spot.innerSpotAngle = spot.spotAngle * SpotIcOran;
             spot.intensity = _spotSiddet * alev * (1f + 0.7f * parlama);
         }
 
@@ -106,7 +153,7 @@ namespace Glowbite.Sunum
                         ucgen[t++] = v + 1; ucgen[t++] = v + sutun; ucgen[t++] = v + sutun + 1;
                     }
             var m = new Mesh { name = "FenerKonisi", vertices = kose, uv = uv, triangles = ucgen };
-            m.bounds = new Bounds(Vector3.up, new Vector3(18f, 4f, 18f));
+            m.bounds = new Bounds(Vector3.up, new Vector3(21f, 4f, 21f));
             m.UploadMeshData(true);
             return m;
         }
@@ -115,6 +162,7 @@ namespace Glowbite.Sunum
         {
             if (_mesh != null) Destroy(_mesh);
             if (_mat != null) Destroy(_mat);
+            if (_kapanMat != null) Destroy(_kapanMat);
         }
     }
 }

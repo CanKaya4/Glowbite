@@ -1,13 +1,13 @@
 Shader "Glowbite/FenerKonisi"
 {
     // Fener ışığı: tek mesh, tek çizim. uv.x -1..1 koninin kenarları, uv.y 0..1 uzaklık, köşe y'si katman (0 zemin, 1 ve 2 hava).
-    // Açı ve menzil simülasyondan gelir: çizilen kenar, vurulabilen alanın kenarıdır. Derinlik dokusu istemez.
+    // Açı ve menzil simülasyondan gelir. Işık merkezden kenara ve uca yumuşakça söner; vurulabilen sınırda (yan = 1, u = 1)
+    // altıda biri kalır, gerisi mesh'in taşan tüyünde biter: sert çizgi yok ama nereye vurulduğu okunur. Derinlik dokusu istemez.
     Properties
     {
         [HDR] _BaseColor ("Isik Rengi", Color) = (1, 0.72, 0.28, 1)
         _Zemin ("Zemin Yogunlugu", Range(0, 1)) = 0.34
         _Hava ("Hava Yogunlugu", Range(0, 1)) = 0.13
-        _Kenar ("Kenar Cizgisi", Range(0, 1)) = 0.22
         _Ortu ("Gece Mavisini Cekme", Range(0, 0.9)) = 0.5
         _YariAci ("Yari Aci (radyan)", Float) = 0.61
         _Menzil ("Menzil", Float) = 7.5
@@ -36,12 +36,15 @@ Shader "Glowbite/FenerKonisi"
                 half4 _BaseColor;
                 half _Zemin;
                 half _Hava;
-                half _Kenar;
                 half _Ortu;
                 float _YariAci;
                 float _Menzil;
                 half _Guc;
             CBUFFER_END
+
+            // Mesh'in oynanış sınırından taşma payı: sönüm burada sıfıra iner.
+            #define YAN_TASMA 1.22
+            #define UC_TASMA 1.16
 
             struct Attributes
             {
@@ -61,8 +64,8 @@ Shader "Glowbite/FenerKonisi"
                 Varyings o;
                 float katman = i.positionOS.y;
                 float hava = saturate(katman);
-                float aci = i.uv.x * _YariAci * lerp(1.0, 0.86, hava);
-                float r = lerp(0.35, _Menzil * lerp(1.0, 0.8, hava), i.uv.y);
+                float aci = i.uv.x * _YariAci * lerp(YAN_TASMA, 0.92, hava);
+                float r = lerp(0.35, _Menzil * lerp(UC_TASMA, 0.86, hava), i.uv.y);
                 float y = 0.035;
                 if (katman > 1.5) y = lerp(1.05, 1.55, i.uv.y);
                 else if (katman > 0.5) y = lerp(1.0, 0.4, i.uv.y);
@@ -78,14 +81,16 @@ Shader "Glowbite/FenerKonisi"
             {
                 half yan = abs(i.uv.x);
                 half u = i.uv.y;
-                // Zemin: kenarı net, içi dolu. Hava: ortası dolgun, kenarı sönük.
-                half zemin = (1.0 - smoothstep(0.90, 1.0, yan)) * lerp(1.0, 0.42, u) * (1.0 - smoothstep(0.90, 1.0, u)) * _Zemin;
-                zemin += _Kenar * smoothstep(0.86, 0.95, yan) * (1.0 - smoothstep(0.95, 1.0, yan)) * (1.0 - u * 0.75);
+                // Zemin: göbek sıcak, iki eksende de uzun ve eğrisel sönüm. Hava: ortası dolgun, kenarı daha erken biter.
+                half sonum = (1.0 - smoothstep(0.42, YAN_TASMA, yan * YAN_TASMA)) * (1.0 - smoothstep(0.50, UC_TASMA, u * UC_TASMA));
+                sonum *= smoothstep(0.0, 0.09, u);
+                half gobek = 1.0 - saturate(yan * 1.5);
+                half zemin = sonum * lerp(1.0, 0.55, u) * (0.82 + 0.34 * gobek * gobek) * _Zemin;
                 half demet = 0.86 + 0.14 * sin(i.uv.x * 11.0 + _Time.y * 0.7) * sin(i.uv.x * 5.0 - _Time.y * 0.43);
                 half dolgun = 1.0 - yan * yan;
-                half hava = dolgun * dolgun * (1.0 - u) * smoothstep(0.0, 0.10, u) * demet * _Hava;
+                half hava = dolgun * dolgun * dolgun * (1.0 - u) * (1.0 - u * 0.5) * smoothstep(0.0, 0.16, u) * demet * _Hava;
                 half guc = lerp(zemin, hava, i.katman) * _Guc;
-                half ortu = (1.0 - i.katman) * _Ortu * (1.0 - smoothstep(0.90, 1.0, yan)) * (1.0 - smoothstep(0.90, 1.0, u)) * lerp(1.0, 0.6, u);
+                half ortu = (1.0 - i.katman) * _Ortu * sonum * lerp(1.0, 0.7, u);
                 return half4(min(_BaseColor.rgb * guc, half3(0.7, 0.7, 0.7)), 1.0 - ortu);
             }
             ENDHLSL

@@ -15,7 +15,15 @@ namespace Glowbite.Sunum
         private static KaliciKayit _kayit;
 
         /// <summary>Kalıcı kayıt; değiştiren taraf Kaydet() çağırır.</summary>
-        public static KaliciKayit Kayit => _kayit ?? (_kayit = KaliciKayit.Oku(PlayerPrefs.GetString(KayitAnahtari, "")));
+        public static KaliciKayit Kayit => _kayit ?? (_kayit = Oku());
+
+        // Tohum Yayı Atölye'den kalktı: eski kaydın seçimi aynı ailenin yeni sınıfına geçer.
+        private static KaliciKayit Oku()
+        {
+            KaliciKayit k = KaliciKayit.Oku(PlayerPrefs.GetString(KayitAnahtari, ""));
+            if (Siniflar.Bul(k.SeciliSilah) == null) k.SilahSec(SilahTuru.TohumAsasi);
+            return k;
+        }
 
         public static void Kaydet()
         {

@@ -60,6 +60,7 @@ namespace Glowbite.Editor
             Bagla(so, "sokFx", Uret("Vfx_SokDalgasi", Cfxr + "CFXR Explosion 1.prefab", g => PatlamaAyarla(g, true)));
             Bagla(so, "kivilcimBakirFx", Uret("Vfx_KivilcimBakir", Zap + "VFX_Zap_03_Yellow.prefab", ZapAyarla));
             Bagla(so, "kivilcimBuzFx", Uret("Vfx_KivilcimBuz", Zap + "VFX_Zap_02_Blue.prefab", ZapAyarla));
+            SinifEfektleri(so);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             Savas06SesKurucu.Bagla(new SerializedObject(ses));
@@ -70,6 +71,10 @@ namespace Glowbite.Editor
             EditorSceneManager.SaveScene(sahne);
             Debug.Log("VFX_BAGLANDI");
         }
+
+        /// <summary>Tohum Asası ve Işık Kapanı'nın yeşil arkı; diğer sınıflar mevcut efektleri kullanır.</summary>
+        public static void SinifEfektleri(SerializedObject so) =>
+            Bagla(so, "kivilcimYesilFx", Uret("Vfx_KivilcimYesil", Zap + "VFX_Zap_04_Green.prefab", ZapAyarla));
 
         // ---- Prefab ----
 

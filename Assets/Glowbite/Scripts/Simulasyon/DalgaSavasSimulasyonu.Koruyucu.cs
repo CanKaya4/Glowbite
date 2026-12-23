@@ -24,9 +24,10 @@ namespace Glowbite.Simulasyon
         /// <summary>Yaprak Zırh alınmadıysa Çan Kabuğu bu aralıkla çalar.</summary>
         public const float CanDalgasiZamanlayici = 6f;
 
-        /// <summary>Candan önce harcanan geçici kalkan.</summary>
-        public int Kalkan { get; private set; }
+        /// <summary>Candan önce harcanan kalkan: Yaprak Zırh payı ve Parlak Hücum'un süreli payı.</summary>
+        public int Kalkan => _kalkan + _geciciKalkan;
 
+        private int _kalkan;
         private float _kalkanSoguma;
         private float _dikenSoguma;
         private float _ugultuSoguma;
@@ -36,7 +37,7 @@ namespace Glowbite.Simulasyon
 
         private void KoruyucuSifirla()
         {
-            Kalkan = 0;
+            _kalkan = 0;
             _kalkanSoguma = 0f;
             _dikenSoguma = 0f;
             _ugultuSoguma = 0f;
@@ -54,7 +55,10 @@ namespace Glowbite.Simulasyon
             if (KartSecildiMi("K3")) _dikenBekliyor = true;
             int emilen = Math.Min(Kalkan, hasar);
             if (emilen <= 0) return hasar;
-            Kalkan -= emilen;
+            // Süreli pay önce harcanır.
+            int gecici = Math.Min(_geciciKalkan, emilen);
+            _geciciKalkan -= gecici;
+            _kalkan -= emilen - gecici;
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KalkanEmdi, 0, kaynak, OyuncuKonum, emilen));
             return hasar - emilen;
         }
@@ -70,7 +74,8 @@ namespace Glowbite.Simulasyon
                 if (_kalkanSoguma <= 0f)
                 {
                     _kalkanSoguma = KalkanAraligi;
-                    Kalkan = Math.Min(KalkanSiniri, Kalkan + KalkanMiktari);
+                    _kalkan = Math.Min(KalkanSiniri, _kalkan + KalkanMiktari);
+                    _geciciKalkan = Math.Min(_geciciKalkan, KalkanSiniri - _kalkan);
                     olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KalkanYenilendi, 0, OyuncuKonum, OyuncuKonum, Kalkan));
                     if (CanKabuguAktif) CanDalgasi(olaylar);
                 }

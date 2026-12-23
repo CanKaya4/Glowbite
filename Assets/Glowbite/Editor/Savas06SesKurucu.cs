@@ -51,6 +51,13 @@ namespace Glowbite.Editor
             Grup(so, "patlama", 0.82f, 1f, 0.05f, 0.16f, 0f, 0f, Uretilen + "Kasa_Patlama_{0}.wav", 1, 2);
             Grup(so, "kasaCatirti", 0.3f, 0.9f, 0.06f, 0.16f, 0.015f, 4000f, Kenney + "impactPlank_medium_{0}.ogg", "000", "002", "004");
             Grup(so, "seviye", 0.5f, 1.12f, 0f, 0.4f, 0f, 0f, "Assets/Bow and Hammer Sound Effects/Bow/BowIce{0}.wav", 2);
+            // Sınıflar: tohum yumuşak "pof", yumruk kuru tok, sarsıntı patlamanın altında kaya, kapan gerilen kök, hücum kalın hava.
+            Grup(so, "tohumAtis", 0.42f, 1.30f, 0.05f, 0.10f, 0f, 4200f, Kenney + "impactSoft_medium_{0}.ogg", "000", "002", "004");
+            Grup(so, "tohumIsabet", 0.34f, 1.55f, 0.08f, 0.07f, 0f, 5200f, Kenney + "impactSoft_medium_{0}.ogg", "001", "003");
+            Grup(so, "yumruk", 0.46f, 1.16f, 0.07f, 0.08f, 0f, 3800f, Kenney + "impactPunch_medium_{0}.ogg", "000", "001", "003");
+            Grup(so, "sarsinti", 0.55f, 0.72f, 0.05f, 0.30f, 0.03f, 2600f, Kenney + "impactMining_{0}.ogg", "001", "003");
+            Grup(so, "kapan", 0.60f, 0.70f, 0.04f, 0.30f, 0f, 3600f, Kenney + "impactWood_heavy_{0}.ogg", "001", "003");
+            Grup(so, "hucum", 0.62f, 0.86f, 0.04f, 0.20f, 0f, 0f, Uretilen + "Savurma_Hava_{0}.wav", 1, 3);
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

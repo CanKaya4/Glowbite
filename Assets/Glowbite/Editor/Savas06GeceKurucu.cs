@@ -109,9 +109,9 @@ namespace Glowbite.Editor
         {
             Savas06DusmanKurucu.MateryalleriYenile();
             Texture palet = AssetDatabase.LoadAssetAtPath<Material>(Mat + "Savas06/MatSavas06_BitPalet.mat").GetTexture("_BaseMap");
-            Material bit = Savas06DusmanKurucu.KitinMateryali(Mat + "Dusman/Mat_Bit_Kitin.mat", palet, new Color(0.52f, 0.25f, 0.74f), Savas06DusmanKurucu.KoyuKitin, 0.096f);
+            Material bit = Savas06DusmanKurucu.KitinMateryali(Mat + "Dusman/Mat_Bit_Kitin.mat", palet, new Color(0.20f, 0.075f, 0.30f), Savas06DusmanKurucu.KoyuKitin, 0.096f);
             // Boss aynı kitin, daha kızıl: dizinin en ağır üyesi.
-            Savas06DusmanKurucu.KitinMateryali(Mat + "Savas06/MatSavas06_BossKabuk.mat", palet, new Color(0.78f, 0.22f, 0.52f), new Color(0.17f, 0.07f, 0.22f), 0.096f);
+            Savas06DusmanKurucu.KitinMateryali(Mat + "Savas06/MatSavas06_BossKabuk.mat", palet, new Color(0.30f, 0.06f, 0.20f), new Color(0.075f, 0.025f, 0.10f), 0.096f);
             foreach (string ad in new[] { "PF_Bit_V2", "PF_Kosucu_V2", "PF_Kabuk_V2", "PF_Tokmak_V2" })
             {
                 using (var p = new PrefabUtility.EditPrefabContentsScope(Prefab + ad + ".prefab"))
@@ -166,17 +166,16 @@ namespace Glowbite.Editor
             isik.color = new Color(1f, 0.46f, 0.18f);
             isik.intensity = SpotSiddet;
             isik.range = 18f;
-            isik.spotAngle = 36f;
-            isik.innerSpotAngle = 22f;
+            isik.spotAngle = 42f;
+            isik.innerSpotAngle = 9f;
             // Mobil RP ek ışık gölgesi desteklemez; gölge ana ışıktan gelir.
             isik.shadows = LightShadows.None;
             isik.renderMode = LightRenderMode.ForcePixel;
 
             Material koni = Al("Savas06/MatSavas06_FenerKonisi", "Glowbite/FenerKonisi");
             koni.SetColor("_BaseColor", new Color(1f, 0.50f, 0.13f));
-            koni.SetFloat("_Zemin", 0.30f);
+            koni.SetFloat("_Zemin", 0.36f);
             koni.SetFloat("_Hava", 0.10f);
-            koni.SetFloat("_Kenar", 0.20f);
             koni.SetFloat("_Ortu", 0.70f);
 
             var f = kok.AddComponent<FenerGorunumu>();
@@ -213,7 +212,10 @@ namespace Glowbite.Editor
 
             Image parilti = Kat("Parilti", govde, s["SkilParilti"], new Color(1f, 0.72f, 0.18f, 0.32f), 292f);
             Kat("Zemin", govde, s["SkilZemin"], Color.white, 212f);
-            Image ikon = Kat("Ikon", govde, s["SkilFener"], new Color32(0xFF, 0xE2, 0x9A, 0xFF), 140f);
+            // Boyalı paket ikonu daireye kırpılır. Sahnede çizgi fener durur: paket yoksa buton boş kalmaz.
+            Image maske = Kat("IkonMaske", govde, s["SkilDaire"], Color.white, 180f);
+            maske.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            Image ikon = Kat("Ikon", maske.transform, s["SkilFener"], new Color32(0xFF, 0xE2, 0x9A, 0xFF), 184f);
             Image karartma = Kat("Karartma", govde, s["SkilDaire"], new Color(0.01f, 0.05f, 0.08f, 0.62f), 180f);
             Dolgu(karartma, false);
             Image halka = Kat("Halka", govde, s["SkilHalka"], V3.Safran, 212f);
@@ -239,9 +241,15 @@ namespace Glowbite.Editor
             so.FindProperty("parilti").objectReferenceValue = parilti;
             so.FindProperty("sayac").objectReferenceValue = yazi;
             SerializedProperty dizi = so.FindProperty("ikonlar");
-            dizi.arraySize = 1;
-            dizi.GetArrayElementAtIndex(0).FindPropertyRelative("tur").enumValueIndex = (int)SkilTuru.FenerParlamasi;
-            dizi.GetArrayElementAtIndex(0).FindPropertyRelative("ikon").objectReferenceValue = s["SkilFener"];
+            dizi.arraySize = Skiller.Tumu.Length;
+            for (int i = 0; i < Skiller.Tumu.Length; i++)
+            {
+                SkilTuru tur = Skiller.Tumu[i].Tur;
+                SerializedProperty d = dizi.GetArrayElementAtIndex(i);
+                d.FindPropertyRelative("tur").enumValueIndex = (int)tur;
+                d.FindPropertyRelative("ikon").objectReferenceValue = Savas06SinifKurucu.SkilIkonu(tur);
+                d.FindPropertyRelative("renk").colorValue = Savas06SinifKurucu.SkilRengi(tur);
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
             return b;
         }

@@ -57,15 +57,31 @@ namespace Glowbite.Sunum
         [SerializeField] private GameObject profilPanel;
         [SerializeField] private GameObject ayarlarPanel;
 
-        [Header("Atölye Silah Seçimi")]
-        [SerializeField] private Button igneTufegiButon;
-        [SerializeField] private Image igneTufegiZemin;
-        [SerializeField] private Button kokCekiciButon;
-        [SerializeField] private Image kokCekiciZemin;
-        [SerializeField] private Button tohumYayiButon;
-        [SerializeField] private Image tohumYayiZemin;
-        [SerializeField] private TextMeshProUGUI tohumYayiAlt;
-        [SerializeField] private TextMeshProUGUI atolyeDurumMetin;
+        [Serializable]
+        public struct SinifKarti
+        {
+            public Button buton;
+            public Image zemin;
+            public TMP_Text alt;
+        }
+
+        [Header("Atölye Sınıf Seçimi (menü 13)")]
+        [Tooltip("Sıra Siniflar.Tumu ile aynıdır.")]
+        [SerializeField] private SinifKarti[] sinifKartlari;
+        [SerializeField] private Image skilIkon;
+        [SerializeField] private TMP_Text skilAd;
+        [SerializeField] private TMP_Text skilOzet;
+        [Tooltip("Sıra SkilTuru ile aynıdır; paket yoksa boş kalır.")]
+        [SerializeField] private Sprite[] skilIkonlari;
+
+        // Sıra SkilTuru ile aynıdır.
+        private static readonly string[] SkilOzetleri =
+        {
+            "Feneri 140° açar, yakar ve sersemletir",
+            "Çevrendeki sürüyü ezer ve geri savurur",
+            "Konidekileri 2 sn köklerle tutar ve yakar",
+            "İleri atılır, ezer ve 2 sn kalkan verir"
+        };
 
         [Header("Profil & Ayarlar İçeriği")]
         [SerializeField] private TextMeshProUGUI profilAdMetin;
@@ -167,20 +183,6 @@ namespace Glowbite.Sunum
             profilPanel = profil;
             ayarlarPanel = ayarlar;
             cekmeceKapatButon = kapat;
-        }
-
-        public void AtolyeBagla(
-            Button igneBtn,
-            Image igneZemin,
-            Button cekicBtn,
-            Image cekicZemin,
-            TextMeshProUGUI durum)
-        {
-            igneTufegiButon = igneBtn;
-            igneTufegiZemin = igneZemin;
-            kokCekiciButon = cekicBtn;
-            kokCekiciZemin = cekicZemin;
-            atolyeDurumMetin = durum;
         }
 
         public void ProfilAyarlarBagla(
@@ -408,7 +410,8 @@ namespace Glowbite.Sunum
             {
                 Transform kok = GuvenliKok();
                 if (kok == null) return;
-                Sprite kart = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
+                Image ornek = sinifKartlari != null && sinifKartlari.Length > 0 ? sinifKartlari[0].zemin : null;
+                Sprite kart = ornek != null ? ornek.sprite : null;
                 _ayarlarKatmani = AyarlarPaneli.Kur(kok, MenuFont(), kart, SesCal);
                 _ayarlarKatmani.Kapandi += AyarlarKapandi;
             }
@@ -622,16 +625,37 @@ namespace Glowbite.Sunum
             {
                 // Satın alınan silah seçili gelir.
                 OyuncuProfili.Kaydet();
-                KartiSars(tohumYayiZemin, 0.08f);
+                KartiSars(KartZemini(silah), 0.08f);
             }
             else
             {
-                KartiSars(tohumYayiZemin, -0.05f);
-                if (atolyeDurumMetin != null) atolyeDurumMetin.text = $"Polen yetersiz  •  {KaliciKurallar.SilahFiyati(silah)} gerekli";
+                KartiSars(KartZemini(silah), -0.05f);
+                if (skilOzet != null) skilOzet.text = $"Polen yetersiz: {KaliciKurallar.SilahFiyati(silah)} gerekli";
                 return;
             }
             AtolyeDurumunuYenile();
             ProfiliYenile();
+        }
+
+        private Image KartZemini(SilahTuru silah)
+        {
+            for (int i = 0; sinifKartlari != null && i < sinifKartlari.Length && i < Siniflar.Tumu.Length; i++)
+                if (Siniflar.Tumu[i].Silah == silah) return sinifKartlari[i].zemin;
+            return null;
+        }
+
+        private static void TabanOlculer(SilahTuru silah, out int hasar, out float menzil, out float periyot)
+        {
+            SavasSabitleri s = SavasSabitleri.Varsayilan();
+            switch (silah)
+            {
+                case SilahTuru.KokCekici: hasar = s.CekicHasar; menzil = s.CekicMenzil; periyot = s.CekicPeriyot; break;
+                case SilahTuru.TohumAsasi:
+                    hasar = DalgaSavasSimulasyonu.AsaHasarTaban; menzil = DalgaSavasSimulasyonu.AsaMenzilTaban; periyot = DalgaSavasSimulasyonu.AsaPeriyotTaban; break;
+                case SilahTuru.IsikEldiveni:
+                    hasar = DalgaSavasSimulasyonu.EldivenHasarTaban; menzil = DalgaSavasSimulasyonu.EldivenMenzilTaban; periyot = DalgaSavasSimulasyonu.EldivenPeriyotTaban; break;
+                default: hasar = s.IgneHasar; menzil = s.IgneMenzil; periyot = s.IgnePeriyot; break;
+            }
         }
 
         private static void KartiSars(Image kart, float siddet)
@@ -645,16 +669,10 @@ namespace Glowbite.Sunum
         private void AtolyeDurumunuYenile()
         {
             SilahTuru secili = OyuncuProfili.SeciliSilah;
-            bool cekic = secili == SilahTuru.KokCekici;
-            bool yay = secili == SilahTuru.TohumYayi;
-            bool igne = secili == SilahTuru.IgneTufegi;
             if (_olcuMetinleri[0] != null)
             {
-                SavasSabitleri s = SavasSabitleri.Varsayilan();
                 KosuBonusu b = OyuncuProfili.Kayit.Bonus();
-                int tabanHasar = cekic ? s.CekicHasar : yay ? DalgaSavasSimulasyonu.TohumHasarTaban : s.IgneHasar;
-                float tabanMenzil = cekic ? s.CekicMenzil : yay ? DalgaSavasSimulasyonu.TohumMenzilTaban : s.IgneMenzil;
-                float tabanPeriyot = cekic ? s.CekicPeriyot : yay ? DalgaSavasSimulasyonu.TohumPeriyotTaban : s.IgnePeriyot;
+                TabanOlculer(secili, out int tabanHasar, out float tabanMenzil, out float tabanPeriyot);
                 int hasar = (int)Math.Round(tabanHasar * (1f + b.HasarArtisi));
                 float menzil = tabanMenzil * (1f + b.MenzilArtisi);
                 float periyot = tabanPeriyot * (1f - b.PeriyotAzalisi);
@@ -662,21 +680,29 @@ namespace Glowbite.Sunum
                 _olcuMetinleri[1].text = menzil.ToString("0.0", TrKultur) + " m";
                 _olcuMetinleri[2].text = periyot.ToString("0.00", TrKultur) + " sn";
             }
-            if (igneTufegiZemin != null) igneTufegiZemin.color = igne ? SeciliCerceve : PasifCerceve;
-            if (kokCekiciZemin != null) kokCekiciZemin.color = cekic ? SeciliCerceve : PasifCerceve;
-            if (tohumYayiZemin != null) tohumYayiZemin.color = yay ? SeciliCerceve : PasifCerceve;
-            SecimIsareti(igneTufegiZemin, igne);
-            SecimIsareti(kokCekiciZemin, cekic);
-            SecimIsareti(tohumYayiZemin, yay);
-            bool yayAcik = OyuncuProfili.Kayit.SilahAcikMi(SilahTuru.TohumYayi);
-            if (tohumYayiAlt != null) tohumYayiAlt.text = yayAcik ? "Delici ok" : $"{KaliciKurallar.TohumYayiFiyati} Polen";
-            Transform kilit = tohumYayiZemin != null ? tohumYayiZemin.transform.Find("KilitIsareti") : null;
-            if (kilit != null) kilit.gameObject.SetActive(!yayAcik);
-            if (atolyeDurumMetin != null)
+            for (int i = 0; sinifKartlari != null && i < sinifKartlari.Length && i < Siniflar.Tumu.Length; i++)
             {
-                atolyeDurumMetin.text = cekic
-                    ? "Seçili: Kök Çekici  •  Geniş nane yayı"
-                    : yay ? "Seçili: Tohum Yayı  •  Hattı delen ok" : "Seçili: İğne Tüfeği  •  Hızlı keskin atış";
+                SinifTanimi sinif = Siniflar.Tumu[i];
+                SinifKarti kart = sinifKartlari[i];
+                bool secildi = sinif.Silah == secili;
+                bool acik = OyuncuProfili.Kayit.SilahAcikMi(sinif.Silah);
+                if (kart.zemin != null)
+                {
+                    kart.zemin.color = secildi ? SeciliCerceve : PasifCerceve;
+                    Transform kilit = kart.zemin.transform.Find("KilitIsareti");
+                    if (kilit != null) kilit.gameObject.SetActive(!acik);
+                }
+                SecimIsareti(kart.zemin, secildi);
+                if (kart.alt != null) kart.alt.text = acik ? sinif.Tarz : $"{sinif.PolenFiyati} Polen";
+            }
+            SkilTanimi skil = Skiller.SilahSkili(secili);
+            if (skilAd != null) skilAd.text = $"{skil.Ad} · {skil.Bekleme.ToString("0", TrKultur)} sn";
+            if (skilOzet != null) skilOzet.text = SkilOzetleri[(int)skil.Tur];
+            if (skilIkon != null)
+            {
+                Sprite sp = skilIkonlari != null && (int)skil.Tur < skilIkonlari.Length ? skilIkonlari[(int)skil.Tur] : null;
+                skilIkon.sprite = sp;
+                skilIkon.enabled = sp != null;
             }
         }
 
@@ -731,20 +757,12 @@ namespace Glowbite.Sunum
                 cekmeceKapatButon.onClick.RemoveListener(CekmeceKapatTiklandi);
                 cekmeceKapatButon.onClick.AddListener(CekmeceKapatTiklandi);
             }
-            if (igneTufegiButon != null)
+            for (int i = 0; sinifKartlari != null && i < sinifKartlari.Length && i < Siniflar.Tumu.Length; i++)
             {
-                igneTufegiButon.onClick.RemoveAllListeners();
-                igneTufegiButon.onClick.AddListener(() => SilahSec(SilahTuru.IgneTufegi));
-            }
-            if (kokCekiciButon != null)
-            {
-                kokCekiciButon.onClick.RemoveAllListeners();
-                kokCekiciButon.onClick.AddListener(() => SilahSec(SilahTuru.KokCekici));
-            }
-            if (tohumYayiButon != null)
-            {
-                tohumYayiButon.onClick.RemoveAllListeners();
-                tohumYayiButon.onClick.AddListener(() => SilahSec(SilahTuru.TohumYayi));
+                if (sinifKartlari[i].buton == null) continue;
+                SilahTuru silah = Siniflar.Tumu[i].Silah;
+                sinifKartlari[i].buton.onClick.RemoveAllListeners();
+                sinifKartlari[i].buton.onClick.AddListener(() => SilahSec(silah));
             }
         }
 
@@ -779,18 +797,8 @@ namespace Glowbite.Sunum
             {
                 cekmeceKapatButon.onClick.RemoveListener(CekmeceKapatTiklandi);
             }
-            if (igneTufegiButon != null)
-            {
-                igneTufegiButon.onClick.RemoveAllListeners();
-            }
-            if (kokCekiciButon != null)
-            {
-                kokCekiciButon.onClick.RemoveAllListeners();
-            }
-            if (tohumYayiButon != null)
-            {
-                tohumYayiButon.onClick.RemoveAllListeners();
-            }
+            for (int i = 0; sinifKartlari != null && i < sinifKartlari.Length; i++)
+                if (sinifKartlari[i].buton != null) sinifKartlari[i].buton.onClick.RemoveAllListeners();
         }
     }
 }

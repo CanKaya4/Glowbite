@@ -108,27 +108,40 @@ namespace Glowbite.Editor
 
         private static void AtolyeKur(Transform panel, Dictionary<string, Sprite> sp, SerializedObject so)
         {
-            Baslik(panel, "Atolye", "ATÖLYE", "Silahını seç, parçalarını güçlendir");
+            Baslik(panel, "Atolye", "ATÖLYE", "Tarzını seç, parçalarını güçlendir");
 
-            Button igne = SilahKarti("IgneTufegiBtn", panel, sp, SecimSprite("IkonIgne"), "İğne Tüfeği", "Hızlı ve keskin", 0f, out Image igneZemin);
-            Button cekic = SilahKarti("KokCekiciBtn", panel, sp, SecimSprite("IkonCekic"), "Kök Çekici", "Geniş nane yayı", 300f, out Image cekicZemin);
-            Button yay = SilahKarti("TohumYayiBtn", panel, sp, SecimSprite("IkonYay"), "Tohum Yayı", "300 Polen", 600f, out Image yayZemin);
-            Resim("KilitIsareti", yayZemin.transform, sp["Kilit"], Color.white, 10f, 8f, 50f, 50f).preserveAspect = true;
-            so.FindProperty("tohumYayiButon").objectReferenceValue = yay;
-            so.FindProperty("tohumYayiZemin").objectReferenceValue = yayZemin;
-            so.FindProperty("tohumYayiAlt").objectReferenceValue = yayZemin.transform.Find("Alt").GetComponent<TMP_Text>();
-            so.FindProperty("igneTufegiButon").objectReferenceValue = igne;
-            so.FindProperty("igneTufegiZemin").objectReferenceValue = igneZemin;
-            so.FindProperty("kokCekiciButon").objectReferenceValue = cekic;
-            so.FindProperty("kokCekiciZemin").objectReferenceValue = cekicZemin;
-            so.FindProperty("atolyeDurumMetin").objectReferenceValue = null;
+            // Dört sınıf yan yana: 4 x 207 + 3 x 16 = 876.
+            SerializedProperty kartlar = so.FindProperty("sinifKartlari");
+            kartlar.arraySize = Siniflar.Tumu.Length;
+            for (int i = 0; i < Siniflar.Tumu.Length; i++)
+            {
+                SinifTanimi s = Siniflar.Tumu[i];
+                Button b = SilahKarti("Sinif_" + s.Id, panel, sp, SinifIkonu(sp, s.Silah), s.Ad, s.Tarz, i * 223f, out Image zemin);
+                Resim("KilitIsareti", zemin.transform, sp["Kilit"], Color.white, 8f, 8f, 44f, 44f).preserveAspect = true;
+                SerializedProperty k = kartlar.GetArrayElementAtIndex(i);
+                k.FindPropertyRelative("buton").objectReferenceValue = b;
+                k.FindPropertyRelative("zemin").objectReferenceValue = zemin;
+                k.FindPropertyRelative("alt").objectReferenceValue = zemin.transform.Find("Alt").GetComponent<TMP_Text>();
+            }
+
+            // Seçili sınıfın aktif skili: ikon savaştaki butonla aynıdır.
+            Image serit = Cerceveli("SkilSeridi", panel, Pirinc, KartIc, 0f, 338f, 876f, 76f);
+            Image skilIkon = Resim("Ikon", serit.transform, null, Color.white, 10f, 8f, 60f, 60f);
+            skilIkon.preserveAspect = true;
+            so.FindProperty("skilIkon").objectReferenceValue = skilIkon;
+            so.FindProperty("skilAd").objectReferenceValue = Yazi("Ad", serit.transform, "Fener Parlaması · 9 sn", EkKalin, 28f, Safran, TextAlignmentOptions.MidlineLeft, 84f, 8f, 330f, 60f);
+            so.FindProperty("skilOzet").objectReferenceValue = Yazi("Ozet", serit.transform, "", Kalin, 23f, Krem, TextAlignmentOptions.MidlineLeft, 424f, 8f, 438f, 60f);
+            SerializedProperty ikonlari = so.FindProperty("skilIkonlari");
+            ikonlari.arraySize = Skiller.Tumu.Length;
+            for (int i = 0; i < Skiller.Tumu.Length; i++)
+                ikonlari.GetArrayElementAtIndex(i).objectReferenceValue = Savas06SinifKurucu.SkilIkonu(Skiller.Tumu[i].Tur);
 
             string[] olculer = { "Hasar", "Menzil", "Vuruş aralığı" };
             for (int i = 0; i < 3; i++)
             {
-                Image kutu = Cerceveli("Olcu" + i, panel, Tas, KartIc, i * 300f, 368f, 276f, 124f);
-                Yazi("Ad", kutu.transform, olculer[i], Kalin, 26f, KremSoluk, TextAlignmentOptions.Center, 12f, 14f, 252f, 36f);
-                Yazi("Deger", kutu.transform, "0", EkKalin, 48f, Safran, TextAlignmentOptions.Center, 12f, 52f, 252f, 60f);
+                Image kutu = Cerceveli("Olcu" + i, panel, Tas, KartIc, i * 300f, 426f, 276f, 84f);
+                Yazi("Ad", kutu.transform, olculer[i], Kalin, 22f, KremSoluk, TextAlignmentOptions.Center, 12f, 6f, 252f, 30f);
+                Yazi("Deger", kutu.transform, "0", EkKalin, 38f, Safran, TextAlignmentOptions.Center, 12f, 34f, 252f, 46f);
             }
 
             BolumBasligi("YukseltmeBaslik", panel, "YÜKSELTMELER", 520f);
@@ -157,17 +170,28 @@ namespace Glowbite.Editor
         private static Button SilahKarti(string ad, Transform panel, Dictionary<string, Sprite> sp, Sprite ikon, string isim, string aciklama,
             float x, out Image zemin)
         {
-            zemin = Cerceveli(ad, panel, Tas, KartIc, x, 148f, 276f, 196f, 6f);
+            zemin = Cerceveli(ad, panel, Tas, KartIc, x, 140f, 207f, 186f, 6f);
             zemin.raycastTarget = true;
             var buton = zemin.gameObject.AddComponent<Button>();
             buton.transition = Selectable.Transition.None;
 
-            // Üç silah yan yana: simge üstte, ad ve kısa not altında.
-            Resim("Ikon", zemin.transform, ikon, Color.white, 94f, 16f, 88f, 88f).preserveAspect = true;
-            Yazi("Ad", zemin.transform, isim, EkKalin, 32f, Krem, TextAlignmentOptions.Center, 8f, 108f, 260f, 42f);
-            Yazi("Alt", zemin.transform, aciklama, Kalin, 23f, KremSoluk, TextAlignmentOptions.Center, 8f, 150f, 260f, 32f);
-            Resim("SecimIsareti", zemin.transform, sp["Onay"], Color.white, 216f, 8f, 50f, 50f).gameObject.SetActive(false);
+            // Simge üstte, ad ve kısa not altında.
+            Resim("Ikon", zemin.transform, ikon, Color.white, 58f, 12f, 91f, 91f).preserveAspect = true;
+            Yazi("Ad", zemin.transform, isim, EkKalin, 27f, Krem, TextAlignmentOptions.Center, 10f, 106f, 187f, 38f);
+            Yazi("Alt", zemin.transform, aciklama, Kalin, 21f, KremSoluk, TextAlignmentOptions.Center, 10f, 144f, 187f, 30f);
+            Resim("SecimIsareti", zemin.transform, sp["Onay"], Color.white, 155f, 8f, 44f, 44f).gameObject.SetActive(false);
             return buton;
+        }
+
+        private static Sprite SinifIkonu(Dictionary<string, Sprite> sp, SilahTuru silah)
+        {
+            switch (silah)
+            {
+                case SilahTuru.KokCekici: return SecimSprite("IkonCekic");
+                case SilahTuru.TohumAsasi: return sp["Asa"];
+                case SilahTuru.IsikEldiveni: return sp["Eldiven"];
+                default: return SecimSprite("IkonIgne");
+            }
         }
 
         // ---- SERA ve İSTASYON: aynı aktif/kilitli kart dili ----
@@ -242,9 +266,8 @@ namespace Glowbite.Editor
                 Transform t = kutu.transform;
                 if (i == 2)
                 {
-                    Resim("IkonIgne", t, SecimSprite("IkonIgne"), Color.white, 22f, 36f, 84f, 84f);
-                    Resim("IkonCekic", t, SecimSprite("IkonCekic"), Color.white, 22f, 36f, 84f, 84f);
-                    Resim("IkonYay", t, SecimSprite("IkonYay"), Color.white, 22f, 36f, 84f, 84f);
+                    foreach (SinifTanimi s in Siniflar.Tumu)
+                        Resim("Ikon_" + s.Id, t, SinifIkonu(sp, s.Silah), Color.white, 22f, 36f, 84f, 84f).preserveAspect = true;
                 }
                 else
                 {

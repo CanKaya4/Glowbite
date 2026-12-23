@@ -7,7 +7,10 @@ namespace Glowbite.Simulasyon
     {
         IgneTufegi = 0,
         KokCekici = 1,
-        TohumYayi = 2
+        /// <summary>Atölye'de artık sunulmaz; yerini Tohum Asası aldı.</summary>
+        TohumYayi = 2,
+        TohumAsasi = 3,
+        IsikEldiveni = 4
     }
 
     public enum DusmanTuru
@@ -149,6 +152,11 @@ namespace Glowbite.Simulasyon
         public float KivilcimSoguma;
         /// <summary>Kırağı: işaretliyken alınan ana darbe sayısı.</summary>
         public int KiragiDarbe;
+
+        /// <summary>Işık Kapanı: yerinden kıpırdayamaz ve hamle yapamaz; değene yine temas hasarı verir.</summary>
+        public float KokKalan;
+        /// <summary>Tohum küresinin hafif yavaşlatması.</summary>
+        public float TohumYavasKalan;
     }
 
     public sealed class XpKristali
@@ -223,7 +231,12 @@ namespace Glowbite.Simulasyon
         UgultuItti = 58,
         CanDalgasi = 59,
         /// <summary>HedefId: SkilTuru, Hedef: koninin ucu, Deger: süre (ms).</summary>
-        SkilKullanildi = 60
+        SkilKullanildi = 60,
+        /// <summary>Deger: küre kimliği (Kureler).</summary>
+        KureFirlatildi = 61,
+        KureSekti = 62,
+        /// <summary>Deger: kombodaki sıra (1..3), Kritik: itici son yumruk.</summary>
+        YumrukAtildi = 63
     }
 
     public readonly struct DalgaOlayi
@@ -338,6 +351,8 @@ namespace Glowbite.Simulasyon
         public int CekicYaySayaci { get; private set; }
         public int DalgaBaslangicDusmanSayisi { get; private set; }
         public bool Duraklatildi { get; set; }
+        /// <summary>Test ve kanıt anahtarı: ana silahın otomatik saldırısını durdurur. Oyun açmaz.</summary>
+        public bool SaldiriKapali { get; set; }
 
         public SimVektor2 JeneratorKonum { get; private set; }
         public float JeneratorSarj { get; private set; }
@@ -479,6 +494,7 @@ namespace Glowbite.Simulasyon
             EvrimSifirla();
             NisanZekasiSifirla();
             FenerSifirla();
+            SinifSifirla();
             NisanciSifirla();
             KuleSifirla();
             ElementSifirla();
@@ -659,9 +675,17 @@ namespace Glowbite.Simulasyon
                 OyuncuHiz = SimVektor2.Sifir;
             }
 
+            bool hucum = HucumSuruyor;
+            SimVektor2 varis = OyuncuKonum + OyuncuHiz * dt;
+            if (hucum)
+            {
+                varis = HucumAdimi(dt);
+                OyuncuHiz = FenerYon * Skiller.HucumHizi;
+            }
+
             float sx = ArenaYariGenislik - Sabitler.OyuncuYaricap;
             float sy = ArenaYariDerinlik - Sabitler.OyuncuYaricap;
-            OyuncuKonum = SimVektor2.Kisitla(OyuncuKonum + OyuncuHiz * dt, -sx, sx, -sy, sy);
+            OyuncuKonum = SimVektor2.Kisitla(varis, -sx, sx, -sy, sy);
             OyuncuKonum = EngellerdenCikar(OyuncuKonum, Sabitler.OyuncuYaricap);
             SimVektor2 govdeden = OyuncuKonum - JeneratorKonum;
             float govdeMesafe = govdeden.Uzunluk;
@@ -670,7 +694,9 @@ namespace Glowbite.Simulasyon
             float kuzeySinir = Sabitler.BolgeSinirY - Sabitler.OyuncuYaricap;
             if (!BolgeAcik && OyuncuKonum.Y > kuzeySinir) OyuncuKonum = new SimVektor2(OyuncuKonum.X, kuzeySinir);
 
-            FenerIlerlet(dt);
+            // Hücumda fener kilitlidir. Yoldakiler değme hasarı vermeden önce sersemler.
+            if (hucum) HucumVuruslari(olaylar);
+            else FenerIlerlet(dt);
             OncelikIlerlet(dt);
             if (Engeller.Count > 0) _akis.Guncelle(OyuncuKonum);
 
@@ -686,7 +712,7 @@ namespace Glowbite.Simulasyon
                 if (d.ZirhKirikKalan > 0f) d.ZirhKirikKalan -= dt;
 
                 // Çizilen hat ile koşulan hat aynı kalsın: hamle boyunca itilmez.
-                if (d.HucumHazirligi || d.HalkaAsamasi != HalkaAsamasi.Yok) d.ItmeKalan = 0f;
+                if (d.HucumHazirligi || d.HalkaAsamasi != HalkaAsamasi.Yok || d.KokKalan > 0f) d.ItmeKalan = 0f;
                 bool itiliyor = d.ItmeKalan > 0f;
                 if (itiliyor)
                 {
@@ -720,6 +746,13 @@ namespace Glowbite.Simulasyon
                 SimVektor2 fark = OyuncuKonum - d.Konum;
                 float mesafe = fark.Uzunluk;
                 SimVektor2 yon = mesafe > 1e-4f ? fark / mesafe : SimVektor2.Ileri;
+
+                if (d.KokKalan > 0f)
+                {
+                    d.KokKalan -= dt;
+                    if (mesafe < Sabitler.OyuncuYaricap + d.Yaricap) OyuncuyaHasarVer(d.TemasHasari, d.Konum, olaylar);
+                    continue;
+                }
 
                 if (OzelDusmanIlerlet(d, dt, yon, mesafe, itiliyor, olaylar)) continue;
 
@@ -792,6 +825,7 @@ namespace Glowbite.Simulasyon
             if (Durum != SavasDurumu.DevamEdiyor) return;
 
             SkilIlerlet(dt, olaylar);
+            SinifIlerlet(dt, olaylar);
             KasalariIlerlet(dt, olaylar);
             PetIlerlet(dt);
             KoruyucuIlerlet(dt, olaylar);
@@ -845,7 +879,7 @@ namespace Glowbite.Simulasyon
                 _cekicBekliyor = false;
             }
 
-            if (_atesSoguma <= 0f && !_cekicBekliyor) AnaSaldiri(olaylar);
+            if (_atesSoguma <= 0f && !_cekicBekliyor && !SaldiriKapali) AnaSaldiri(olaylar);
 
             if (PetSaldirabilir && _petSoguma <= 0f && PetHazir)
             {
@@ -929,6 +963,15 @@ namespace Glowbite.Simulasyon
                         0, OyuncuKonum, kasa.Konum, tohum ? 0 : IgneHasari));
                     KasaAtesle(kasa, olaylar);
                 }
+                else if (Silah == SilahTuru.TohumAsasi)
+                {
+                    KureFirlat(null, kasa, kasa.Konum, olaylar);
+                }
+                else if (Silah == SilahTuru.IsikEldiveni)
+                {
+                    YumrukBaslat(0, kasa.Konum, olaylar);
+                    KasaAtesle(kasa, olaylar);
+                }
                 else
                 {
                     CekicHazirla(0, kasa.Konum, menzil, olaylar);
@@ -938,6 +981,8 @@ namespace Glowbite.Simulasyon
 
             if (Silah == SilahTuru.IgneTufegi) IgneTufegiAtisi(menzil, olaylar);
             else if (Silah == SilahTuru.TohumYayi) TohumAtisi(menzil, olaylar);
+            else if (Silah == SilahTuru.TohumAsasi) AsaAtisi(menzil, olaylar);
+            else if (Silah == SilahTuru.IsikEldiveni) YumrukAtisi(menzil, olaylar);
             else if (KalabalikYonu(menzil, Sabitler.CekicYayDerece, Sabitler.CekicYakinTemas, out SimVektor2 yayYonu, out DusmanVarligi hedef))
             {
                 SimVektor2 nisan = OyuncuKonum + yayYonu * SimVektor2.Mesafe(OyuncuKonum, hedef.Konum);

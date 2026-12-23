@@ -19,6 +19,8 @@ namespace Glowbite.Sunum
         {
             public SkilTuru tur;
             public Sprite ikon;
+            [Tooltip("Dolan halka ve parıltı: sınıfın vurgu rengi.")]
+            public Color renk;
         }
 
         [SerializeField] private RectTransform govde;
@@ -33,6 +35,10 @@ namespace Glowbite.Sunum
 
         private static readonly Color HazirIkon = new Color32(0xFF, 0xE2, 0x9A, 0xFF);
         private static readonly Color BekleyenIkon = new Color(0.55f, 0.66f, 0.70f, 0.55f);
+        private static readonly Color BekleyenBoyali = new Color(0.50f, 0.56f, 0.62f, 1f);
+
+        // Boyalı paket ikonu beyazla çizilir; paket yoksa sahnedeki çizgi ikon krem kalır.
+        private bool _boyali;
 
         private int _sonSaniye = -1;
         private int _sonTur = -1;
@@ -73,7 +79,7 @@ namespace Glowbite.Sunum
             if (hazir != _hazir)
             {
                 _hazir = hazir;
-                if (ikon != null) ikon.color = hazir ? HazirIkon : BekleyenIkon;
+                IkonBoya();
                 if (sayac != null) sayac.enabled = !hazir;
                 if (hazir && govde != null)
                 {
@@ -100,8 +106,18 @@ namespace Glowbite.Sunum
             if (ikon == null || ikonlar == null) return;
             for (int i = 0; i < ikonlar.Length; i++)
             {
-                if (ikonlar[i].tur == tur && ikonlar[i].ikon != null) ikon.sprite = ikonlar[i].ikon;
+                if (ikonlar[i].tur != tur) continue;
+                _boyali = ikonlar[i].ikon != null;
+                if (_boyali) ikon.sprite = ikonlar[i].ikon;
+                if (halka != null) halka.color = ikonlar[i].renk;
+                if (parilti != null) parilti.color = ikonlar[i].renk;
             }
+            IkonBoya();
+        }
+
+        private void IkonBoya()
+        {
+            if (ikon != null) ikon.color = _hazir ? (_boyali ? Color.white : HazirIkon) : _boyali ? BekleyenBoyali : BekleyenIkon;
         }
 
         private void Awake()

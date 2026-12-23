@@ -179,6 +179,17 @@
   "fairSpawn": { "reactionSeconds": 1.5, "nestWarnSeconds": 1.2, "nestMinDistance": 4.5, "memberInterval": 0.2, "hazardSpacing": 0.6 },
   "lantern": { "arc": 70, "range": 7.5, "closeRange": 1.2, "turnDegrees": 540 },
   "lanternFlash": { "cooldown": 9, "seconds": 1.5, "damage": 18, "stunSeconds": 1.5, "arc": 140 },
+  "rootQuake": { "cooldown": 8, "damage": 40, "radius": 4, "push": 2.4 },
+  "lightTrap": { "cooldown": 10, "seconds": 2, "damage": 10, "hitEvery": 0.5 },
+  "brightDash": { "cooldown": 7, "damage": 24, "stunSeconds": 1, "distance": 4, "speed": 18, "halfWidth": 0.9, "shield": 15, "shieldSeconds": 2 },
+  "seedStaff": { "damage": 20, "range": 6, "period": 0.9, "orbSpeed": 16, "bounces": 2, "bounceRange": 3, "bouncePower": 0.7, "slow": 0.2, "slowSeconds": 1.2 },
+  "lightGlove": { "damage": 10, "range": 2.1, "period": 0.3, "comboEvery": 3, "comboBonus": 12, "comboArc": 100, "comboPush": 1.2 },
+  "classes": [
+    { "id": "lanternRifle", "skill": "lanternFlash", "price": 0, "openForTest": true },
+    { "id": "rootMace", "skill": "rootQuake", "price": 0, "openForTest": true },
+    { "id": "seedStaff", "skill": "lightTrap", "price": 300, "openForTest": true },
+    { "id": "lightGlove", "skill": "brightDash", "price": 420, "openForTest": true }
+  ],
   "focus": { "seconds": 2, "tapRadius": 0.9 },
   "generator": {
     "zoneLimitY": 2.6,

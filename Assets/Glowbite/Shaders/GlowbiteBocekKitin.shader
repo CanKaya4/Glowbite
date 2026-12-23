@@ -5,15 +5,15 @@ Shader "Glowbite/BocekKitin"
     Properties
     {
         [MainTexture] _BaseMap ("Doku", 2D) = "gray" {}
-        _KoyuRenk ("Koyu Kitin", Color) = (0.10, 0.09, 0.24, 1)
-        [MainColor] _BaseColor ("Acik Kitin", Color) = (0.50, 0.25, 0.72, 1)
+        _KoyuRenk ("Koyu Kitin", Color) = (0.062, 0.032, 0.112, 1)
+        [MainColor] _BaseColor ("Acik Kitin", Color) = (0.20, 0.075, 0.30, 1)
         _DokuOrta ("Dokunun Ortalama Isigi", Range(0.01, 1)) = 0.07
         _LosTaban ("Karanlikta Taban", Range(0, 1)) = 0.34
         [Normal] _BumpMap ("Normal", 2D) = "bump" {}
-        _ParlakRenk ("Parilti", Color) = (0.62, 0.60, 0.85, 1)
-        _Parlaklik ("Parilti Keskinligi", Range(4, 96)) = 34
-        _KenarRenk ("Kenar Isigi", Color) = (0.42, 0.38, 0.92, 1)
-        _KenarGuc ("Kenar Gucu", Range(0, 2)) = 0.55
+        _ParlakRenk ("Parilti", Color) = (0.78, 0.70, 1, 1)
+        _Parlaklik ("Parilti Keskinligi", Range(4, 96)) = 46
+        _KenarRenk ("Kenar Isigi", Color) = (0.44, 0.24, 0.78, 1)
+        _KenarGuc ("Kenar Gucu", Range(0, 2)) = 0.80
         _EmissionMap ("Isima Maskesi", 2D) = "black" {}
         [HDR] _EmissionColor ("Isima", Color) = (1, 1, 1, 1)
         [HDR] _GozRenk ("Dokudaki Sicak Goz", Color) = (1.7, 0.42, 0.14, 1)

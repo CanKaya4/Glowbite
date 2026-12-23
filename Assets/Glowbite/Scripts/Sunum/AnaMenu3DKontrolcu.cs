@@ -87,9 +87,7 @@ namespace Glowbite.Sunum
         {
             if (seciliSilahYazi == null) return;
             SilahTuru silah = OyuncuProfili.SeciliSilah;
-            seciliSilahYazi.text = silah == SilahTuru.IgneTufegi
-                ? "Seçili: İğne Tüfeği"
-                : silah == SilahTuru.TohumYayi ? "Seçili: Tohum Yayı" : "Seçili: Kök Çekici";
+            seciliSilahYazi.text = "Seçili: " + Siniflar.Ad(silah);
         }
 
         private void BilgiAc(string baslik, string icerik)

@@ -38,6 +38,14 @@ namespace Glowbite.Sunum
         [SerializeField] private SesGrubu kasaCatirti;
         [SerializeField] private SesGrubu seviye;
 
+        [Header("Sınıf sesleri (menü 20)")]
+        [SerializeField] private SesGrubu tohumAtis;
+        [SerializeField] private SesGrubu tohumIsabet;
+        [SerializeField] private SesGrubu yumruk;
+        [SerializeField] private SesGrubu sarsinti;
+        [SerializeField] private SesGrubu kapan;
+        [SerializeField] private SesGrubu hucum;
+
         // Her ses kendi kaynağında çalar: perde değişimi süren diğer sesleri bükmez.
         private const int KanalSayisi = 8;
         private const float HafifIsabetArasi = 0.06f;
@@ -88,6 +96,31 @@ namespace Glowbite.Sunum
         }
 
         public void SavurmaCal() => Cal(ref savurma);
+
+        public void TohumCal()
+        {
+            if (!Cal(ref tohumAtis)) YayCal();
+        }
+
+        public void TohumIsabetCal() => Cal(ref tohumIsabet);
+
+        public void YumrukCal(bool agir)
+        {
+            if (agir || !Cal(ref yumruk)) CekicIsabetCal();
+        }
+
+        public void SarsintiCal()
+        {
+            PatlamaCal();
+            Cal(ref sarsinti);
+        }
+
+        public void KapanCal() => Cal(ref kapan);
+
+        public void HucumCal()
+        {
+            if (!Cal(ref hucum)) SavurmaCal();
+        }
 
         public void YayCal()
         {

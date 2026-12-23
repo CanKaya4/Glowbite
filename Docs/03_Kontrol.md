@@ -1,5 +1,7 @@
 # Tek parmak, anlamlı hareket
 
+> Güncel kontrol kuralı `DECISIONS.md` madde 7–8: sol yüzen joystick, fener konisi savaşı, sağ altta aktif skil butonu. Aşağıdaki "tek parmak" anlatımı yalnız hareket içindir.
+
 En önemli beceri nereye koştuğun. Düşmanları yan yana getir, ağırı kasaya yönlendir, petinin çaprazdan gelmesi için geniş bir dönüş yap.
 
 ## Başparmak sözleşmesi

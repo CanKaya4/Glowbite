@@ -10,7 +10,7 @@ namespace Glowbite.Sunum
     /// durumunu okur. Yer çizimleri düşman uyarılarının altındadır (sıra -1, daha alçak y) ve uyarı rengi
     /// olan mercan kullanılmaz.
     /// </summary>
-    public sealed class YetenekGorunumu : MonoBehaviour
+    public sealed partial class YetenekGorunumu : MonoBehaviour
     {
         private const float ZeminY = 0.035f;
         private const int ZeminSira = -1;
@@ -78,6 +78,7 @@ namespace Glowbite.Sunum
             _izler.Clear();
             _isaretler.Clear();
             _kisIzleri.Clear();
+            SinifTemizle();
             _kalkanZemin = null;
             _kalkanBel = null;
             _ray = null;
@@ -90,6 +91,7 @@ namespace Glowbite.Sunum
         {
             Vector3 bas = Yer(o.Baslangic);
             Vector3 hedef = Yer(o.Hedef);
+            SinifOlayi(o, namlu, bas, hedef);
             switch (o.Tur)
             {
                 case DalgaOlayTuru.TohumOkuAtildi:
@@ -183,6 +185,7 @@ namespace Glowbite.Sunum
             IsaretEsitle(sim);
             KisIziEsitle(sim);
             KalkanEsitle(sim, mira);
+            SinifEsitle(sim);
         }
 
         private void KuleEsitle(DalgaSavasSimulasyonu sim)
@@ -389,8 +392,10 @@ namespace Glowbite.Sunum
             Dalga(hedef, 0.7f, 0.14f, Buz, 0.22f, 0.3f);
         }
 
-        // Kırık çizgi: dışta buz mavisi, içte beyaz çekirdek.
-        private void Simsek(Vector3 bas, Vector3 son)
+        private void Simsek(Vector3 bas, Vector3 son) => Simsek(bas, son, Buz, 0.18f);
+
+        // Kırık çizgi: dışta renk, içte beyaz çekirdek.
+        private void Simsek(Vector3 bas, Vector3 son, Color renk, float genislik)
         {
             const int Nokta = 7;
             var p = new Vector3[Nokta];
@@ -402,8 +407,8 @@ namespace Glowbite.Sunum
                 float sapma = i == 0 || i == Nokta - 1 ? 0f : Random.Range(0.1f, 0.28f) * (i % 2 == 0 ? 1f : -1f);
                 p[i] = Vector3.Lerp(bas, son, i / (Nokta - 1f)) + yan * sapma;
             }
-            Kirik(p, Buz, 0.18f);
-            Kirik(p, Color.white, 0.06f);
+            Kirik(p, renk, genislik);
+            Kirik(p, Color.white, genislik * 0.34f);
         }
 
         private void Kirik(Vector3[] p, Color renk, float genislik)

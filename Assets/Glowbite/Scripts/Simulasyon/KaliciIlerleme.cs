@@ -73,7 +73,8 @@ namespace Glowbite.Simulasyon
         public const float SeraPolenArtisi = 0.10f;
 
         public const int TohumYayiFiyati = 300;
-        public static int SilahFiyati(SilahTuru silah) => silah == SilahTuru.TohumYayi ? TohumYayiFiyati : 0;
+        /// <summary>Şu an istenen Polen; sınıf teste açıksa 0. Kilit fiyatı Siniflar.Tumu içinde bekler.</summary>
+        public static int SilahFiyati(SilahTuru silah) => silah == SilahTuru.TohumYayi ? TohumYayiFiyati : Siniflar.Bul(silah).GecerliFiyat;
 
         public static KosuOdulu OdulHesapla(int tamamlananDalga, int oldurulen, bool jenerator, int zaferPoleni, float polenArtisi, float bolumCarpani = 1f)
         {
@@ -260,7 +261,7 @@ namespace Glowbite.Simulasyon
             kayit._seciliBolum = Math.Min(Al(9), Bolumler.Tumu.Length - 1);
             kayit._acikSilahlar = Al(10);
             // Silah seçimi saklanmayan eski kayıtlarda savaş Kök Çekici ile oynanıyordu.
-            if (p.Length > 11) kayit._seciliSilah = Math.Min(Al(11), (int)SilahTuru.TohumYayi);
+            if (p.Length > 11) kayit._seciliSilah = Math.Min(Al(11), (int)SilahTuru.IsikEldiveni);
             return kayit;
         }
     }

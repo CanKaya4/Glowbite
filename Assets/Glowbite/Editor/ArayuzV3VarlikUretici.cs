@@ -136,7 +136,29 @@ namespace Glowbite.Editor
             Kaydet(s, "Onay", Ciz(96, 96, OnayIkonu), Vector4.zero);
             Kaydet(s, "Hasar", Ciz(128, 128, HasarIkonu), Vector4.zero);
             Kaydet(s, "Menzil", Ciz(128, 128, MenzilIkonu), Vector4.zero);
+            Kaydet(s, "Asa", Ciz(128, 128, AsaIkonu), Vector4.zero);
+            Kaydet(s, "Eldiven", Ciz(128, 128, EldivenIkonu), Vector4.zero);
             return s;
+        }
+
+        // Eğik kök sap, iki pençe, tepede ışıyan tohum.
+        private static Color AsaIkonu(Vector2 p)
+        {
+            Color c = Parca(Color.clear, Hex("#8A5A33"), Cizgi(p, new Vector2(30f, 18f), new Vector2(74f, 76f), 7f));
+            c = Parca(c, Hex("#8A5A33"), Mathf.Min(Cizgi(p, new Vector2(74f, 76f), new Vector2(62f, 104f), 5.5f), Cizgi(p, new Vector2(74f, 76f), new Vector2(106f, 74f), 5.5f)));
+            c = Parca(c, Pirinc, Cizgi(p, new Vector2(62f, 72f), new Vector2(76f, 61f), 6f));
+            c = Parca(c, Hex("#9BE86E"), Daire(p, 90f, 95f, 19f));
+            return Katman(c, Hex("#F2FFD9"), Daire(p, 84f, 101f, 7f));
+        }
+
+        // Pirinç manşetli yumruk: dört boğum, üstünde buz mavisi ışık.
+        private static Color EldivenIkonu(Vector2 p)
+        {
+            Color c = Parca(Color.clear, Pirinc, Kutucuk(p, new Vector2(64f, 24f), new Vector2(29f, 12f), 6f));
+            c = Parca(c, Hex("#D9A44E"), Kutucuk(p, new Vector2(64f, 60f), new Vector2(36f, 25f), 13f));
+            for (int i = 0; i < 4; i++) c = Parca(c, Hex("#8FD0FF"), Kutucuk(p, new Vector2(35f + i * 19.4f, 92f), new Vector2(8.6f, 14f), 8f));
+            c = Parca(c, Hex("#D9A44E"), Cizgi(p, new Vector2(34f, 52f), new Vector2(66f, 58f), 9f));
+            return Katman(c, Hex("#FFF4D6"), Cizgi(p, new Vector2(33f, 98f), new Vector2(95f, 98f), 2.2f));
         }
 
         internal static void Kaydet(Dictionary<string, Sprite> s, string ad, Texture2D doku, Vector4 kenar)

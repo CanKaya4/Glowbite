@@ -27,7 +27,8 @@ namespace Glowbite.Simulasyon
         public int TohumHasari => (int)Math.Round(TohumHasarTaban * (1f + _bonus.HasarArtisi));
         public float TohumMenzili => TohumMenzilTaban * (1f + _bonus.MenzilArtisi);
         public float TohumPeriyodu => TohumPeriyotTaban * (1f - _bonus.PeriyotAzalisi);
-        public bool MenzilliSilah => Silah != SilahTuru.KokCekici;
+        /// <summary>Anlık isabetli ok atan silahlar; Delici Ark bunların atışına biner, diğerlerinde ek oktan sayılır.</summary>
+        public bool MenzilliSilah => Silah == SilahTuru.IgneTufegi || Silah == SilahTuru.TohumYayi;
 
         private int _atisSayaci;
         private int _igneSayaci;
@@ -217,7 +218,7 @@ namespace Glowbite.Simulasyon
             }
 
             SimVektor2 hedefYeri = hedef.Konum;
-            // Çekiçte Delici Ark ek oktan sayılır: çekiç savurmasının atışı yoktur.
+            // Çekiç, asa ve eldivende Delici Ark ek oktan sayılır: hat boyunca giden atışları yoktur.
             if (!MenzilliSilah && DeliciArkAktif && _igneSayaci % ArkHerKac == 0)
             {
                 SimVektor2 yon = (hedefYeri - OyuncuKonum).Normalize();

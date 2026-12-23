@@ -57,6 +57,23 @@ namespace Glowbite.Sunum
             new Vector4(0.215f, -20f, 8f, 0.16f), new Vector4(0.37f, -22f, -4f, 0f), new Vector4(0.43f, 20f, 8f, 0.16f),
             new Vector4(0.465f, 20f, 8f, 0.16f), new Vector4(0.72f, 0f, 0f, 0f)
         };
+        // Yumruk vuruşu olay anındadır: poz ilk 50 ms'de temasa varır. Sağ, sol, sonra bütün gövdeyle ağır darbe.
+        private static readonly Vector4[] SagYumruk =
+        {
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, -24f, 4f, 0.12f), new Vector4(0.10f, -24f, 4f, 0.12f), new Vector4(0.26f, 0f, 0f, 0f)
+        };
+        private static readonly Vector4[] SolYumruk =
+        {
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, 24f, 4f, 0.12f), new Vector4(0.10f, 24f, 4f, 0.12f), new Vector4(0.26f, 0f, 0f, 0f)
+        };
+        private static readonly Vector4[] AgirYumruk =
+        {
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, -34f, 8f, 0.28f), new Vector4(0.13f, -34f, 8f, 0.28f), new Vector4(0.32f, 0f, 0f, 0f)
+        };
+        private static readonly Vector4[] HucumPozu =
+        {
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.04f, -14f, 8f, 0.22f), new Vector4(0.24f, -14f, 8f, 0.22f), new Vector4(0.44f, 0f, 0f, 0f)
+        };
         private const float GeriTepmeSuresi = 0.2f, SarsilmaSuresi = 0.3f;
 
         private int _ustKatman = -1;
@@ -73,6 +90,8 @@ namespace Glowbite.Sunum
 
         private Vector3 _yon = Vector3.forward;
         private bool _aktifCekicIkiz;
+        private Vector4[] _poz = TekSavurma;
+        private MiraSilahGorunumu _silahlar;
 
         /// <summary>Eğilme ve savurmanın uygulandığı görsel pivot; dinlenirken yerel dönüşü tam olarak identity'dir.</summary>
         public Transform GorselPivot => _pivot;
@@ -80,11 +99,15 @@ namespace Glowbite.Sunum
         private void Awake()
         {
             PivotKur();
+            Transform solEl = null, sagEl = null;
             foreach (Transform t in GetComponentsInChildren<Transform>(true))
             {
+                if (t.name == "Hand.L") solEl = t;
+                else if (t.name == "Hand.R") sagEl = t;
                 if (t.name == "Hips") _kalca = t;
                 else if (t.name == "Spine") _omurga = t;
             }
+            if (TryGetComponent(out _silahlar)) _silahlar.Kur(solEl, sagEl);
         }
 
         // Model, kökün altındaki boş pivota taşınır: Animator modeli, kök yönü, pivot eğilmeyi yazar; hiçbiri diğerini ezmez.
@@ -114,6 +137,7 @@ namespace Glowbite.Sunum
         public Vector3 NamluKonumu()
         {
             if (namluNoktasi != null) return namluNoktasi.position;
+            if (_silahlar != null && _silahlar.UcKonumu(out Vector3 uc)) return uc;
             return transform.position + _yon * 0.9f + Vector3.up * 0.95f;
         }
 
@@ -147,6 +171,7 @@ namespace Glowbite.Sunum
             if (_tohumYayi != null) _tohumYayi.SetActive(yay);
             if (igneTufegiObjesi != null) igneTufegiObjesi.SetActive(tur == SilahTuru.IgneTufegi || (yay && _tohumYayi == null));
             if (kokCekiciObjesi != null) kokCekiciObjesi.SetActive(tur == SilahTuru.KokCekici);
+            if (_silahlar != null) _silahlar.Sec(tur);
 
             if (efektli)
             {
@@ -165,6 +190,7 @@ namespace Glowbite.Sunum
         public void CekicBaslat(bool ikizDarbe)
         {
             _aktifCekicIkiz = ikizDarbe;
+            _poz = ikizDarbe ? IkizSavurma : TekSavurma;
             _savurma = 0f;
             SaldiriKlibi(ikizDarbe ? TwinStrikeHash : HammerHash);
         }
@@ -189,7 +215,36 @@ namespace Glowbite.Sunum
         public void AtesTepkisi()
         {
             _tepme = 0f;
+            if (_silahlar != null) _silahlar.Ates();
             SaldiriKlibi(ShootHash);
+        }
+
+        /// <summary>Işık Eldiveni kombosu: 1 sağ, 2 sol, 3 ağır darbe.</summary>
+        public void YumrukBaslat(int adim)
+        {
+            _poz = adim == 1 ? SagYumruk : adim == 2 ? SolYumruk : AgirYumruk;
+            _savurma = 0f;
+            if (_silahlar != null) _silahlar.Yumruk(adim);
+            if (adim < 3) SaldiriKlibi(ShootHash);
+            // Çekiç klibinin savuruş anından girilir: hazırlık kısmı komboyu geciktirmez.
+            else SaldiriKlibi(HammerHash, 0.12f / HammerSuresi);
+        }
+
+        public void HucumTepkisi()
+        {
+            _poz = HucumPozu;
+            _savurma = 0f;
+            if (_silahlar != null) _silahlar.Yumruk(3);
+            SaldiriKlibi(ShootHash);
+        }
+
+        /// <summary>Kök Sarsıntısı: çekiç yere iner.</summary>
+        public void SarsintiTepkisi()
+        {
+            _aktifCekicIkiz = false;
+            _poz = TekSavurma;
+            _savurma = 0.12f;
+            SaldiriKlibi(HammerHash, 0.12f / HammerSuresi);
         }
 
         public void HasarTepkisi()
@@ -230,6 +285,7 @@ namespace Glowbite.Sunum
             hedef.DOKill(true);
             _yon = Vector3.forward;
             _aktifCekicIkiz = false;
+            _poz = TekSavurma;
             _egim = _hizHedef = Vector2.zero;
             _aci = _hedefAci = _nisanBekle = 0f;
             transform.rotation = Quaternion.identity;
@@ -352,7 +408,7 @@ namespace Glowbite.Sunum
             _egim = Vector2.Lerp(_egim, hedef, 1f - Mathf.Exp(-EgimHizi * dt));
             if (hedef == Vector2.zero && _egim.sqrMagnitude < 0.0025f) _egim = Vector2.zero;
 
-            Vector4[] poz = _aktifCekicIkiz ? IkizSavurma : TekSavurma;
+            Vector4[] poz = _poz;
             Vector4 savurma = _savurma >= 0f ? Ornekle(poz, _savurma) : Vector4.zero;
             float egilmeX = _egim.x + savurma.z;
             if (_tepme >= 0f) egilmeX -= 5f * Sonum(_tepme / GeriTepmeSuresi);
@@ -407,13 +463,13 @@ namespace Glowbite.Sunum
             if (t >= sure) t = -1f;
         }
 
-        private void SaldiriKlibi(int hash)
+        private void SaldiriKlibi(int hash, float norm = 0f)
         {
             if (animator == null || !animator.isActiveAndEnabled) return;
             int ust = UstKatman();
-            if (ust < 0) { KlipOynat(hash, 0f); return; }
-            if (animator.HasState(ust, hash)) animator.Play(hash, ust, 0f);
-            if (!_hareketli) KlipOynat(hash, 0f);
+            if (ust < 0) { KlipOynat(hash, norm); return; }
+            if (animator.HasState(ust, hash)) animator.Play(hash, ust, norm);
+            if (!_hareketli) KlipOynat(hash, norm);
         }
 
         private void UstBirak()

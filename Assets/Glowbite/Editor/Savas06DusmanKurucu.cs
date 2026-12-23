@@ -37,10 +37,10 @@ namespace Glowbite.Editor
         // Yürüyüş hızı paketin README değeridir (ölçek 1, klip 1x).
         private static readonly Tanim[] Tanimlar =
         {
-            new Tanim { Ad = "Kosucu", Klasor = "Bug39_SlateRamhead", No = "Bug39", Yuva = "kosucuPrefab", Olcek = 2.10f, YuruyusHizi = 0.74f, Kalkma = -7f, BasEgim = 20f, Renk = new Color(0.60f, 0.24f, 0.70f), DokuOrta = 0.046f },
-            new Tanim { Ad = "Kabuk", Klasor = "Bug01_StoneplateBeetle", No = "Bug01", Yuva = "kabukPrefab", Olcek = 2.00f, YuruyusHizi = 0.81f, Kalkma = 9f, BasEgim = -10f, Renk = new Color(0.42f, 0.34f, 0.80f), DokuOrta = 0.099f, SicakArka = true },
-            new Tanim { Ad = "Kazici", Klasor = "Bug17_StoneclawBurrower", No = "Bug17", Yuva = "kaziciPrefab", Olcek = 1.85f, YuruyusHizi = 0.78f, Kalkma = 12f, BasEgim = -8f, KolEgim = -34f, Renk = new Color(0.50f, 0.22f, 0.62f), DokuOrta = 0.065f },
-            new Tanim { Ad = "Anac", Klasor = "Bug24_ThornplateRoller", No = "Bug24", Yuva = "anacPrefab", Olcek = 2.30f, YuruyusHizi = 0.68f, Kalkma = 8f, BasEgim = -12f, Renk = new Color(0.66f, 0.22f, 0.58f), DokuOrta = 0.048f }
+            new Tanim { Ad = "Kosucu", Klasor = "Bug39_SlateRamhead", No = "Bug39", Yuva = "kosucuPrefab", Olcek = 2.10f, YuruyusHizi = 0.74f, Kalkma = -7f, BasEgim = 20f, Renk = new Color(0.23f, 0.07f, 0.28f), DokuOrta = 0.046f },
+            new Tanim { Ad = "Kabuk", Klasor = "Bug01_StoneplateBeetle", No = "Bug01", Yuva = "kabukPrefab", Olcek = 2.00f, YuruyusHizi = 0.81f, Kalkma = 9f, BasEgim = -10f, Renk = new Color(0.14f, 0.09f, 0.31f), DokuOrta = 0.099f, SicakArka = true },
+            new Tanim { Ad = "Kazici", Klasor = "Bug17_StoneclawBurrower", No = "Bug17", Yuva = "kaziciPrefab", Olcek = 1.85f, YuruyusHizi = 0.78f, Kalkma = 12f, BasEgim = -8f, KolEgim = -34f, Renk = new Color(0.19f, 0.07f, 0.26f), DokuOrta = 0.065f },
+            new Tanim { Ad = "Anac", Klasor = "Bug24_ThornplateRoller", No = "Bug24", Yuva = "anacPrefab", Olcek = 2.30f, YuruyusHizi = 0.68f, Kalkma = 8f, BasEgim = -12f, Renk = new Color(0.27f, 0.06f, 0.24f), DokuOrta = 0.048f }
         };
 
         [MenuItem("Glowbite/GorselV2/15 Animasyonlu Dusmanlar ve Mira Katmani")]
@@ -92,6 +92,12 @@ namespace Glowbite.Editor
             m.SetColor("_BaseColor", acik);
             m.SetColor("_KoyuRenk", koyu);
             m.SetFloat("_DokuOrta", dokuOrta);
+            // Koyu kitin karanlıkta silüetini mor kenar ışığından, fener altında parlaklığını ıslak ışıltıdan alır.
+            m.SetColor("_ParlakRenk", new Color(0.78f, 0.70f, 1f));
+            m.SetFloat("_Parlaklik", 46f);
+            m.SetColor("_KenarRenk", new Color(0.44f, 0.24f, 0.78f));
+            m.SetFloat("_KenarGuc", 0.80f);
+            m.SetFloat("_LosTaban", 0.36f);
             m.SetTexture("_EmissionMap", null);
             m.SetColor("_EmissionColor", Color.black);
             m.renderQueue = -1;
@@ -99,7 +105,7 @@ namespace Glowbite.Editor
             return m;
         }
 
-        public static readonly Color KoyuKitin = new Color(0.10f, 0.09f, 0.24f);
+        public static readonly Color KoyuKitin = new Color(0.062f, 0.032f, 0.112f);
 
         private static GameObject Kur(Tanim t)
         {
@@ -260,7 +266,7 @@ namespace Glowbite.Editor
             if (!t.SicakArka) return new Color(0.03f, 0.02f, 0.05f);
             float arka = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.24f, 0.46f, z));
             float on = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.78f, z));
-            return new Color(0.03f, 0.03f, 0.05f) + new Color(1.25f, 0.62f, 0.10f) * arka + new Color(0.16f, 0.21f, 0.25f) * on;
+            return new Color(0.03f, 0.03f, 0.05f) + new Color(1.08f, 0.38f, 0.06f) * arka + new Color(0.04f, 0.05f, 0.09f) * on;
         }
 
         // ---------------------------------------------------------------- Animasyon

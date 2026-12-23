@@ -68,4 +68,4 @@ Haritada **2–3 jeneratör** bulunur. Yakınında ölen böceklerin enerjisini 
 - **Görsel & UI:** `GorselV2/Veri/arayuz.json`, `GorselV2/Referans/01–09`, `GorselV2/Rehber/Sanat.md`, `.agents/rules/gb-gorsel-v2.md`
 - **Hareket & Zaman:** `GorselV2/Veri/hareket.json`, `GorselV2/Rehber/Hareket.md`
 - **Kanıt & Çift Hakem:** `GorselV2/Rehber/Kabul.md` (`gb-goruntu-hakemi` + `gb-hareket-hakemi`)
-- **Adalet & Kurallar:** `AGENTS.md` (sağ/sol el tek parmak, otomatik saldırı, ücretli güç yok, boss uyarısı ≥ 0,85 sn)
+- **Adalet & Kurallar:** `AGENTS.md` ve `DECISIONS.md` 7–8 (sol joystick, fener konisi, sınıf skili butonu, otomatik saldırı, ücretli güç yok, boss uyarısı ≥ 0,85 sn)

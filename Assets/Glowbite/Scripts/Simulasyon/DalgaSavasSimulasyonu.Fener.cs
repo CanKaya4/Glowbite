@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace Glowbite.Simulasyon
 {
-    // Fener konisi ve aktif skil. Sayılar kurallar.json "lantern" ve "lanternFlash" (test kilitler).
+    // Fener konisi ve aktif skil akışı. Sayılar kurallar.json "lantern" ve "lanternFlash" (test kilitler).
+    // Diğer sınıf skillerinin etkisi DalgaSavasSimulasyonu.Siniflar.cs içindedir.
     public sealed partial class DalgaSavasSimulasyonu
     {
         /// <summary>
@@ -42,14 +43,17 @@ namespace Glowbite.Simulasyon
         private void FenerIlerlet(float dt) => FenerYon = YoneDon(FenerYon, OyuncuYon, Sabitler.FenerDonusDerece * dt);
 
         /// <summary>Gövdesi ışığa değen hedef konide sayılır: ekranda aydınlık görünen vurulabilir.</summary>
-        public bool KonideMi(SimVektor2 nokta, float yaricap = 0f)
+        public bool KonideMi(SimVektor2 nokta, float yaricap = 0f) =>
+            KoniIcinde(OyuncuKonum, FenerYon, FenerAcisi, FenerMenzili, nokta, yaricap);
+
+        private static bool KoniIcinde(SimVektor2 merkez, SimVektor2 yon, float aci, float menzil, SimVektor2 nokta, float yaricap)
         {
-            SimVektor2 ara = nokta - OyuncuKonum;
+            SimVektor2 ara = nokta - merkez;
             float uzaklik = ara.Uzunluk;
             if (uzaklik <= yaricap || uzaklik < 1e-4f) return true;
-            if (uzaklik - yaricap > FenerMenzili) return false;
-            double yari = FenerAcisi * 0.5 * Math.PI / 180.0 + Math.Asin(yaricap / uzaklik);
-            return yari >= Math.PI || SimVektor2.Nokta(ara / uzaklik, FenerYon) >= (float)Math.Cos(yari) - 1e-5f;
+            if (uzaklik - yaricap > menzil) return false;
+            double yari = aci * 0.5 * Math.PI / 180.0 + Math.Asin(yaricap / uzaklik);
+            return yari >= Math.PI || SimVektor2.Nokta(ara / uzaklik, yon) >= (float)Math.Cos(yari) - 1e-5f;
         }
 
         /// <summary>Mira'nın silahları bu noktadaki hedefe saldırabilir mi?</summary>
@@ -72,6 +76,9 @@ namespace Glowbite.Simulasyon
         /// <summary>1: yeni kullanıldı, 0: hazır.</summary>
         public float SkilBeklemeOrani => Math.Max(0f, Math.Min(1f, SkilBekleme / AktifSkil.Bekleme));
 
+        /// <summary>Atölye hasar artışı eklenmiş skil hasarı.</summary>
+        public int SkilHasari => (int)Math.Round(AktifSkil.Hasar * (1f + _bonus.HasarArtisi));
+
         private bool ParlamaSuruyor => SkilKalan > 0f && AktifSkil.Tur == SkilTuru.FenerParlamasi;
         private bool _skilIstendi;
         private readonly HashSet<int> _parlamaVurulan = new HashSet<int>();
@@ -93,22 +100,36 @@ namespace Glowbite.Simulasyon
                 _skilIstendi = false;
                 SkilBekleme = AktifSkil.Bekleme;
                 SkilKalan = AktifSkil.Sure;
-                _parlamaVurulan.Clear();
-                olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.SkilKullanildi, (int)AktifSkil.Tur, OyuncuKonum,
-                    OyuncuKonum + FenerYon * FenerMenzili, (int)(AktifSkil.Sure * 1000f)));
+                SkilBaslat(olaylar);
             }
             if (SkilKalan <= 0f) return;
 
             switch (AktifSkil.Tur)
             {
                 case SkilTuru.FenerParlamasi: ParlamaUygula(olaylar); break;
+                case SkilTuru.IsikKapani: KapanIlerlet(dt, olaylar); break;
+            }
+        }
+
+        private void SkilBaslat(List<DalgaOlayi> olaylar)
+        {
+            SkilTuru tur = AktifSkil.Tur;
+            if (tur == SkilTuru.ParlakHucum) HucumaKalk();
+            SimVektor2 uc = tur == SkilTuru.KokSarsintisi ? OyuncuKonum : tur == SkilTuru.ParlakHucum ? _hucumBitis : OyuncuKonum + FenerYon * FenerMenzili;
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.SkilKullanildi, (int)tur, OyuncuKonum, uc, (int)(AktifSkil.Sure * 1000f)));
+            switch (tur)
+            {
+                case SkilTuru.FenerParlamasi: _parlamaVurulan.Clear(); break;
+                case SkilTuru.KokSarsintisi: Sarsinti(SkilHasari, olaylar); break;
+                case SkilTuru.IsikKapani: KapanKur(); break;
+                case SkilTuru.ParlakHucum: HucumVuruslari(olaylar); break;
             }
         }
 
         // Geniş koniye giren her düşman parlama başına bir kez hasar alır ve sersemler. Boss sersemlemez.
         private void ParlamaUygula(List<DalgaOlayi> olaylar)
         {
-            int hasar = (int)Math.Round(AktifSkil.Hasar * (1f + _bonus.HasarArtisi));
+            int hasar = SkilHasari;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];

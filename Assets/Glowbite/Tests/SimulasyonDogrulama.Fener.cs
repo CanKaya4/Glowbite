@@ -7,7 +7,7 @@ namespace Glowbite.Tests
     // Fener konisi kısıtı ve aktif skil (Fener Parlaması).
     public static partial class SimulasyonDogrulama
     {
-        private static readonly SilahTuru[] TumSilahlar = { SilahTuru.IgneTufegi, SilahTuru.KokCekici, SilahTuru.TohumYayi };
+        private static readonly SilahTuru[] TumSilahlar = { SilahTuru.IgneTufegi, SilahTuru.KokCekici, SilahTuru.TohumYayi, SilahTuru.TohumAsasi, SilahTuru.IsikEldiveni };
 
         private static void FenerTestleri(string kurallarJsonYolu, ref int gecen)
         {
@@ -92,7 +92,7 @@ namespace Glowbite.Tests
                 Kostur(sim, 3f, olaylar);
                 Dogrula(yan.Can == yan.MaxCan && arka.Can == arka.MaxCan, silah + " karanliktaki dusmana vurmamali");
                 Dogrula(!olaylar.Exists(o => o.Tur == DalgaOlayTuru.AtesEdildi || o.Tur == DalgaOlayTuru.CekicHazirlandi || o.Tur == DalgaOlayTuru.TohumOkuAtildi ||
-                    o.Tur == DalgaOlayTuru.EkIgneAtildi || o.Tur == DalgaOlayTuru.YayBicagiSavruldu), silah + " karanlikta saldiri baslatmamali");
+                    o.Tur == DalgaOlayTuru.KureFirlatildi || o.Tur == DalgaOlayTuru.YumrukAtildi || o.Tur == DalgaOlayTuru.EkIgneAtildi || o.Tur == DalgaOlayTuru.YayBicagiSavruldu), silah + " karanlikta saldiri baslatmamali");
 
                 DusmanVarligi on = Hedef(sim, 9003, 20f, 2f);
                 Kostur(sim, 2f);
@@ -218,8 +218,8 @@ namespace Glowbite.Tests
 
         private static void ParlamaGenisletirSersemletirVeTekVururTesti()
         {
-            DalgaSavasSimulasyonu sim = FenerSahnesi(SilahTuru.KokCekici);
-            // Çekiç menzili dışında: hasar yalnız parlamadan gelir.
+            // Parlama artık yalnız Fener Tüfeği'nin skilidir; otomatik atış kapalı, hasar yalnız parlamadan gelir.
+            DalgaSavasSimulasyonu sim = SkilSahnesi(SilahTuru.IgneTufegi);
             DusmanVarligi kenar = Hedef(sim, 9001, 60f, 5f), arka = Hedef(sim, 9002, 150f, 5f), hazir = Hedef(sim, 9003, 0f, 6f, DusmanTuru.Kosucu);
             hazir.SaldiriHazirliyor = hazir.HucumHazirligi = true;
             hazir.UyariSuresi = hazir.UyariKalan = 5f;
@@ -244,7 +244,7 @@ namespace Glowbite.Tests
 
         private static void ParlamaBossuSersemletmezTesti()
         {
-            DalgaSavasSimulasyonu sim = FenerSahnesi(SilahTuru.KokCekici);
+            DalgaSavasSimulasyonu sim = SkilSahnesi(SilahTuru.IgneTufegi);
             DusmanVarligi boss = Hedef(sim, 9001, 0f, 6f, DusmanTuru.Tokmak);
             sim.SkilKullan();
             Kostur(sim, 0.2f);
