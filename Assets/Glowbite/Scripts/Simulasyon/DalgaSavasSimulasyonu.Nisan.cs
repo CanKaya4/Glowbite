@@ -33,7 +33,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (d.Hayatta && !d.Gomulu && SimVektor2.Mesafe(OyuncuKonum, d.Konum) <= menzil) _menzildekiler.Add(d);
+                if (d.Hayatta && !d.Gomulu && SimVektor2.Mesafe(OyuncuKonum, d.Konum) <= menzil && Aydinlik(d)) _menzildekiler.Add(d);
             }
             if (_menzildekiler.Count == 0) return false;
 
@@ -126,7 +126,7 @@ namespace Glowbite.Simulasyon
         private DusmanVarligi IgneHedefi(float menzil)
         {
             DusmanVarligi oncelik = OncelikliDusman;
-            if (oncelik != null && SimVektor2.Mesafe(oncelik.Konum, OyuncuKonum) <= menzil) return IgneKilitle(oncelik);
+            if (oncelik != null && SimVektor2.Mesafe(oncelik.Konum, OyuncuKonum) <= menzil && Aydinlik(oncelik)) return IgneKilitle(oncelik);
 
             DusmanVarligi en = null, eski = null;
             int enDuzey = -1;
@@ -136,7 +136,7 @@ namespace Glowbite.Simulasyon
                 DusmanVarligi d = Dusmanlar[i];
                 if (!d.Hayatta || d.Gomulu) continue;
                 float mesafe = SimVektor2.Mesafe(OyuncuKonum, d.Konum);
-                if (mesafe > menzil) continue;
+                if (mesafe > menzil || !Aydinlik(d)) continue;
                 if (d.Id == _igneHedefId) eski = d;
                 int duzey = TehlikeDuzeyi(d);
                 if (duzey < enDuzey || (duzey == enDuzey && mesafe >= enMesafe)) continue;

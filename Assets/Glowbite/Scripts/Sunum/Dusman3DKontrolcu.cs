@@ -206,7 +206,7 @@ namespace Glowbite.Sunum
             }
 
             if (_hamleHatti != null) _hamleHatti.Guncelle(d);
-            if (d.Tur == DusmanTuru.Kosucu || d.Tur == DusmanTuru.Kabuk) SersemGoster(d.SersemKalan > 0f);
+            if (d.Tur != DusmanTuru.Tokmak) SersemGoster(d.SersemKalan > 0f);
             if (d.Tur == DusmanTuru.Kabuk) KirikZirhGoster(d);
 
             if (temasGolgesi != null)

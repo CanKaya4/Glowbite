@@ -23,6 +23,8 @@ namespace Glowbite.Sunum
         [SerializeField] private SeraMimariGorunumu mimari;
         [SerializeField] private ModelYuvalari yuvalar;
         [SerializeField] private SektorGorunumu sektor;
+        [SerializeField] private FenerGorunumu fener;
+        [SerializeField] private SkilButonu skilButonu;
         [Header("Cep Kulesi yer tutucusu (ModelYuvalari.cepKulesiPrefab doluysa o kullanılır)")]
         [SerializeField] private GameObject geciciKule;
         [SerializeField] private Material geciciKuleMat;
@@ -92,6 +94,9 @@ namespace Glowbite.Sunum
             _sim = new DalgaSavasSimulasyonu(SavasSabitleri.Varsayilan());
             // Sahne dekoru da aynı veriden kurulur (Savas06DekorKurucu).
             _sim.Harita = SektorHaritasi.FideTezgahi();
+            // Oyunun kuralı: Mira yalnız fenerinin gösterdiğine saldırır. Görünüm yoksa oyuncu göremeyeceği kurala uymaz.
+            _sim.FenerKisiti = fener != null;
+            if (skilButonu != null) skilButonu.Basildi += SkilBasildi;
             _kameraBileseni = kamera != null ? kamera.GetComponent<Camera>() : Camera.main;
 
             if (menuButon != null) menuButon.Tiklandi += () => SceneManager.LoadScene("AnaMenu");
@@ -220,8 +225,13 @@ namespace Glowbite.Sunum
             if (yuvalar != null) yuvalar.CevreKur(_sim.ArenaYariGenislik, _sim.ArenaYariDerinlik);
             _sonBossCan = -1;
             DusmanlariEsitle(0f);
-            if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuBakis, _sim.Nisanda, 0f);
+            if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.GovdeYonu, _sim.FenerKisiti || _sim.Nisanda, 0f);
             if (kamera != null) kamera.HedefeAnindaOdaklan();
+            if (fener != null)
+            {
+                fener.Sifirla();
+                fener.Guncelle(_sim, 0f);
+            }
             HudGuncelle();
             if (kayittan) BannerGoster(_sim.DalgaNo + ". DALGADAN DEVAM", BannerNane);
         }
@@ -341,12 +351,14 @@ namespace Glowbite.Sunum
             {
                 if (mira3D != null && _sim.Durum == SavasDurumu.DevamEdiyor)
                 {
-                    mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuBakis, _sim.Nisanda, dt);
+                    // Fener kısıtında gövde her an fenerle aynı yöne bakar.
+                    mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.GovdeYonu, _sim.FenerKisiti || _sim.Nisanda, dt);
                 }
                 // Kart panelinde düşmanlar beklemede: şok dalgası savurması ezilmesin.
                 if (_sim.Durum == SavasDurumu.DevamEdiyor) DusmanlariEsitle(dt);
             }
             XpEsitle(dt);
+            if (fener != null) fener.Guncelle(_sim, dt);
             if (jenerator != null) jenerator.Guncelle(_sim);
             if (sektor != null) sektor.Guncelle(_sim);
             if (_sim.Durum != SavasDurumu.Zafer && _sim.Durum != SavasDurumu.Yenilgi)
@@ -362,6 +374,19 @@ namespace Glowbite.Sunum
             if (mimari != null) mimari.Guncelle(_sim, dt);
             HudGuncelle();
         }
+
+        private void SkilBasildi()
+        {
+            if (_sim.SkilKullan())
+            {
+                skilButonu.KullanildiTepkisi();
+                Ayarlar.Titret(25);
+            }
+            else if (_sim.Durum == SavasDurumu.DevamEdiyor && !_sim.Duraklatildi) skilButonu.ReddedildiTepkisi();
+        }
+
+        // Konide kalan vuruş alanı kadar yay çizilir: görülen yay vurulan alandır.
+        private float FenerliYay(float aci) => _sim.FenerKisiti ? Mathf.Min(aci, _sim.FenerAcisi) : aci;
 
         /// <summary>Elit düşmana veya kırmızı kasaya kısa dokunuş: yer düzlemine izdüşüm, kural simülasyonda.</summary>
         private void OncelikDokun(SimVektor2 ekranPx)
@@ -386,6 +411,15 @@ namespace Glowbite.Sunum
                     mira3D?.AtesTepkisi();
                     vfx?.NamluParlamasi(namlu, new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
                     ses?.YayCal();
+                    break;
+
+                case DalgaOlayTuru.SkilKullanildi:
+                    if ((SkilTuru)o.HedefId == SkilTuru.FenerParlamasi)
+                    {
+                        fener?.Parla();
+                        kamera?.Sars(0.12f, 0.16f);
+                        ses?.SavurmaCal();
+                    }
                     break;
 
                 case DalgaOlayTuru.KulePatladi:
@@ -487,7 +521,7 @@ namespace Glowbite.Sunum
                         {
                             yon = mira3D != null ? mira3D.transform.forward : Vector3.forward;
                         }
-                        vfx?.CekicYayiGoster(bas, yon.normalized, _sim.CekicMenzili, _sim.Sabitler.CekicYayDerece);
+                        vfx?.CekicYayiGoster(bas, yon.normalized, _sim.CekicMenzili, FenerliYay(_sim.Sabitler.CekicYayDerece));
                         if (temasVar)
                         {
                             vfx?.KabukSicramaEfekti(hedef);
@@ -502,7 +536,7 @@ namespace Glowbite.Sunum
                         // Hedef yayın ucudur; HedefId açı, Kritik Hilal turu.
                         Vector3 merkez = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
                         Vector3 uc = new Vector3(o.Hedef.X, 0f, o.Hedef.Y) - merkez;
-                        vfx?.YayBicagiGoster(merkez, uc, uc.magnitude, o.HedefId, o.Kritik);
+                        vfx?.YayBicagiGoster(merkez, uc, uc.magnitude, o.Kritik ? o.HedefId : FenerliYay(o.HedefId), o.Kritik);
                         if (o.Kritik) kamera?.Sars(0.07f, 0.1f);
                         break;
                     }
@@ -778,6 +812,7 @@ namespace Glowbite.Sunum
             }
 
             if (xpBarDolgu != null) xpBarDolgu.fillAmount = _sim.SonrakiSeviyeXp > 0 ? _sim.Xp / (float)_sim.SonrakiSeviyeXp : 0f;
+            if (skilButonu != null) skilButonu.Guncelle(_sim);
             if (seviyeYazi != null) seviyeYazi.text = $"Sv. {_sim.Seviye}";
 
             DusmanVarligi boss = _sim.Dusmanlar.Find(d => d.Tur == DusmanTuru.Tokmak && d.Hayatta);

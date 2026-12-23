@@ -12,6 +12,13 @@ namespace Glowbite.Sunum
         [SerializeField] private Material camMat;
         [SerializeField] private Material isikMat;
         [SerializeField] private TMP_FontAsset font;
+        [Tooltip("Çekirdeğin çevresindeki sıcak hale (SoftDisc).")]
+        [SerializeField] private Material haleMat;
+        [SerializeField] private Light isik;
+
+        /// <summary>Yalnız görünüm: çarpışma ve dolum yarıçapı simülasyondadır.</summary>
+        private const float GovdeOlcek = 1.4f;
+        private const float CubukYukseklik = 2.35f, CubukYariBoy = 0.95f;
 
         private const int HalkaParca = 48;
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
@@ -21,6 +28,9 @@ namespace Glowbite.Sunum
         private GameObject _kok;
         private Transform _jenerator;
         private Transform _cekirdek;
+        private Transform _hale;
+        private LineRenderer _cubukZemin, _cubukDolgu;
+        private float _isikSiddet = -1f;
         private Transform _kapi;
         private LineRenderer _alanHalkasi;
         private LineRenderer _sarjHalkasi;
@@ -61,6 +71,9 @@ namespace Glowbite.Sunum
                 GeciciGovde();
             }
 
+            HaleKur();
+            CubukKur();
+
             _alanHalkasi = Cizgi("AlanHalkasi", _jenerator, 0.06f);
             YayCiz(_alanHalkasi, _yaricap, 1f, 0.05f);
             Renklendir(_alanHalkasi, Safran, 0.35f);
@@ -70,7 +83,7 @@ namespace Glowbite.Sunum
 
             var yazi = new GameObject("Etiket");
             yazi.transform.SetParent(_jenerator, false);
-            yazi.transform.localPosition = new Vector3(0f, 1.85f, 0f);
+            yazi.transform.localPosition = new Vector3(0f, CubukYukseklik + 0.68f, 0f);
             if (Camera.main != null) yazi.transform.rotation = Camera.main.transform.rotation;
             _etiket = yazi.AddComponent<TextMeshPro>();
             if (font != null) _etiket.font = font;
@@ -90,21 +103,85 @@ namespace Glowbite.Sunum
             OdulKur(new Vector3(sim.OdulKonum.X, 0f, sim.OdulKonum.Y), sim.Sabitler.OdulYaricap);
         }
 
+        // Kameraya dönük sıcak hale: gerçek ışığın mobildeki ucuz hacmi.
+        private void HaleKur()
+        {
+            _hale = null;
+            if (haleMat == null) return;
+            GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(q.GetComponent<Collider>());
+            q.name = "Hale";
+            q.transform.SetParent(_jenerator, false);
+            q.transform.localPosition = new Vector3(0f, 0.68f * GovdeOlcek, 0f);
+            if (Camera.main != null) q.transform.rotation = Camera.main.transform.rotation;
+            var r = q.GetComponent<MeshRenderer>();
+            r.sharedMaterial = haleMat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            _hale = q.transform;
+        }
+
+        // Dolum çubuğu: koyu yuvarlak kanal, içinde soldan sağa dolan ışık.
+        private void CubukKur()
+        {
+            Transform kok = Grup("DolumCubugu", _jenerator, new Vector3(0f, CubukYukseklik, 0f));
+            if (Camera.main != null) kok.rotation = Camera.main.transform.rotation;
+            LineRenderer cerceve = CubukCizgi("Cerceve", kok, 0.40f, 3);
+            CubukYaz(cerceve, 1f, 0f);
+            Renklendir(cerceve, new Color(0.93f, 0.68f, 0.28f), 1f);
+            _cubukZemin = CubukCizgi("Kanal", kok, 0.31f, 4);
+            CubukYaz(_cubukZemin, 1f, -0.01f);
+            Renklendir(_cubukZemin, new Color(0.02f, 0.09f, 0.13f), 1f);
+            _cubukDolgu = CubukCizgi("Dolgu", kok, 0.21f, 5);
+            _cubukDolgu.enabled = false;
+        }
+
+        private LineRenderer CubukCizgi(string ad, Transform kok, float kalinlik, int sira)
+        {
+            LineRenderer lr = Cizgi(ad, kok, kalinlik);
+            lr.numCapVertices = 8;
+            lr.positionCount = 2;
+            lr.sortingOrder = sira;
+            return lr;
+        }
+
+        private static void CubukYaz(LineRenderer lr, float oran, float z)
+        {
+            lr.SetPosition(0, new Vector3(-CubukYariBoy, 0f, z));
+            lr.SetPosition(1, new Vector3(Mathf.Lerp(-CubukYariBoy, CubukYariBoy, oran), 0f, z));
+        }
+
+        private void IsikVeCubuk(float oran, float nabiz, bool tamam)
+        {
+            _cubukDolgu.enabled = oran > 0.005f;
+            CubukYaz(_cubukDolgu, Mathf.Max(0.01f, oran), -0.02f);
+            Renklendir(_cubukDolgu, tamam ? Nane : Color.Lerp(Safran, new Color(1f, 0.93f, 0.55f), oran), 1f);
+            if (_hale != null) _hale.localScale = Vector3.one * ((2.5f + 1.3f * oran) * nabiz);
+            if (isik == null) return;
+            if (_isikSiddet < 0f) _isikSiddet = isik.intensity;
+            isik.intensity = _isikSiddet * (0.85f + 0.45f * oran) * nabiz;
+        }
+
         // Model yuvası boşken kullanılan geçici siluet: pirinç taban, cam fanus, sıcak çekirdek, kapak.
         private void GeciciGovde()
         {
-            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 0.07f, 0f), new Vector3(0.95f, 0.07f, 0.95f));
-            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 0.22f, 0f), new Vector3(0.66f, 0.09f, 0.66f));
-            _cekirdek = Parca(PrimitiveType.Sphere, _jenerator, isikMat, new Vector3(0f, 0.68f, 0f), Vector3.one * 0.26f);
-            Parca(PrimitiveType.Sphere, _jenerator, camMat, new Vector3(0f, 0.68f, 0f), new Vector3(0.62f, 0.72f, 0.62f));
+            Transform govde = Grup("Govde", _jenerator, Vector3.zero);
+            govde.localScale = Vector3.one * GovdeOlcek;
+            Parca(PrimitiveType.Cylinder, govde, pirincMat, new Vector3(0f, 0.07f, 0f), new Vector3(0.95f, 0.07f, 0.95f));
+            Parca(PrimitiveType.Cylinder, govde, pirincMat, new Vector3(0f, 0.22f, 0f), new Vector3(0.66f, 0.09f, 0.66f));
+            _cekirdek = Parca(PrimitiveType.Sphere, govde, isikMat, new Vector3(0f, 0.68f, 0f), Vector3.one * 0.26f);
+            Parca(PrimitiveType.Sphere, govde, camMat, new Vector3(0f, 0.68f, 0f), new Vector3(0.62f, 0.72f, 0.62f));
             for (int i = 0; i < 4; i++)
             {
                 float a = (i * 90f + 45f) * Mathf.Deg2Rad;
-                Parca(PrimitiveType.Cylinder, _jenerator, pirincMat,
+                // Ayaklar: geniş oturan taban, uzaktan okunan ağır siluet.
+                Parca(PrimitiveType.Cube, govde, pirincMat,
+                    new Vector3(Mathf.Cos(a) * 0.46f, 0.1f, Mathf.Sin(a) * 0.46f), new Vector3(0.2f, 0.2f, 0.2f)).localRotation = Quaternion.Euler(0f, 45f - i * 90f, 0f);
+                Parca(PrimitiveType.Cylinder, govde, pirincMat,
                     new Vector3(Mathf.Cos(a) * 0.34f, 0.68f, Mathf.Sin(a) * 0.34f), new Vector3(0.06f, 0.4f, 0.06f));
             }
-            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 1.11f, 0f), new Vector3(0.5f, 0.06f, 0.5f));
-            Parca(PrimitiveType.Sphere, _jenerator, pirincMat, new Vector3(0f, 1.24f, 0f), Vector3.one * 0.18f);
+            Parca(PrimitiveType.Cylinder, govde, pirincMat, new Vector3(0f, 1.11f, 0f), new Vector3(0.5f, 0.06f, 0.5f));
+            Parca(PrimitiveType.Sphere, govde, pirincMat, new Vector3(0f, 1.24f, 0f), Vector3.one * 0.18f);
         }
 
         public void OdulToplandi()
@@ -120,7 +197,8 @@ namespace Glowbite.Sunum
 
             float oran = sim.JeneratorSarjOrani;
             float nabiz = 1f + Mathf.Sin(Time.time * (sim.JeneratorUyandi ? 8f : 2.5f)) * 0.08f;
-            _cekirdek.localScale = Vector3.one * (0.22f + 0.26f * oran) * nabiz;
+            _cekirdek.localScale = Vector3.one * (0.30f + 0.24f * oran) * nabiz;
+            IsikVeCubuk(sim.JeneratorTamamlandi ? 1f : oran, 1f + (nabiz - 1f) * 0.6f, sim.JeneratorTamamlandi);
 
             if (sim.JeneratorTamamlandi)
             {

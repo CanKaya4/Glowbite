@@ -9,6 +9,9 @@ Shader "Glowbite/SakinZemin"
         _Kontrast ("Desen Kontrasti", Range(0, 1)) = 0.35
         _Doygunluk ("Doku Rengi Payi", Range(0, 1)) = 0.25
         _GolgeRengi ("Golge Tonu", Color) = (0.42, 0.62, 0.74, 1)
+        _Islaklik ("Islaklik", Range(0, 1)) = 0
+        _Smoothness ("Puruzsuzluk", Range(0, 1)) = 0.6
+        _GokYansima ("Gece Gogu Yansimasi", Color) = (0.07, 0.16, 0.21, 1)
     }
 
     SubShader
@@ -24,6 +27,9 @@ Shader "Glowbite/SakinZemin"
             half4 _GolgeRengi;
             half _Kontrast;
             half _Doygunluk;
+            half4 _GokYansima;
+            half _Islaklik;
+            half _Smoothness;
         CBUFFER_END
         ENDHLSL
 
@@ -78,6 +84,13 @@ Shader "Glowbite/SakinZemin"
                 return o;
             }
 
+            // Uzak ışığın su filmindeki parıltısı; gölge ve mesafe zayıflaması çağıranda uygulanır.
+            half Yansima(half3 n, half3 v, half3 l, half us)
+            {
+                half3 h = normalize(l + v + half3(0.0, 0.0001, 0.0));
+                return pow(max(saturate(dot(n, h)), 0.0001), us);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 half3 doku = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
@@ -90,9 +103,21 @@ Shader "Glowbite/SakinZemin"
                 half3 albedo = _BaseColor.rgb * lerp(half3(1.0, 1.0, 1.0), oran, _Kontrast);
 
                 half3 n = normalize(input.normalWS);
+                // Su birikintisi: dünya konumundan geniş lekeler, derzlerde daha derin. Dokunun açığı kuru kalır.
+                float2 w = input.positionWS.xz;
+                half leke = sin(w.x * 0.83 + sin(w.y * 0.61) * 1.7) * sin(w.y * 0.97 + sin(w.x * 0.47) * 1.3);
+                half su = _Islaklik * saturate(0.55 + 0.45 * leke + (1.0 - dot(doku, lum) / ortaLum) * 0.6);
+                albedo *= 1.0 - 0.28 * su;
+                // Taş pürüzü yansımayı kırar: parıltı tek nokta değil, uzayan ıslak iz olur.
+                half puruz = (dot(doku, lum) / ortaLum - 1.0) * 0.10;
+                half3 ny = normalize(n + half3(puruz + 0.030 * sin(w.x * 7.1 + w.y * 3.3), 0.0, puruz + 0.030 * sin(w.y * 6.3 - w.x * 2.9)));
+                half3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                half us = exp2(3.0 + 6.0 * _Smoothness);
+                half3 parilti = _GokYansima.rgb * su;
                 Light ana = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 half3 ortam = max(SampleSH(n), half3(0.0, 0.0, 0.0));
                 half3 gun = ana.color * saturate(dot(n, ana.direction));
+                parilti += ana.color * (Yansima(ny, v, ana.direction, us) * ana.shadowAttenuation * su * 0.5);
                 half3 isik = ortam + gun * lerp(_GolgeRengi.rgb * 0.12, half3(1.0, 1.0, 1.0), ana.shadowAttenuation);
 
                 InputData inputData = (InputData)0;
@@ -107,11 +132,13 @@ Shader "Glowbite/SakinZemin"
                 uint pixelLightCount = GetAdditionalLightsCount();
                 LIGHT_LOOP_BEGIN(pixelLightCount)
                     Light ek = GetAdditionalLight(lightIndex, input.positionWS);
-                    isik += ek.color * (ek.distanceAttenuation * saturate(dot(n, ek.direction)));
+                    half3 gelen = ek.color * ek.distanceAttenuation;
+                    isik += gelen * saturate(dot(n, ek.direction));
+                    parilti += min(gelen, half3(1.6, 1.6, 1.6)) * (Yansima(ny, v, ek.direction, us) * su);
                 LIGHT_LOOP_END
                 #endif
 
-                half3 renk = MixFog(albedo * isik, input.fogCoord);
+                half3 renk = MixFog(albedo * isik + parilti, input.fogCoord);
                 return half4(clamp(renk, half3(0.0, 0.0, 0.0), half3(2.0, 2.0, 2.0)), 1.0);
             }
             ENDHLSL

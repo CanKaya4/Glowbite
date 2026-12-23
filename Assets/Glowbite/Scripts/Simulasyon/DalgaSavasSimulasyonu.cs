@@ -221,7 +221,9 @@ namespace Glowbite.Simulasyon
         KalkanEmdi = 56,
         DikenPatladi = 57,
         UgultuItti = 58,
-        CanDalgasi = 59
+        CanDalgasi = 59,
+        /// <summary>HedefId: SkilTuru, Hedef: koninin ucu, Deger: süre (ms).</summary>
+        SkilKullanildi = 60
     }
 
     public readonly struct DalgaOlayi
@@ -476,6 +478,7 @@ namespace Glowbite.Simulasyon
 
             EvrimSifirla();
             NisanZekasiSifirla();
+            FenerSifirla();
             NisanciSifirla();
             KuleSifirla();
             ElementSifirla();
@@ -667,6 +670,7 @@ namespace Glowbite.Simulasyon
             float kuzeySinir = Sabitler.BolgeSinirY - Sabitler.OyuncuYaricap;
             if (!BolgeAcik && OyuncuKonum.Y > kuzeySinir) OyuncuKonum = new SimVektor2(OyuncuKonum.X, kuzeySinir);
 
+            FenerIlerlet(dt);
             OncelikIlerlet(dt);
             if (Engeller.Count > 0) _akis.Guncelle(OyuncuKonum);
 
@@ -787,6 +791,7 @@ namespace Glowbite.Simulasyon
             // Yenilgi kesindir: aynı adımda saldırı, XP veya dalga ilerlemesi onu ezemez.
             if (Durum != SavasDurumu.DevamEdiyor) return;
 
+            SkilIlerlet(dt, olaylar);
             KasalariIlerlet(dt, olaylar);
             PetIlerlet(dt);
             KoruyucuIlerlet(dt, olaylar);
@@ -821,7 +826,7 @@ namespace Glowbite.Simulasyon
                     for (int i = 0; i < Dusmanlar.Count; i++)
                     {
                         DusmanVarligi d = Dusmanlar[i];
-                        if (!d.Hayatta || d.Gomulu) continue;
+                        if (!d.Hayatta || d.Gomulu || !Aydinlik(d)) continue;
                         SimVektor2 ara = d.Konum - OyuncuKonum;
                         float uzaklik = ara.Uzunluk;
                         if (uzaklik <= _cekicMenzil &&
@@ -831,7 +836,7 @@ namespace Glowbite.Simulasyon
                             AnaIsabet(d, CekicHasari, OyuncuKonum, true, olaylar, Sabitler.CekicItme);
                         }
                     }
-                    YaydakiKasalariAtesle(_cekicMenzil, _nisanYon, yayEsik, olaylar);
+                    YaydakiKasalariAtesle(_cekicMenzil, _nisanYon, yayEsik, true, olaylar);
                     olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.CekicSavruldu, hedefId, OyuncuKonum, guncelHedefKonum, isabetSayisi));
                 }
             }
@@ -913,7 +918,7 @@ namespace Glowbite.Simulasyon
         {
             float menzil = SilahMenzili;
             PatlayanKasa kasa = KasaHedefi(menzil);
-            if (kasa != null)
+            if (kasa != null && Aydinlik(kasa))
             {
                 NisanAl(kasa.Konum);
                 if (MenzilliSilah)
@@ -1371,14 +1376,14 @@ namespace Glowbite.Simulasyon
             _odenen = tam.EnCok(_odenen);
         }
 
-        private DusmanVarligi EnYakinDusman(float maxMenzil, DusmanVarligi haric = null)
+        private DusmanVarligi EnYakinDusman(float maxMenzil, DusmanVarligi haric = null, bool fenerli = false)
         {
             DusmanVarligi secilen = null;
             float enKisa = maxMenzil;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d.Gomulu || d == haric) continue;
+                if (!d.Hayatta || d.Gomulu || d == haric || fenerli && !Aydinlik(d)) continue;
                 float m = SimVektor2.Mesafe(OyuncuKonum, d.Konum);
                 if (m <= enKisa)
                 {

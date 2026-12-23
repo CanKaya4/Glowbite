@@ -139,7 +139,7 @@ namespace Glowbite.Editor
             return s;
         }
 
-        private static void Kaydet(Dictionary<string, Sprite> s, string ad, Texture2D doku, Vector4 kenar)
+        internal static void Kaydet(Dictionary<string, Sprite> s, string ad, Texture2D doku, Vector4 kenar)
         {
             string yol = $"{Klasor}/UI_V3_{ad}.png";
             File.WriteAllBytes(yol, doku.EncodeToPNG());
@@ -159,9 +159,9 @@ namespace Glowbite.Editor
             s[ad] = Yukle(yol);
         }
 
-        private delegate Color Boyayici(Vector2 p);
+        internal delegate Color Boyayici(Vector2 p);
 
-        private static Texture2D Ciz(int w, int h, Boyayici boyayici)
+        internal static Texture2D Ciz(int w, int h, Boyayici boyayici)
         {
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
             var piksel = new Color[w * h];
@@ -176,7 +176,7 @@ namespace Glowbite.Editor
         private static float Gurultu(Vector2 p, float olcek) => Mathf.PerlinNoise(p.x * olcek + 17.3f, p.y * olcek + 41.7f) - 0.5f;
 
         // İşaretli mesafe (negatif = içeride) ile yumuşak kenarlı katman.
-        private static Color Katman(Color alt, Color ust, float d)
+        internal static Color Katman(Color alt, Color ust, float d)
         {
             float a = ust.a * Mathf.Clamp01(0.5f - d);
             float toplam = a + alt.a * (1f - a);
@@ -186,15 +186,15 @@ namespace Glowbite.Editor
             return c;
         }
 
-        private static float Kutucuk(Vector2 p, Vector2 merkez, Vector2 yari, float r)
+        internal static float Kutucuk(Vector2 p, Vector2 merkez, Vector2 yari, float r)
         {
             Vector2 d = new Vector2(Mathf.Abs(p.x - merkez.x), Mathf.Abs(p.y - merkez.y)) - yari + new Vector2(r, r);
             return Mathf.Min(Mathf.Max(d.x, d.y), 0f) + new Vector2(Mathf.Max(d.x, 0f), Mathf.Max(d.y, 0f)).magnitude - r;
         }
 
-        private static float Daire(Vector2 p, float x, float y, float r) => Vector2.Distance(p, new Vector2(x, y)) - r;
+        internal static float Daire(Vector2 p, float x, float y, float r) => Vector2.Distance(p, new Vector2(x, y)) - r;
 
-        private static float Cizgi(Vector2 p, Vector2 a, Vector2 b, float r)
+        internal static float Cizgi(Vector2 p, Vector2 a, Vector2 b, float r)
         {
             Vector2 pa = p - a, ba = b - a;
             float h = Mathf.Clamp01(Vector2.Dot(pa, ba) / ba.sqrMagnitude);

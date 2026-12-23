@@ -57,7 +57,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 8b5f9a5abc0ede24abe74ea864afb136, type: 2}
+  - {fileID: 2100000, guid: 480e6644220180d40ac4a8a3f9b6d1e0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -501,6 +501,7 @@ MonoBehaviour:
   uyariHalkasi: {fileID: 0}
   temelOlcek: {x: 1.48, y: 1.48, z: 1.48}
   temasGolgesi: {fileID: 6172072842460742392}
+  yuruyusHizi: 0
 --- !u!1 &5722144026053947717
 GameObject:
   m_ObjectHideFlags: 0

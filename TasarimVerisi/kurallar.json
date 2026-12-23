@@ -177,6 +177,8 @@
   "broodmother": { "contactDamage": 8, "speed": 1.1, "range": 10, "warn": 3.0, "pulses": 3, "brood": 2, "maxAlive": 4, "cooldown": 5, "firstDelay": 2, "childWait": 0.85 },
   "crate": { "triggerRadius": 1.2, "fuseSeconds": 0.6, "radius": 2.5, "damage": 45, "knockback": 1.8, "bodyRadius": 0.5 },
   "fairSpawn": { "reactionSeconds": 1.5, "nestWarnSeconds": 1.2, "nestMinDistance": 4.5, "memberInterval": 0.2, "hazardSpacing": 0.6 },
+  "lantern": { "arc": 70, "range": 7.5, "closeRange": 1.2, "turnDegrees": 540 },
+  "lanternFlash": { "cooldown": 9, "seconds": 1.5, "damage": 18, "stunSeconds": 1.5, "arc": 140 },
   "focus": { "seconds": 2, "tapRadius": 0.9 },
   "generator": {
     "zoneLimitY": 2.6,

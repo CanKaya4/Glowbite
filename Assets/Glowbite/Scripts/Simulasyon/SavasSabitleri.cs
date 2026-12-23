@@ -196,6 +196,15 @@ namespace Glowbite.Simulasyon
         public float GorusSapma = 40f;
         public float GorusPayi = 0.8f;
 
+        // Fener konisi: kurallar.json "lantern" (test kilitler). Kısıt DalgaSavasSimulasyonu.FenerKisiti ile açılır.
+        public float FenerAci = 70f;
+        public float FenerMenzil = 7.5f;
+        /// <summary>Gövdesi bu kadar yakındaki düşmana karanlıkta da vurulur.</summary>
+        public float FenerYakinTemas = 1.2f;
+        public float FenerDonusDerece = 540f;
+        /// <summary>Fener Parlaması sürerken koninin açısı (lanternFlash.arc).</summary>
+        public float FenerGenisAci = 140f;
+
         // Kısa dokunma önceliği: kurallar.json "focus" (test kilitler).
         public float OncelikSuresi = 2f;
         public float OncelikDokunmaPayi = 0.9f;

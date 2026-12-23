@@ -106,13 +106,13 @@ namespace Glowbite.Simulasyon
         }
 
         /// <summary>Yay içindeki kasalar da hasar almış sayılır.</summary>
-        private void YaydakiKasalariAtesle(float menzil, SimVektor2 yon, float esik, List<DalgaOlayi> olaylar)
+        private void YaydakiKasalariAtesle(float menzil, SimVektor2 yon, float esik, bool fenerli, List<DalgaOlayi> olaylar)
         {
             for (int i = 0; i < Kasalar.Count; i++)
             {
                 SimVektor2 ara = Kasalar[i].Konum - OyuncuKonum;
                 float uzaklik = ara.Uzunluk;
-                if (uzaklik - Sabitler.KasaGovdeYaricap > menzil) continue;
+                if (uzaklik - Sabitler.KasaGovdeYaricap > menzil || fenerli && !Aydinlik(Kasalar[i])) continue;
                 if (uzaklik <= Sabitler.CekicYakinTemas || SimVektor2.Nokta(ara / uzaklik, yon) >= esik) KasaAtesle(Kasalar[i], olaylar);
             }
         }
@@ -193,11 +193,11 @@ namespace Glowbite.Simulasyon
             if (!gecerli) OncelikBirak();
         }
 
-        /// <summary>Öncelikli düşman menzildeyse o, değilse en yakın.</summary>
+        /// <summary>Mira'nın ek oku: öncelikli düşman menzildeyse o, değilse en yakın. Fener kısıtına uyar.</summary>
         private DusmanVarligi HedefSec(float menzil)
         {
             DusmanVarligi d = OncelikliDusman;
-            return d != null && SimVektor2.Mesafe(d.Konum, OyuncuKonum) <= menzil ? d : EnYakinDusman(menzil);
+            return d != null && SimVektor2.Mesafe(d.Konum, OyuncuKonum) <= menzil && Aydinlik(d) ? d : EnYakinDusman(menzil, null, true);
         }
 
         private PatlayanKasa KasaHedefi(float menzil)

@@ -160,12 +160,13 @@ namespace Glowbite.Simulasyon
             float esik = YayEsigi(aci);
             SimVektor2 merkez = OyuncuKonum;
 
-            YaydakiKasalariAtesle(menzil, yon, esik, olaylar);
+            // Hilal'in tam turu feneri aşar: evrimin kazancı arkayı da biçmesidir; kilitlenme yine aydınlık hedefle başlar.
+            YaydakiKasalariAtesle(menzil, yon, esik, !tamTur, olaylar);
             int isabet = 0;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d.Gomulu || !YayIcinde(d.Konum, merkez, yon, menzil, esik)) continue;
+                if (!d.Hayatta || d.Gomulu || !YayIcinde(d.Konum, merkez, yon, menzil, esik) || !tamTur && !Aydinlik(d)) continue;
                 isabet++;
 
                 float mesafe = SimVektor2.Mesafe(merkez, d.Konum);

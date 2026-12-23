@@ -18,8 +18,8 @@ namespace Glowbite.Editor
         private const string SavasMat = "Assets/Glowbite/Materials/Savas06/";
         private const string KokAd = "Katman_Atmosfer";
 
-        public const float FenerSiddet = 2.9f;
-        public const float JeneratorSiddet = 4.4f;
+        public const float FenerSiddet = 2.1f;
+        public const float JeneratorSiddet = 6.2f;
         public const float Kontrast = 10f;
         public const float Doygunluk = 13f;
         public static readonly Color HavuzRenk = new Color(1f, 0.5f, 0.1f, 0.34f);

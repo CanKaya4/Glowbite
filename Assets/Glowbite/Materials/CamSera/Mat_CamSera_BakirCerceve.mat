@@ -83,13 +83,14 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _GlossinessSource: 0
-    - _Kontrast: 0.2
+    - _Islaklik: 0.7
+    - _Kontrast: 0.34
     - _QueueOffset: 0
     - _ReceiveFog: 1
     - _ReceiveShadows: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
     - _Shininess: 0
-    - _Smoothness: 0
+    - _Smoothness: 0.66
     - _SmoothnessSource: 0
     - _SpecSource: 0
     - _SpecularHighlights: 0
@@ -99,9 +100,10 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.2, g: 0.3, b: 0.35, a: 1}
+    - _BaseColor: {r: 0.15, g: 0.215, b: 0.255, a: 1}
     - _Color: {r: 0.19999996, g: 0.29999998, b: 0.34999996, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _GokYansima: {r: 0.11, g: 0.24, b: 0.31, a: 1}
     - _GolgeRengi: {r: 0.41999996, g: 0.62, b: 0.74, a: 1}
     - _SpecColor: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []

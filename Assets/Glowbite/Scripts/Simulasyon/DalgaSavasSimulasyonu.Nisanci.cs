@@ -51,12 +51,12 @@ namespace Glowbite.Simulasyon
         /// Menzildeki en çok düşmanı aynı doğrultuda yakalayan yön; vurulacaklar yakından uzağa sıralanır.
         /// Öncelik: dokunulan düşman, sonra sayı, sonra tehlike, sonra ilk hedefin yakınlığı.
         /// </summary>
-        private bool HatHedefi(SimVektor2 kaynak, float menzil, int enCok, out SimVektor2 yon, List<DusmanVarligi> vurulacaklar)
+        private bool HatHedefi(SimVektor2 kaynak, float menzil, int enCok, out SimVektor2 yon, List<DusmanVarligi> vurulacaklar, bool fenerli = false)
         {
             yon = SimVektor2.Ileri;
             vurulacaklar.Clear();
             DusmanVarligi oncelik = OncelikliDusman;
-            if (oncelik != null && (oncelik.Gomulu || SimVektor2.Mesafe(oncelik.Konum, kaynak) > menzil)) oncelik = null;
+            if (oncelik != null && (oncelik.Gomulu || fenerli && !Aydinlik(oncelik) || SimVektor2.Mesafe(oncelik.Konum, kaynak) > menzil)) oncelik = null;
 
             bool enOncelikli = false;
             int enSayi = 0, enTehlike = -1;
@@ -64,7 +64,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d.Gomulu) continue;
+                if (!d.Hayatta || d.Gomulu || fenerli && !Aydinlik(d)) continue;
                 SimVektor2 ara = d.Konum - kaynak;
                 float uzaklik = ara.Uzunluk;
                 if (uzaklik > menzil) continue;
@@ -74,7 +74,7 @@ namespace Glowbite.Simulasyon
                 for (int k = -2; k <= 2; k++)
                 {
                     SimVektor2 aday = k == 0 ? merkez : Dondur(merkez, kenar * k * 0.5);
-                    float sapma = HatUzerindekiler(kaynak, aday, menzil, enCok, _hattakiler);
+                    float sapma = HatUzerindekiler(kaynak, aday, menzil, enCok, _hattakiler, fenerli);
                     int sayi = _hattakiler.Count;
                     if (sayi == 0) continue;
                     bool oncelikli = oncelik != null && _hattakiler.Contains(oncelik);
@@ -103,14 +103,14 @@ namespace Glowbite.Simulasyon
         }
 
         /// <summary>Doğrultudaki düşmanlar yakından uzağa, en çok enCok tane. Dönüş: toplam yanal sapma.</summary>
-        private float HatUzerindekiler(SimVektor2 kaynak, SimVektor2 yon, float menzil, int enCok, List<DusmanVarligi> sonuc)
+        private float HatUzerindekiler(SimVektor2 kaynak, SimVektor2 yon, float menzil, int enCok, List<DusmanVarligi> sonuc, bool fenerli = false)
         {
             sonuc.Clear();
             _hatMesafeleri.Clear();
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d.Gomulu) continue;
+                if (!d.Hayatta || d.Gomulu || fenerli && !Aydinlik(d)) continue;
                 SimVektor2 ara = d.Konum - kaynak;
                 float boyunca = SimVektor2.Nokta(ara, yon);
                 if (boyunca < 0f || boyunca > menzil + d.Yaricap) continue;
@@ -145,7 +145,7 @@ namespace Glowbite.Simulasyon
         {
             bool ark = SiradakiAtisArkMi();
             int enCok = 1 + TohumDelme + (ark ? ArkEkDelme : 0);
-            if (!HatHedefi(OyuncuKonum, menzil, enCok, out SimVektor2 yon, _enIyiHat)) return false;
+            if (!HatHedefi(OyuncuKonum, menzil, enCok, out SimVektor2 yon, _enIyiHat, true)) return false;
 
             _atisSayaci++;
             _atesSoguma = TohumPeriyodu / SaldiriHizCarpani;
@@ -164,7 +164,7 @@ namespace Glowbite.Simulasyon
             if (hedef == null) return false;
 
             // Delici Ark atışı tek hedefe değil, en kalabalık doğrultuya döner.
-            bool ark = SiradakiAtisArkMi() && HatHedefi(OyuncuKonum, menzil, 1 + ArkEkDelme, out _, _enIyiHat);
+            bool ark = SiradakiAtisArkMi() && HatHedefi(OyuncuKonum, menzil, 1 + ArkEkDelme, out _, _enIyiHat, true);
             SimVektor2 uc = hedef.Konum;
             if (ark)
             {
@@ -221,7 +221,7 @@ namespace Glowbite.Simulasyon
             if (!MenzilliSilah && DeliciArkAktif && _igneSayaci % ArkHerKac == 0)
             {
                 SimVektor2 yon = (hedefYeri - OyuncuKonum).Normalize();
-                HatUzerindekiler(OyuncuKonum, yon, menzil, int.MaxValue, _enIyiHat);
+                HatUzerindekiler(OyuncuKonum, yon, menzil, int.MaxValue, _enIyiHat, true);
                 _enIyiHat.Remove(hedef);
                 int ek = Math.Min(ArkEkDelme, _enIyiHat.Count);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DeliciArkAtisi, hedef.Id, OyuncuKonum, OyuncuKonum + yon * menzil, 1 + ek, true));
@@ -235,7 +235,7 @@ namespace Glowbite.Simulasyon
 
             if (KartSecildiMi("N4") && _igneSayaci % CifteUcHerKac == 0)
             {
-                DusmanVarligi ikinci = EnYakin(OyuncuKonum, menzil, hedef) ?? (hedef.Hayatta ? hedef : null);
+                DusmanVarligi ikinci = EnYakin(OyuncuKonum, menzil, hedef, true) ?? (hedef.Hayatta ? hedef : null);
                 if (ikinci != null) EkOk(ikinci, OyuncuKonum, OranliHasar(IgneOkHasari, CifteUcGucu), false, olaylar);
             }
 
@@ -252,14 +252,14 @@ namespace Glowbite.Simulasyon
             DusmanaHasarVer(d, hasar, kaynak, kritik, olaylar);
         }
 
-        private DusmanVarligi EnYakin(SimVektor2 nokta, float menzil, DusmanVarligi haric)
+        private DusmanVarligi EnYakin(SimVektor2 nokta, float menzil, DusmanVarligi haric, bool fenerli = false)
         {
             DusmanVarligi secilen = null;
             float enKisa = menzil;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d.Gomulu || d == haric) continue;
+                if (!d.Hayatta || d.Gomulu || d == haric || fenerli && !Aydinlik(d)) continue;
                 float m = SimVektor2.Mesafe(nokta, d.Konum);
                 if (m <= enKisa) { enKisa = m; secilen = d; }
             }

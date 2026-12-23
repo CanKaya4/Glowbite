@@ -1,0 +1,118 @@
+using System;
+using DG.Tweening;
+using Glowbite.Simulasyon;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Glowbite.Sunum
+{
+    /// <summary>
+    /// Sağ alttaki aktif skil butonu. Skili bilmez: tanım ve bekleme simülasyondan gelir, ikon türe göre seçilir.
+    /// Etki parmak değdiği anda istenir; kabul kararı simülasyonundur.
+    /// </summary>
+    public sealed class SkilButonu : MonoBehaviour, IPointerDownHandler
+    {
+        [Serializable]
+        public struct SkilIkonu
+        {
+            public SkilTuru tur;
+            public Sprite ikon;
+        }
+
+        [SerializeField] private RectTransform govde;
+        [SerializeField] private Image ikon;
+        [Tooltip("Filled / Radial 360: bekleme boyunca saat yönünde açılan karartma.")]
+        [SerializeField] private Image karartma;
+        [Tooltip("Filled / Radial 360: dolan safran halka.")]
+        [SerializeField] private Image halka;
+        [SerializeField] private Image parilti;
+        [SerializeField] private TMP_Text sayac;
+        [SerializeField] private SkilIkonu[] ikonlar;
+
+        private static readonly Color HazirIkon = new Color32(0xFF, 0xE2, 0x9A, 0xFF);
+        private static readonly Color BekleyenIkon = new Color(0.55f, 0.66f, 0.70f, 0.55f);
+
+        private int _sonSaniye = -1;
+        private int _sonTur = -1;
+        private bool _hazir = true;
+
+        public event Action Basildi;
+        public float HalkaOrani => halka != null ? halka.fillAmount : 0f;
+        public string SayacMetni => sayac != null && sayac.enabled ? sayac.text : string.Empty;
+
+        public void OnPointerDown(PointerEventData eventData) => Basildi?.Invoke();
+
+        /// <summary>Simülasyon isteği kabul etti.</summary>
+        public void KullanildiTepkisi()
+        {
+            if (govde == null) return;
+            govde.DOKill(true);
+            govde.localScale = Vector3.one * 0.88f;
+            govde.DOScale(1f, 0.28f).SetEase(Ease.OutBack);
+        }
+
+        /// <summary>Bekleme sürüyor: buton yerinde hafifçe sallanır, istek yutulmuş gibi görünmez.</summary>
+        public void ReddedildiTepkisi()
+        {
+            if (govde == null) return;
+            govde.DOKill(true);
+            govde.DOPunchAnchorPos(new Vector2(8f, 0f), 0.2f, 14, 0.6f);
+        }
+
+        public void Guncelle(DalgaSavasSimulasyonu sim)
+        {
+            if (_sonTur != (int)sim.AktifSkil.Tur) IkonAyarla(sim.AktifSkil.Tur);
+
+            float oran = sim.SkilBeklemeOrani;
+            if (karartma != null) karartma.fillAmount = oran;
+            if (halka != null) halka.fillAmount = 1f - oran;
+
+            bool hazir = sim.SkilHazir;
+            if (hazir != _hazir)
+            {
+                _hazir = hazir;
+                if (ikon != null) ikon.color = hazir ? HazirIkon : BekleyenIkon;
+                if (sayac != null) sayac.enabled = !hazir;
+                if (hazir && govde != null)
+                {
+                    govde.DOKill(true);
+                    govde.DOPunchScale(Vector3.one * 0.14f, 0.34f, 5, 0.6f);
+                }
+            }
+            if (parilti != null)
+            {
+                Color c = parilti.color;
+                c.a = hazir ? 0.30f + (OyuncuProfili.AzHareket ? 0f : 0.12f * Mathf.Sin(Time.time * 2.6f)) : 0f;
+                parilti.color = c;
+            }
+
+            int saniye = hazir ? 0 : Mathf.CeilToInt(sim.SkilBekleme);
+            if (saniye == _sonSaniye || sayac == null) return;
+            _sonSaniye = saniye;
+            sayac.SetText("{0}", saniye);
+        }
+
+        private void IkonAyarla(SkilTuru tur)
+        {
+            _sonTur = (int)tur;
+            if (ikon == null || ikonlar == null) return;
+            for (int i = 0; i < ikonlar.Length; i++)
+            {
+                if (ikonlar[i].tur == tur && ikonlar[i].ikon != null) ikon.sprite = ikonlar[i].ikon;
+            }
+        }
+
+        private void Awake()
+        {
+            if (sayac != null) sayac.enabled = false;
+            if (ikon != null) ikon.color = HazirIkon;
+        }
+
+        private void OnDisable()
+        {
+            if (govde != null) govde.DOKill(true);
+        }
+    }
+}
