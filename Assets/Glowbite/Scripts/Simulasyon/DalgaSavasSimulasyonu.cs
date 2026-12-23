@@ -179,7 +179,8 @@ namespace Glowbite.Simulasyon
         BossYenildi = 31,
         DusmanCekildi = 32,
         KayitAlindi = 33,
-        YayBicagiSavruldu = 34
+        YayBicagiSavruldu = 34,
+        YavruAtesEdildi = 35
     }
 
     public readonly struct DalgaOlayi
@@ -848,9 +849,10 @@ namespace Glowbite.Simulasyon
                     olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.PetAtesEdildi, hedef.Id, petKaynak, hedef.Konum, dmg));
                     DusmanaHasarVer(hedef, dmg, petKaynak, false, olaylar);
 
+                    DusmanVarligi ikinci = null;
                     if (KartSecildiMi("P2") && _petSaldiriSayaci % 3 == 0)
                     {
-                        DusmanVarligi ikinci = EnYakinDusman(PetMenzil, hedef);
+                        ikinci = EnYakinDusman(PetMenzil, hedef);
                         if (ikinci != null)
                         {
                             int ikinciHasar = (int)Math.Round(dmg * 0.75f);
@@ -858,6 +860,7 @@ namespace Glowbite.Simulasyon
                             DusmanaHasarVer(ikinci, ikinciHasar, hedef.Konum, false, olaylar);
                         }
                     }
+                    YavruVur(hedef, ikinci, dmg, olaylar);
                 }
             }
 

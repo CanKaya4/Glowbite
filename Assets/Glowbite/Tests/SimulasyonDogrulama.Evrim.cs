@@ -16,6 +16,8 @@ namespace Glowbite.Tests
             Calistir("YayAcisiUzunSapVeAgirlikTesti", YayAcisiUzunSapVeAgirlikTesti, ref gecen);
             Calistir("HilalUcuncuYaydaTamTurTesti", HilalUcuncuYaydaTamTurTesti, ref gecen);
             Calistir("IkizDarbeYalnizIkinciYaydaTesti", IkizDarbeYalnizIkinciYaydaTesti, ref gecen);
+            Calistir("SuruBagiDorduncuSaldiridaYavruTesti", SuruBagiDorduncuSaldiridaYavruTesti, ref gecen);
+            Calistir("SuruBagiTekAnaEvrimTesti", SuruBagiTekAnaEvrimTesti, ref gecen);
             Calistir("PirpirYalnizP1IleSahayaInerTesti", PirpirYalnizP1IleSahayaInerTesti, ref gecen);
             Calistir("TeklifKopyasizVeYasalTesti", TeklifKopyasizVeYasalTesti, ref gecen);
             Calistir("TeklifAktifYoluIlerletirTesti", TeklifAktifYoluIlerletirTesti, ref gecen);
@@ -94,6 +96,8 @@ namespace Glowbite.Tests
                 ("evolution", "twinEvery", DalgaSavasSimulasyonu.IkizDarbeHerKacYay),
                 ("evolution", "twinDelaySeconds", DalgaSavasSimulasyonu.IkizDarbeGecikmeSn),
                 ("evolution", "twinPower", DalgaSavasSimulasyonu.IkizDarbeGucCarpani),
+                ("evolution", "swarmEvery", DalgaSavasSimulasyonu.SuruBagiHerKacSaldiri),
+                ("evolution", "swarmPower", DalgaSavasSimulasyonu.YavruGucCarpani),
                 ("draft", "needBelowHpRatio", DalgaSavasSimulasyonu.IhtiyacCanOrani),
                 ("draft", "catchupAfterPicks", DalgaSavasSimulasyonu.KurtarmaSecimEsigi),
                 ("targeting", "needleLoyaltySeconds", SavasSabitleri.Varsayilan().HedefSadakatSuresi),
@@ -246,6 +250,69 @@ namespace Glowbite.Tests
             Dogrula(kapali.YaySayaci >= 4, "Yaylar atilmali");
         }
 
+        /// <summary>Pırpır'ın ilk adet saldırısı; her biri o adımın pet ve yavru olaylarıyla.</summary>
+        private static List<List<DalgaOlayi>> PetSaldirilari(DalgaSavasSimulasyonu sim, List<DusmanVarligi> sahne, int adet)
+        {
+            var saldirilar = new List<List<DalgaOlayi>>();
+            var olaylar = new List<DalgaOlayi>();
+            for (int i = 0; i < 2000 && saldirilar.Count < adet; i++)
+            {
+                Ilerlet(sim, sahne, olaylar);
+                if (olaylar.Exists(o => o.Tur == DalgaOlayTuru.PetAtesEdildi))
+                    saldirilar.Add(olaylar.FindAll(o => o.Tur == DalgaOlayTuru.PetAtesEdildi || o.Tur == DalgaOlayTuru.YavruAtesEdildi));
+            }
+            Dogrula(saldirilar.Count == adet, adet + " Pirpir saldirisi olmali");
+            return saldirilar;
+        }
+
+        private static void SuruBagiDorduncuSaldiridaYavruTesti()
+        {
+            var sim = new DalgaSavasSimulasyonu();
+            sim.Baslat(SilahTuru.KokCekici);
+            Sec(sim, "P1", "P2");
+            Dogrula(!sim.SuruBagiAktif && sim.SuruBagiAcar("P4"), "2 yoldas karti yetmez, ucuncusu acar");
+            Dogrula(sim.EvrimIpucu("P4") == "Sürü Bağı açılır", "Ipucu: " + sim.EvrimIpucu("P4"));
+            Sec(sim, "P4");
+            Dogrula(sim.SuruBagiAktif && !sim.HilalAktif, "3 yoldas karti Suru Bagi acmali");
+
+            // Çekiç menzili dışında, Pırpır menzili içinde üç düşman.
+            var s = Sahne(sim, (DusmanTuru.Bit, -1f, 4f), (DusmanTuru.Bit, 0f, 4.5f), (DusmanTuru.Bit, 1f, 5f));
+            List<List<DalgaOlayi>> saldirilar = PetSaldirilari(sim, s, 12);
+            for (int i = 0; i < saldirilar.Count; i++)
+            {
+                List<DalgaOlayi> yavru = saldirilar[i].FindAll(o => o.Tur == DalgaOlayTuru.YavruAtesEdildi);
+                Dogrula(yavru.Count == ((i + 1) % 4 == 0 ? 1 : 0), "Yavru yalniz her 4. saldirida: " + (i + 1));
+                if (yavru.Count == 0) continue;
+                Dogrula(yavru[0].Deger == 8, "Yavru 14'un %60'i ile vurmali: " + yavru[0].Deger);
+                Dogrula(saldirilar[i].TrueForAll(o => o.Tur == DalgaOlayTuru.YavruAtesEdildi || o.HedefId != yavru[0].HedefId),
+                    "Uc dusman varken yavru ayri hedefe gider: " + (i + 1));
+            }
+
+            // İkinci hedef yoksa yavru çıkmaz.
+            var tek = Sahne(sim, (DusmanTuru.Bit, 0f, 4f));
+            foreach (List<DalgaOlayi> saldiri in PetSaldirilari(sim, tek, 8))
+                Dogrula(!saldiri.Exists(o => o.Tur == DalgaOlayTuru.YavruAtesEdildi), "Tek dusmanda yavru olmaz");
+        }
+
+        private static void SuruBagiTekAnaEvrimTesti()
+        {
+            // Yoldaş önce üçe ulaşırsa Hilal açılmaz; iki yakın dövüş kartı yine İkiz Darbe verir.
+            var sim = new DalgaSavasSimulasyonu();
+            Sec(sim, "P1", "P2", "P4", "M1");
+            Dogrula(sim.EvrimIpucu("M2") == "İkiz Darbe açılır", "M2 ipucu: " + sim.EvrimIpucu("M2"));
+            Sec(sim, "M2", "M3");
+            Dogrula(sim.SuruBagiAktif && !sim.HilalAktif && sim.IkizDarbeAktif, "Tek ana evrim ve Ikiz Darbe");
+
+            // Yakın dövüş önce gelirse yavru hiç çıkmaz.
+            var hilal = new DalgaSavasSimulasyonu();
+            hilal.Baslat(SilahTuru.KokCekici);
+            Sec(hilal, "M1", "M2", "M3", "P1", "P2", "P4");
+            Dogrula(hilal.HilalAktif && !hilal.SuruBagiAktif, "Hilal ana evrim kalir");
+            var s = Sahne(hilal, (DusmanTuru.Bit, -1f, 5f), (DusmanTuru.Bit, 1f, 5f));
+            foreach (List<DalgaOlayi> saldiri in PetSaldirilari(hilal, s, 8))
+                Dogrula(!saldiri.Exists(o => o.Tur == DalgaOlayTuru.YavruAtesEdildi), "Hilal kosusunda yavru olmaz");
+        }
+
         private static void PirpirYalnizP1IleSahayaInerTesti()
         {
             var sim = new DalgaSavasSimulasyonu();
@@ -359,6 +426,13 @@ namespace Glowbite.Tests
             sim.ZorlaKartTeklifiAc();
             KartVerisi kurtarma = sim.SunulanKartlar.Find(k => sim.KurtarmaKartiMi(k.Id));
             Dogrula(kurtarma.Id != null && kurtarma.Dal == "M", "4. secimde evrim yolu gosterilmeli: " + TeklifKimlikleri(sim));
+
+            // Yoldaş yolu daha ilerideyse kurtarma onu gösterir.
+            var yoldas = new DalgaSavasSimulasyonu();
+            Sec(yoldas, "N1", "P1", "K1"); // plan N yolunu ilerletir, kurtarma Yoldaş
+            yoldas.ZorlaKartTeklifiAc();
+            KartVerisi p = yoldas.SunulanKartlar.Find(k => yoldas.KurtarmaKartiMi(k.Id));
+            Dogrula(p.Id != null && p.Dal == "P", "Ilerideki yoldas yolu kurtarma olmali: " + TeklifKimlikleri(yoldas));
 
             var evrimli = new DalgaSavasSimulasyonu();
             Sec(evrimli, "M1", "M2", "M3");

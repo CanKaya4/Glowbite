@@ -4,10 +4,10 @@
 Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 
 ## Son Commit
-`Fide Tezgahi Adim 3: evrim motoru, akilli kart teklifi, silah zekasi`  (hash: `git log -1`)
+`Fide Tezgahi Adim 3: Suru Bagi evrimi`  (hash: `git log -1`)
 
 ## Tamamlananlar
-- **Adım 3 (evrim, teklif, nişan):** M1 artık 2,4 m / 120° yay (M2: 3,1 m / 150°), P1 Pırpır'ı sahaya indirir (koşu başında yok), P2'nin +%25 hasarı kalktı. Hilal: 3 M kartı, her 3. yay 360°. İkiz Darbe: her 2. Yay Bıçağı, 0,25 sn sonra %55 (30→17), çekiçten ve yankıdan doğmaz. Teklif: sabit/aktif yol > kurtarma (4. seçim, yalnız Hilal) > can <%35 savunma > evrim açan > farklı dal > Pırpır; kartta SABİTLE rozeti ve "Hilal / İkiz Darbe açılır". Çekiç ve yay kalabalığa, iğne tehlikeliye (titremesiz), Pırpır sağlam Kabuk arkasına. Kod: `DalgaSavasSimulasyonu.Evrim/.Teklif/.Nisan.cs`; veri: `kurallar.json` → `blade/evolution/draft/targeting`.
+- **Adım 3 (evrim, teklif, nişan):** M1 artık 2,4 m / 120° yay (M2: 3,1 m / 150°), P1 Pırpır'ı sahaya indirir (koşu başında yok), P2'nin +%25 hasarı kalktı. Hilal: 3 M kartı, her 3. yay 360°. İkiz Darbe: her 2. Yay Bıçağı, 0,25 sn sonra %55 (30→17), çekiçten ve yankıdan doğmaz. Sürü Bağı: 3 P kartı, her 4. Pırpır saldırısında yavru ikinci hedefe %60 (14→8); ayrı model yok, nane iz. Teklif: sabit/aktif yol > kurtarma (4. seçim, ilerideki M/P) > can <%35 savunma > evrim açan > farklı dal > Pırpır; kartta SABİTLE rozeti ve "Hilal / Sürü Bağı / İkiz Darbe açılır". Çekiç ve yay kalabalığa, iğne tehlikeliye (titremesiz), Pırpır sağlam Kabuk arkasına. Kod: `DalgaSavasSimulasyonu.Evrim/.Teklif/.Nisan.cs`; veri: `kurallar.json` → `blade/evolution/draft/targeting`.
 - **Fide Tezgâhı Adım 2 (Dalga 4–10):** koşu = 5 dalgalık ilk durak + bölümün kendi dalgaları (R 10, A 11, I 12). 4. dalgada bakır eşik 25 sn'lik kuşatmayı başlatır; sayaç uzaklaşınca durmaz, sürü yuvalardan akar, 4 sn geciken oyuncuya yön oku çıkar. Son 5 sn üç bakır hat parlar; boşalınca hattaki Bit ölür, Koşucu ve Kabuk 1 sn sendeler, Kabuk zırhı 3 sn kırılır, boss etkilenmez. Tek kart verilir (biriken XP aynı pencerede harcanır), sağ kalanlar 5. dalgaya geçer.
 - **Tokmak (5. ve son dalga):** iç çember 3,4 birim (1 sn uyarı, 14) → 1,2 sn sonra 9,5 birime yayılan dış halka (14) → 2 sn açık sırt; uzakta hücum sürer. Düşünce küçükler çekilir, kart, tam can ve 6. dalga kaydı gelir.
 - **Kayıt noktası:** yenilgide `6. DALGADAN DEVAM` veya `YENİ KOŞU`. Sandık, kasa, yenileme hakkı ve ödenmiş Polen geri gelmez; derecelide kayıt yok. Kod: `DalgaSavasSimulasyonu.SektorAkisi.cs`, `BakirHatGorunumu.cs`; veri: `kurallar.json` → `siege`, `boss.ring*`; `fide_tezgahi.json` → `copper*`, `siegeWave`, `extraWaves`.
@@ -22,8 +22,8 @@ Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 - **Model yuvaları:** sahnede `ModelYuvalari` → `duvarPrefab`, `zeminPrefab`, `jeneratorPrefab`, `bossPrefab`, `kasaPrefab`, `yuvaPrefab`. **Önceki:** Milestone 01 `AnaMenu.unity`, Milestone 02 `CamSera_Savas.unity`; vuruş hissi, hasar sayıları, kart seçimi, XP/seviye, koşu sonu.
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **100/100 geçti** (`dotnet` ve Unity). Eski 3 çekiç-yankı testi yeni kurala göre değiştirildi; 2 Pırpır testine yalnız P1 seçimi eklendi.
-- Play modunda Adım 3 (kodla sürüldü, Console 0 hata): kart paneli karesi (rozet, "Hilal açılır"), pin tıklaması, Hilal halkası karesi, P1 öncesi/sonrası Pırpır, 3 yay. İkiz Darbe efekti karede **incelenmedi**; elle oynanmadı.
+- `SimulasyonDogrulama`: **102/102 geçti** (`dotnet` ve Unity). Eski 3 çekiç-yankı testi yeni kurala göre değiştirildi; 2 Pırpır testine yalnız P1 seçimi eklendi.
+- Play modunda Adım 3 (kodla sürüldü, Console 0 hata): kart paneli karesi (rozet, "Hilal açılır"), pin tıklaması, Hilal halkası karesi, P1 öncesi/sonrası Pırpır, 3 yay. Sürü Bağı: kart ipucu ve yavru izi karede görüldü, gerçek olay akışı izi üretti. İkiz Darbe efekti karede **incelenmedi**; elle oynanmadı.
 - Play modunda Fide Tezgâhı 1–3 (1080x2400): dokunmayla sürükleme, bırakma, öncelik; hamle hattı, fitil, yuva, Pırpır dolanması karede görüldü.
 - Play modunda Adım 2 (Console 0 hata; dalgalar kodla ilerletildi, temas hasarı kapalı): kuşatma uzaktayken sürdü, tek kart, Tokmak, 6. dalga kaydı 125/125 can, yenilgi +80 Polen, `6. DALGADAN DEVAM` tıklaması çalıştı. Karede görüldü: bakır hat, iki halka, can barı, kesik Koşucu çizgisi, yenilgi paneli. Karede **incelenmedi**: yön oku, hat boşalması, aydınlanma, kırık zırh yayı, `FENER %` yazısının hat üstüne alınması. Elle bir Kutup Hattı koşusu 12/12 bitti ama 4. dalgaya kodla geçildi ve ~90 sn düşman hasarı kapalıydı; denge kanıtı sayılmaz.
 - Play modunda Paket C: İstasyon kart metinleri, kilit/seçim, Kızıl Bahçe koşusu `DALGA 1/6`; Console 0 hata/uyarı. Görsel kare ve dokunma denenmedi.
@@ -32,7 +32,7 @@ Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 - 9:20 kare, dokunarak gezinme ve cihazda titreşim **denenmedi**.
 
 ## Gerçek Eksikler
-- Adım 3 dengesi elle oynanmadı; başlangıç zorlaştı (Pırpır yok, yay dar). Sürü Bağı kodlu değil: 3 Yoldaş kartı önce gelirse ana evrim o sayılır, Hilal açılmaz ve etki yoktur.
+- Adım 3 dengesi elle oynanmadı; başlangıç zorlaştı (Pırpır yok, yay dar). Sürü Bağı dengesi de oynanmadı.
 - `Editor/Savas06PlayModeKanit.cs` hâlâ çekiç yankısı arar; kanıt aracı güncel değil.
 - Kırmızı kasa ve yuva modelleri yer tutucu (boyalı sandık/saksı). 6–10. dalgada Tüküren/Kazıcı yerine Koşucu, Anaç yerine Kabuk, Makaracı yerine Tokmak gelir.
 - Kayıt noktası yalnız koşu açıkken geçerlidir; ana menüye dönünce veya uygulama kapanınca silinir.

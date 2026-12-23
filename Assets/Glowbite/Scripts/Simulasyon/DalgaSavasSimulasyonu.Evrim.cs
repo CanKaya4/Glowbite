@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Glowbite.Simulasyon
 {
-    // Yay Bıçağı, ana evrim (Hilal) ve karma imza (İkiz Darbe): Docs/10_Kartlar_A.md, 12_Evrim.md, 14_Birlesimler.md.
+    // Yay Bıçağı, ana evrimler (Hilal, Sürü Bağı) ve karma imza (İkiz Darbe): Docs/10_Kartlar_A.md, 12_Evrim.md, 14_Birlesimler.md.
     // Sayılar kurallar.json "blade" ve "evolution" (test kilitler).
     public sealed partial class DalgaSavasSimulasyonu
     {
@@ -20,6 +20,8 @@ namespace Glowbite.Simulasyon
         public const int IkizDarbeHerKacYay = 2;
         public const float IkizDarbeGecikmeSn = 0.250f;
         public const float IkizDarbeGucCarpani = 0.55f;
+        public const int SuruBagiHerKacSaldiri = 4;
+        public const float YavruGucCarpani = 0.60f;
 
         public float YayMenzili => YayTemelMenzil + (KartSecildiMi("M2") ? YayUzunSapEki : 0f);
         public float YayAcisi => KartSecildiMi("M2") ? YayUzunSapAci : YayTemelAci;
@@ -31,6 +33,7 @@ namespace Glowbite.Simulasyon
         /// <summary>İlk açılan birleşim ("MP") veya saf son biçim ("MM"); koşuda tek imza vardır.</summary>
         public string Imza => ImzaBul(_secimSirasi);
         public bool HilalAktif => AnaDal == "M";
+        public bool SuruBagiAktif => AnaDal == "P";
 
         private int _yaySayaci;
         private float _yaySoguma;
@@ -64,15 +67,18 @@ namespace Glowbite.Simulasyon
         /// <summary>Bu kart seçilirse Hilal ilk kez açılır mı?</summary>
         public bool HilalAcar(string kartId) => AnaDal == null && YasalMi(kartId) && AnaDalBul(Deneme(kartId)) == "M";
 
+        /// <summary>Bu kart seçilirse Sürü Bağı ilk kez açılır mı?</summary>
+        public bool SuruBagiAcar(string kartId) => AnaDal == null && YasalMi(kartId) && AnaDalBul(Deneme(kartId)) == "P";
+
         /// <summary>Bu kart seçilirse İkiz Darbe (MP) ilk kez açılır mı?</summary>
         public bool IkizDarbeAcar(string kartId) => !IkizDarbeAktif && YasalMi(kartId) && ImzaBul(Deneme(kartId)) == "MP";
 
         /// <summary>Kartın üstündeki "1 kart kaldı" ipucu; hiçbir evrim açmıyorsa null.</summary>
         public string EvrimIpucu(string kartId)
         {
-            bool hilal = HilalAcar(kartId), ikiz = IkizDarbeAcar(kartId);
-            if (hilal && ikiz) return "Hilal + İkiz Darbe açılır";
-            if (hilal) return "Hilal açılır";
+            string ana = HilalAcar(kartId) ? "Hilal" : SuruBagiAcar(kartId) ? "Sürü Bağı" : null;
+            bool ikiz = IkizDarbeAcar(kartId);
+            if (ana != null) return ana + (ikiz ? " + İkiz Darbe açılır" : " açılır");
             return ikiz ? "İkiz Darbe açılır" : null;
         }
 
@@ -194,8 +200,33 @@ namespace Glowbite.Simulasyon
             }
         }
 
+        // Sürü Bağı: yavru her 4. Pırpır saldırısında ikinci bir hedefe vurur; tek düşman varsa çıkmaz.
+        private void YavruVur(DusmanVarligi ilk, DusmanVarligi kanatHedefi, int petHasari, List<DalgaOlayi> olaylar)
+        {
+            if (!SuruBagiAktif || _petSaldiriSayaci % SuruBagiHerKacSaldiri != 0) return;
+            // Keskin Kanat aynı saldırıda vurduysa yavru varsa başka birini seçer.
+            DusmanVarligi hedef = null;
+            float enKisa = float.MaxValue;
+            for (int i = 0; i < Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = Dusmanlar[i];
+                if (!d.Hayatta || d == ilk || d == kanatHedefi) continue;
+                float mesafe = SimVektor2.Mesafe(OyuncuKonum, d.Konum);
+                if (mesafe <= PetMenzil && mesafe < enKisa) { enKisa = mesafe; hedef = d; }
+            }
+            if (hedef == null && kanatHedefi != null && kanatHedefi.Hayatta) hedef = kanatHedefi;
+            if (hedef == null) return;
+
+            int hasar = OranliHasar(petHasari, YavruGucCarpani);
+            SimVektor2 kaynak = PetVurusKaynagi(hedef);
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YavruAtesEdildi, hedef.Id, PetKonum, hedef.Konum, hasar));
+            DusmanaHasarVer(hedef, hasar, kaynak, false, olaylar);
+        }
+
         // Tamsayı hesabı: 16,5 gibi sınır değerleri Mono, .NET ve cihazda aynı yuvarlanır (yukarı).
-        private static int YankiHasari(int hasar) => (hasar * (int)Math.Round(IkizDarbeGucCarpani * 100f) + 50) / 100;
+        private static int OranliHasar(int hasar, float oran) => (hasar * (int)Math.Round(oran * 100f) + 50) / 100;
+
+        private static int YankiHasari(int hasar) => OranliHasar(hasar, IkizDarbeGucCarpani);
 
         private static int YayDarbesi(float mesafe, float menzil, bool agirlik) =>
             agirlik && mesafe >= menzil - YayUcBandi ? (int)Math.Round(YayHasari * YayUcCarpani) : YayHasari;

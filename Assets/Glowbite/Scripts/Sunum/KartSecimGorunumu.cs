@@ -108,11 +108,17 @@ namespace Glowbite.Sunum
                 int dal = Mathf.Max(0, Array.IndexOf(DalKodlari, veri.Dal));
                 string ipucu = sim.EvrimIpucu(veri.Id);
                 bool birlesim = ipucu != null;
-                if (birlesim) k.birlesimEtiketi.GetComponentInChildren<TMP_Text>(true).text = ipucu;
+                if (birlesim)
+                {
+                    k.birlesimEtiketi.GetComponentInChildren<TMP_Text>(true).text = ipucu;
+                    // Etiketin simgesi açan kartın yolunu gösterir.
+                    Transform simge = k.birlesimEtiketi.transform.Find("Cekic");
+                    if (simge != null) simge.GetComponent<Image>().sprite = dalIkonlari[dal];
+                }
 
                 k.baslik.text = veri.Ad;
                 k.etki.text = veri.Etki;
-                string yol = sim.KurtarmaKartiMi(veri.Id) ? "HİLAL YOLU" : DalAdlari[dal];
+                string yol = !sim.KurtarmaKartiMi(veri.Id) ? DalAdlari[dal] : veri.Dal == "P" ? "SÜRÜ BAĞI YOLU" : "HİLAL YOLU";
                 k.dalYazi.text = $"{yol} · Sv. {sim.DalSeviyesi(veri.Dal) + 1}";
                 k.dalYazi.color = DalYaziRengi[dal];
                 k.dalYazi.gameObject.SetActive(!birlesim);

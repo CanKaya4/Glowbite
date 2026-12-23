@@ -473,6 +473,17 @@ namespace Glowbite.Sunum
                         break;
                     }
 
+                case DalgaOlayTuru.YavruAtesEdildi:
+                    {
+                        // Yavru ayrı model değildir: Pırpır'dan ters yöne kıvrılan ince nane izi.
+                        Vector3 bas = pirpir3D != null
+                            ? pirpir3D.Konum()
+                            : new Vector3(o.Baslangic.X, 1.4f, o.Baslangic.Y);
+                        Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                        vfx?.YavruIziGoster(bas, hedef + Vector3.up * 0.5f);
+                        break;
+                    }
+
                 case DalgaOlayTuru.PetAtesEdildi:
                     {
                         Vector3 bas = pirpir3D != null

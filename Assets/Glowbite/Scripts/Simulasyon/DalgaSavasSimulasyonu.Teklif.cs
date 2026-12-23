@@ -9,8 +9,8 @@ namespace Glowbite.Simulasyon
         public const float IhtiyacCanOrani = 0.35f;
         /// <summary>Bu kadar karttan sonra ana evrim yoksa (4. seçim) evrim yolu gösterilir.</summary>
         public const int KurtarmaSecimEsigi = 3;
-        /// <summary>Kodlanmış tek ana evrim Hilal'dir; kurtarma kartı ona yönlendirir.</summary>
-        private const string KurtarmaDali = "M";
+        /// <summary>Ana evrimi kodlu dallar (Hilal, Sürü Bağı); eşitlikte ilki.</summary>
+        private static readonly string[] EvrimDallari = { "M", "P" };
 
         /// <summary>Sabitlenen yolu başlatan kart; sabitleme yoksa null.</summary>
         public string SabitKartId { get; private set; }
@@ -104,7 +104,7 @@ namespace Glowbite.Simulasyon
 
             if (_secimSirasi.Count >= KurtarmaSecimEsigi && AnaDal == null)
             {
-                string kurtarma = DalinKarti(aday, KurtarmaDali);
+                string kurtarma = KurtarmaKarti(aday);
                 if (kurtarma != null && !DalTeklifteMi(kurtarma))
                 {
                     TeklifeEkle(kurtarma);
@@ -157,6 +157,24 @@ namespace Glowbite.Simulasyon
                 enIyi = kart;
             }
             if (enIyi != null) TeklifeEkle(enIyi);
+        }
+
+        // En ilerideki evrim dalının kartı; eşitlikte önce başlanan, hiç başlanmadıysa Hilal yolu.
+        private string KurtarmaKarti(List<string> aday)
+        {
+            string enIyi = null;
+            int enCok = -1, enErken = int.MaxValue;
+            for (int i = 0; i < EvrimDallari.Length; i++)
+            {
+                string kart = DalinKarti(aday, EvrimDallari[i]);
+                if (kart == null) continue;
+                int adet = DalSeviyesi(EvrimDallari[i]);
+                int ilk = _secimSirasi.FindIndex(id => id.Substring(0, 1) == EvrimDallari[i]);
+                if (ilk < 0) ilk = int.MaxValue;
+                if (adet < enCok || (adet == enCok && ilk >= enErken)) continue;
+                enCok = adet; enErken = ilk; enIyi = kart;
+            }
+            return enIyi;
         }
 
         // Dalın kartlarından evrim açan varsa o, yoksa karışık sıradaki ilki.

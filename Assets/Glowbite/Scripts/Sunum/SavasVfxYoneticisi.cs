@@ -109,7 +109,14 @@ namespace Glowbite.Sunum
             yay.Oynat(sure, 0.9f, supurme);
         }
 
-        public void PirpirYankiYayiGoster(Vector3 pirpirKonum, Vector3 hedefKonum, float sureSn = 0.19f)
+        public void PirpirYankiYayiGoster(Vector3 pirpirKonum, Vector3 hedefKonum, float sureSn = 0.19f) =>
+            IziCiz("VFX_PirpirYankiYayi", pirpirKonum, hedefKonum, sureSn, SafranRenk, 1f, 1f);
+
+        /// <summary>Sürü Bağı yavrusu: Pırpır izinin ters yana kıvrılan ince nane eşi.</summary>
+        public void YavruIziGoster(Vector3 pirpirKonum, Vector3 hedefKonum, float sureSn = 0.24f) =>
+            IziCiz("VFX_YavruIzi", pirpirKonum, hedefKonum, sureSn, HilalNane, -1f, 0.6f);
+
+        private void IziCiz(string ad, Vector3 pirpirKonum, Vector3 hedefKonum, float sureSn, Color renk, float kavisYonu, float kalinlik)
         {
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
 
@@ -123,11 +130,11 @@ namespace Glowbite.Sunum
             float yanKavis = Mathf.Clamp(Mathf.Max(yatayMesafe, 1.35f) * 0.72f, 0.95f, 1.55f);
             float tepeYukseklik = Mathf.Max(pirpirKonum.y, hedefKonum.y) + 0.55f;
             Vector3 orta = Vector3.Lerp(pirpirKonum, hedefKonum, 0.48f);
-            Vector3 kontrol = new Vector3(orta.x, tepeYukseklik, orta.z) + sol * yanKavis;
+            Vector3 kontrol = new Vector3(orta.x, tepeYukseklik, orta.z) + sol * (yanKavis * kavisYonu);
             Vector3 bas = new Vector3(pirpirKonum.x, Mathf.Max(pirpirKonum.y, 1.05f), pirpirKonum.z);
             Vector3 son = new Vector3(hedefKonum.x, Mathf.Max(hedefKonum.y, 0.42f), hedefKonum.z);
 
-            GameObject go = new GameObject("VFX_PirpirYankiYayi");
+            GameObject go = new GameObject(ad);
             go.transform.SetParent(EfektEbeveyni(), false);
             LineRenderer lr = go.AddComponent<LineRenderer>();
             lr.useWorldSpace = true;
@@ -144,11 +151,11 @@ namespace Glowbite.Sunum
                 new Keyframe(0.68f, 0.30f),
                 new Keyframe(0.92f, 0.16f),
                 new Keyframe(1f, 0.05f));
-            lr.widthMultiplier = 1f;
+            lr.widthMultiplier = kalinlik;
 
             Gradient sGrad = new Gradient();
             sGrad.SetKeys(
-                new[] { new GradientColorKey(SafranRenk, 0f), new GradientColorKey(Color.Lerp(SafranRenk, Color.white, 0.22f), 0.58f), new GradientColorKey(SafranRenk, 1f) },
+                new[] { new GradientColorKey(renk, 0f), new GradientColorKey(Color.Lerp(renk, Color.white, 0.22f), 0.58f), new GradientColorKey(renk, 1f) },
                 new[] { new GradientAlphaKey(0.42f, 0f), new GradientAlphaKey(1.0f, 0.55f), new GradientAlphaKey(0.50f, 1f) });
             lr.colorGradient = sGrad;
 
@@ -167,10 +174,10 @@ namespace Glowbite.Sunum
                 DOTween.To(() => 1f, a =>
                 {
                     if (lr == null) return;
-                    lr.widthMultiplier = Mathf.Lerp(0.18f, 1.0f, a);
+                    lr.widthMultiplier = Mathf.Lerp(0.18f, 1.0f, a) * kalinlik;
                     Gradient g = new Gradient();
                     g.SetKeys(
-                        new[] { new GradientColorKey(SafranRenk, 0f), new GradientColorKey(SafranRenk, 1f) },
+                        new[] { new GradientColorKey(renk, 0f), new GradientColorKey(renk, 1f) },
                         new[] { new GradientAlphaKey(0.35f * a, 0f), new GradientAlphaKey(1.0f * a, 0.5f), new GradientAlphaKey(0.35f * a, 1f) });
                     lr.colorGradient = g;
                 }, 0f, guvenliSure).SetEase(Ease.OutQuad).OnComplete(() => EfektKaldir(go));
