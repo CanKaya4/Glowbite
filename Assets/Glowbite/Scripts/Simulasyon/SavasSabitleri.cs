@@ -34,6 +34,27 @@ namespace Glowbite.Simulasyon
         /// <summary>kurallar.json campaign.maxRerollsPerRun. Derecelide kullanılmaz.</summary>
         public int KosuYenilemeHakki = 1;
 
+        // Bölge sınırı ve jeneratör: kurallar.json "generator" (test kilitler).
+        public float BolgeSinirY = 2.6f;
+        public float JeneratorX = 2.4f;
+        public float JeneratorY = 1.2f;
+        public float JeneratorYaricap = 1.6f;
+        /// <summary>Gövde çarpışması: oyuncu fanusun içine giremez.</summary>
+        public float JeneratorGovdeYaricap = 0.5f;
+        public float JeneratorSarjSuresi = 6f;
+        /// <summary>Alan dışındayken saniyede kaybedilen şarj saniyesi.</summary>
+        public float JeneratorBosalmaHizi = 0.5f;
+        /// <summary>Jeneratör yakınında ölen her düşmanın kattığı şarj saniyesi.</summary>
+        public float JeneratorOlumEnerjisi = 0.5f;
+        public int JeneratorTakviyeBit = 4;
+        public int JeneratorTakviyeKosucu = 1;
+        public int JeneratorCanOdulu = 20;
+
+        /// <summary>kurallar.json root.arc</summary>
+        public float CekicYayDerece = 140f;
+        /// <summary>Bu mesafeden yakın (temas eden) düşman yay yönüne bakılmadan vurulur.</summary>
+        public float CekicYakinTemas = 0.9f;
+
         public static SavasSabitleri Varsayilan()
         {
             return new SavasSabitleri();

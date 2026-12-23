@@ -9072,6 +9072,7 @@ GameObject:
   - component: {fileID: 772974016}
   - component: {fileID: 772974015}
   - component: {fileID: 772974014}
+  - component: {fileID: 772974017}
   m_Layer: 0
   m_Name: Savas3DYoneticisi
   m_TagString: Untagged
@@ -9097,6 +9098,7 @@ MonoBehaviour:
   kamera: {fileID: 1076767307}
   vfx: {fileID: 985504415}
   ses: {fileID: 571133852}
+  jenerator: {fileID: 772974017}
   sahne06KokCekiciModu: 1
   ikizDarbeBaslangicAcik: 0
   arenaYariGenislik: 5.2
@@ -9222,6 +9224,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &772974017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 772974013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 676721edde8438142b976e3e31ad3310, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Glowbite.Sunum.BolgeJeneratorGorunumu
+  pirincMat: {fileID: 2100000, guid: 756acac6075581f48b93315323557960, type: 2}
+  camMat: {fileID: 2100000, guid: 2141a71b9ff4a1043bacf5375fedae3d, type: 2}
+  isikMat: {fileID: 2100000, guid: 97d1b51ba32f08348aeda9892f5296dd, type: 2}
+  font: {fileID: 11400000, guid: e4e2664eefcc7d745966a8d2213f076f, type: 2}
 --- !u!1001 &774980093
 PrefabInstance:
   m_ObjectHideFlags: 0

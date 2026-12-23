@@ -48,7 +48,112 @@ namespace Glowbite.Tests
             Calistir("YenilgiKesindirZaferVeKartAcilmazTesti", YenilgiKesindirZaferVeKartAcilmazTesti, ref gecen);
             Calistir("KartSonrasiCanVeYeniKosuSenkronTesti", KartSonrasiCanVeYeniKosuSenkronTesti, ref gecen);
 
+            Calistir("JeneratorVerisiUyumTesti", () => JeneratorVerisiUyumTesti(kurallarJsonYolu), ref gecen);
+            Calistir("BolgeSiniriKapaliykenGecilemezTesti", BolgeSiniriKapaliykenGecilemezTesti, ref gecen);
+            Calistir("JeneratorTakviyeSarjOdulVeBolgeAcmaTesti", JeneratorTakviyeSarjOdulVeBolgeAcmaTesti, ref gecen);
+            Calistir("JeneratorAlanDisindaBosalirTesti", JeneratorAlanDisindaBosalirTesti, ref gecen);
+            Calistir("CekicYalnizNisanYayiniVururTesti", CekicYalnizNisanYayiniVururTesti, ref gecen);
+
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
+        }
+
+        private static HareketNiyeti Yuru(SimVektor2 yon)
+        {
+            return new HareketNiyeti(yon, 1f, true, false, SimVektor2.Sifir, SimVektor2.Sifir, SimVektor2.Sifir, 1f);
+        }
+
+        // Jeneratöre yürür; düşmanlar etkisizdir (ölü), dalga ilerlemesin diye biri uzakta sabit tutulur.
+        private static void JeneratoreYurut(DalgaSavasSimulasyonu sim, List<DalgaOlayi> olaylar)
+        {
+            for (int i = 0; i < 300; i++)
+            {
+                SimVektor2 fark = sim.JeneratorKonum - sim.OyuncuKonum;
+                if (fark.Uzunluk < 1.0f) return;
+                sim.Adim(1f / 60f, Yuru(fark.Normalize()), olaylar);
+            }
+        }
+
+        private static void JeneratorVerisiUyumTesti(string kurallarJsonYolu)
+        {
+            string yol = string.IsNullOrEmpty(kurallarJsonYolu) ? Path.Combine("TasarimVerisi", "kurallar.json") : kurallarJsonYolu;
+            string json = File.ReadAllText(yol);
+            SavasSabitleri s = SavasSabitleri.Varsayilan();
+            string[] adlar = { "zoneLimitY", "x", "y", "radius", "chargeSeconds", "drainPerSecond", "killCharge", "ambushBit", "ambushRunner", "healReward" };
+            float[] degerler = { s.BolgeSinirY, s.JeneratorX, s.JeneratorY, s.JeneratorYaricap, s.JeneratorSarjSuresi, s.JeneratorBosalmaHizi, s.JeneratorOlumEnerjisi, s.JeneratorTakviyeBit, s.JeneratorTakviyeKosucu, s.JeneratorCanOdulu };
+            for (int i = 0; i < adlar.Length; i++)
+            {
+                float veri = JsonSayiOku(json, "\"generator\"\\s*:\\s*\\{[^}]*\"" + adlar[i] + "\"\\s*:\\s*([0-9.]+)", adlar[i]);
+                Yakin(veri, degerler[i], 0.001f, "generator." + adlar[i]);
+            }
+            Yakin(JsonSayiOku(json, "\"id\"\\s*:\\s*\"root\"[^}]*\"arc\"\\s*:\\s*([0-9.]+)", "root.arc"), s.CekicYayDerece, 0.001f, "root.arc");
+        }
+
+        private static void BolgeSiniriKapaliykenGecilemezTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            DusmanVarligi d = TekDayanikliDusmanHazirla(sim, 20f);
+            d.Konum = new SimVektor2(-20f, 20f);
+            for (int i = 0; i < 180; i++) sim.Adim(1f / 60f, Yuru(SimVektor2.Ileri));
+            Yakin(sim.OyuncuKonum.Y, sim.Sabitler.BolgeSinirY - sim.Sabitler.OyuncuYaricap, 0.001f, "Kapali bolge siniri gecilememeli");
+            Dogrula(!sim.BolgeAcik, "Bolge jenerator dolmadan acilmamali");
+        }
+
+        private static void JeneratorTakviyeSarjOdulVeBolgeAcmaTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Sabitler.JeneratorTakviyeKosucu = 1;
+            DusmanVarligi bekci = TekDayanikliDusmanHazirla(sim, 20f);
+            bekci.Konum = new SimVektor2(-20f, 20f);
+            int once = sim.Dusmanlar.Count;
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            JeneratoreYurut(sim, olaylar);
+            Dogrula(sim.JeneratorUyandi && sim.Dusmanlar.Count == once + 5, "Ilk temas 5 takviye cagirmali");
+            Dogrula(!sim.JeneratorTamamlandi, "Jenerator aninda dolmamali");
+
+            // Takviyeyi etkisizlestir: yalniz sarj ve odul olculur.
+            for (int i = once; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            for (int i = 0; i < 600 && sim.Durum == SavasDurumu.DevamEdiyor; i++) sim.Adim(1f / 60f, HareketNiyeti.Bos, olaylar);
+            Dogrula(sim.JeneratorTamamlandi && sim.BolgeAcik, "Alanda beklemek jeneratoru doldurmali");
+            Dogrula(sim.Durum == SavasDurumu.KartSecimi && sim.SunulanKartlar.Count == 3, "Odul 3 kartlik secim olmali");
+            Dogrula(olaylar.FindAll(o => o.Tur == DalgaOlayTuru.JeneratorTamamlandi).Count == 1, "Tamamlanma tek kez bildirilmeli");
+
+            sim.KartSec(sim.SunulanKartlar[1].Id);
+            for (int i = 0; i < 180; i++) sim.Adim(1f / 60f, Yuru(SimVektor2.Ileri));
+            Dogrula(sim.OyuncuKonum.Y > sim.Sabitler.BolgeSinirY + 1f, "Acilan bolgeye gecilebilmeli");
+
+            sim.Baslat(SilahTuru.IgneTufegi);
+            Dogrula(sim.Sabitler.JeneratorGovdeYaricap < sim.Sabitler.JeneratorYaricap && !sim.BolgeAcik && sim.JeneratorSarj == 0f && !sim.JeneratorUyandi, "Yeni kosu jeneratoru sifirlamali");
+        }
+
+        private static void JeneratorAlanDisindaBosalirTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Sabitler.JeneratorTakviyeBit = 0;
+            sim.Sabitler.JeneratorTakviyeKosucu = 0;
+            DusmanVarligi bekci = TekDayanikliDusmanHazirla(sim, 20f);
+            bekci.Konum = new SimVektor2(-20f, 20f);
+            JeneratoreYurut(sim, null);
+            for (int i = 0; i < 60; i++) sim.Adim(1f / 60f, HareketNiyeti.Bos);
+            float dolu = sim.JeneratorSarj;
+            for (int i = 0; i < 150; i++) sim.Adim(1f / 60f, Yuru(new SimVektor2(-1f, 0f)));
+            Dogrula(dolu > 1f && sim.JeneratorSarj < dolu, "Alan terk edilince sarj bosalmali");
+        }
+
+        private static void CekicYalnizNisanYayiniVururTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Baslat(SilahTuru.KokCekici);
+            DusmanVarligi on = TekDayanikliDusmanHazirla(sim, 1.5f);
+            DusmanVarligi arka = sim.Dusmanlar[1];
+            arka.Hayatta = true;
+            arka.MaxCan = arka.Can = 500;
+            arka.Hiz = 0f;
+            arka.Konum = sim.OyuncuKonum + new SimVektor2(0f, -2.0f);
+            // Pirpir en yakini vurur (on); arkadaki yalniz cekicten hasar alabilir.
+            for (int i = 0; i < 20; i++) sim.Adim(0.02f, HareketNiyeti.Bos);
+            Dogrula(on.Can < 500, "Nisandaki dusman vurulmali");
+            Dogrula(arka.Can == 500, "Yayin arkasindaki dusman vurulmamali");
+            Yakin(sim.OyuncuBakis.Y, 1f, 0.001f, "Karakter hedefe bakmali");
         }
 
         // Durum elle kurulmaz: düşman otomatik saldırıyla ölür, Mira küreye yürür, mıknatıs toplar.

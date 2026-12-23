@@ -117,6 +117,18 @@
       }
     }
   },
+  "generator": {
+    "zoneLimitY": 2.6,
+    "x": 2.4,
+    "y": 1.2,
+    "radius": 1.6,
+    "chargeSeconds": 6,
+    "drainPerSecond": 0.5,
+    "killCharge": 0.5,
+    "ambushBit": 4,
+    "ambushRunner": 1,
+    "healReward": 20
+  },
   "ranked": {
     "waves": 10,
     "bossWaves": [

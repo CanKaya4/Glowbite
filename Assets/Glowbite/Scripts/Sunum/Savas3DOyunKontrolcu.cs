@@ -26,6 +26,7 @@ namespace Glowbite.Sunum
         [SerializeField] private AksiyonKamerasi3D kamera;
         [SerializeField] private SavasVfxYoneticisi vfx;
         [SerializeField] private SeraSesKontrolcu ses;
+        [SerializeField] private BolgeJeneratorGorunumu jenerator;
         [SerializeField] private bool sahne06KokCekiciModu = true;
         [SerializeField] private bool ikizDarbeBaslangicAcik;
 
@@ -144,8 +145,9 @@ namespace Glowbite.Sunum
             _sim.IkizDarbeAyarla(ikizDarbeBaslangicAcik);
             _sim.Duraklatildi = false;
             _sonOynananDalga = _sim.DalgaNo;
+            if (jenerator != null) jenerator.Kur(_sim);
             DusmanlariEsitle(0f);
-            if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuYon, 0f);
+            if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuBakis, 0f);
             HudGuncelle();
         }
 
@@ -270,11 +272,12 @@ namespace Glowbite.Sunum
             {
                 if (mira3D != null && _sim.Durum == SavasDurumu.DevamEdiyor)
                 {
-                    mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuYon, dt);
+                    mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuBakis, dt);
                 }
                 DusmanlariEsitle(dt);
             }
             XpEsitle(dt);
+            if (jenerator != null) jenerator.Guncelle(_sim);
             HudGuncelle();
         }
 
@@ -332,6 +335,7 @@ namespace Glowbite.Sunum
                         Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
                         pirpir3D?.AtesTepkisi(hedef + Vector3.up * 0.5f);
                         vfx?.PirpirYankiYayiGoster(bas, hedef, 0.19f);
+                        vfx?.MermiFirlat(bas, hedef + Vector3.up * 0.5f);
                         break;
                     }
 
@@ -360,6 +364,19 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.BossDarbeIndi:
                     vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), true);
                     kamera?.Sars(0.32f, 0.22f);
+                    break;
+
+                case DalgaOlayTuru.JeneratorSarjBasladi:
+                    kamera?.Sars(0.14f, 0.18f);
+                    vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0.3f, o.Hedef.Y), false);
+                    break;
+
+                case DalgaOlayTuru.JeneratorTamamlandi:
+                    jenerator?.Guncelle(_sim);
+                    kamera?.Sars(0.3f, 0.25f);
+                    vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0.3f, o.Hedef.Y), true);
+                    ses?.IsabetCal();
+                    if (_sim.Durum == SavasDurumu.KartSecimi) KartSeciminiAc();
                     break;
 
                 case DalgaOlayTuru.SeviyeAtlandi:

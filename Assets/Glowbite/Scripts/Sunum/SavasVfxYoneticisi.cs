@@ -20,6 +20,9 @@ namespace Glowbite.Sunum
         private static readonly Color KabukMurdum = new Color32(0x5B, 0x3A, 0x5E, 0xFF);
         private static readonly Color KabukKrem = new Color32(0xE8, 0xDC, 0xC4, 0xFF);
 
+        private readonly Transform[] _mermiler = new Transform[8];
+        private int _sonrakiMermi;
+        private Material _mermiMat;
         private float _igneKalan;
         private float _petKalan;
         private readonly List<GameObject> _aktifEfektler = new List<GameObject>();
@@ -228,6 +231,12 @@ namespace Glowbite.Sunum
             _petKalan = 0f;
             if (igneIzi != null) igneIzi.enabled = false;
             if (petIzi != null) petIzi.enabled = false;
+            foreach (Transform m in _mermiler)
+            {
+                if (m == null) continue;
+                m.DOKill();
+                m.gameObject.SetActive(false);
+            }
 
             for (int i = _aktifEfektler.Count - 1; i >= 0; i--)
             {
@@ -248,8 +257,41 @@ namespace Glowbite.Sunum
             igneIzi.enabled = true;
             igneIzi.SetPosition(0, baslangic);
             igneIzi.SetPosition(1, hedef + Vector3.up * 0.55f);
-            igneIzi.widthMultiplier = 0.22f;
+            igneIzi.widthMultiplier = 0.1f;
             _igneKalan = 0.13f;
+            MermiFirlat(baslangic, hedef + Vector3.up * 0.55f);
+        }
+
+        /// <summary>Hedefe dönük, uzatılmış ışık mermisi. Hasar simülasyonda zaten verildi; bu yalnız görsel.</summary>
+        public void MermiFirlat(Vector3 baslangic, Vector3 hedef)
+        {
+            if (efektKatmani != null && !efektKatmani.activeSelf) return;
+            Vector3 yon = hedef - baslangic;
+            if (yon.sqrMagnitude < 0.01f) return;
+
+            Transform m = _mermiler[_sonrakiMermi];
+            if (m == null)
+            {
+                GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                go.name = "VFX_Mermi";
+                Destroy(go.GetComponent<Collider>());
+                m = go.transform;
+                m.SetParent(EfektEbeveyni(), false);
+                if (_mermiMat == null) _mermiMat = UnlitOpakMateryal(SafranRenk);
+                Renderer r = go.GetComponent<Renderer>();
+                r.sharedMaterial = _mermiMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                _mermiler[_sonrakiMermi] = m;
+            }
+            _sonrakiMermi = (_sonrakiMermi + 1) % _mermiler.Length;
+
+            m.DOKill();
+            m.gameObject.SetActive(true);
+            m.position = baslangic;
+            m.rotation = Quaternion.LookRotation(yon);
+            m.localScale = new Vector3(0.14f, 0.14f, 0.48f);
+            m.DOMove(hedef, 0.1f).SetEase(Ease.Linear).OnComplete(() => m.gameObject.SetActive(false));
         }
 
         public void PetIziGoster(Vector3 baslangic, Vector3 hedef)

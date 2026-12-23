@@ -459,6 +459,7 @@ namespace Glowbite.Editor
                 }
             }
             cSo.ApplyModifiedPropertiesWithoutUndo();
+            JeneratorBagla(ctrl);
             Debug.Log($"SAVAS06_DEKOR_ENGEL_SAYISI: {dekorEngelleri.Count}");
 
             // 13. Kaydet ve pembe/Built-in shader kontrolü
@@ -466,6 +467,37 @@ namespace Glowbite.Editor
             AssetDatabase.SaveAssets();
             PembeMateryalKontrol();
             Debug.Log("SAVAS06_SAHNE_KURULDU");
+        }
+
+        [MenuItem("Glowbite/GorselV2/10 Jeneratoru Sahneye Bagla")]
+        public static void AcikSahneyeJeneratorBagla()
+        {
+            Savas3DOyunKontrolcu ctrl = UnityEngine.Object.FindFirstObjectByType<Savas3DOyunKontrolcu>();
+            if (ctrl == null)
+            {
+                Debug.LogError("JENERATOR_BAGLA: acik sahnede Savas3DOyunKontrolcu yok.");
+                return;
+            }
+            JeneratorBagla(ctrl);
+            EditorSceneManager.MarkSceneDirty(ctrl.gameObject.scene);
+            EditorSceneManager.SaveScene(ctrl.gameObject.scene);
+        }
+
+        private static void JeneratorBagla(Savas3DOyunKontrolcu ctrl)
+        {
+            BolgeJeneratorGorunumu g = ctrl.GetComponent<BolgeJeneratorGorunumu>();
+            if (g == null) g = ctrl.gameObject.AddComponent<BolgeJeneratorGorunumu>();
+            const string mat = "Assets/Glowbite/Materials/V2/";
+            SerializedObject gSo = new SerializedObject(g);
+            gSo.FindProperty("pirincMat").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(mat + "MatV2_Pirinc.mat");
+            gSo.FindProperty("camMat").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(mat + "MatV2_YagmurluCam.mat");
+            gSo.FindProperty("isikMat").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(mat + "MatV2_FenerGlow.mat");
+            gSo.FindProperty("font").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontBoldYolu);
+            gSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject cSo = new SerializedObject(ctrl);
+            cSo.FindProperty("jenerator").objectReferenceValue = g;
+            cSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void DokuImportlari(out Texture2D texMira, out Texture2D texBit, out Texture2D texTas, out Texture2D texGolge)
