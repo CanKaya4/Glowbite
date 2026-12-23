@@ -37,6 +37,10 @@ namespace Glowbite.Sunum
         [SerializeField] private Sprite altinZemin;
         [Tooltip("Sıra: K, N, P, M, E, Z")]
         [SerializeField] private Sprite[] dalIkonlari;
+        [Tooltip("Aynı sıra, renkli büyük kart ikonları (menü 16). Boş alan dalIkonlari'na döner")]
+        [SerializeField] private Sprite[] yolIkonlari;
+        [Tooltip("Seviye başlığının iki yanındaki yıldız (Free Casual GUI). Boşsa çizilmez")]
+        [SerializeField] private Sprite seviyeYildizi;
         [SerializeField] private ModernButonEfekti yenileButon;
         [SerializeField] private CanvasGroup yenileGrup;
         [SerializeField] private TMP_Text yenileYazi;
@@ -59,6 +63,7 @@ namespace Glowbite.Sunum
         };
 
         private float _acilisZamani;
+        private RectTransform[] _yildiz;
         private Image[] _pinZemin;
         private TMP_Text[] _pinYazi;
 
@@ -88,6 +93,41 @@ namespace Glowbite.Sunum
             };
         }
 
+        private Sprite YolIkonu(int dal) =>
+            yolIkonlari != null && dal < yolIkonlari.Length && yolIkonlari[dal] != null ? yolIkonlari[dal] : dalIkonlari[dal];
+
+        // Yıldızlar yazının gerçek genişliğine göre durur: iki haneli seviyede de binmez.
+        private void YildizlariYerlestir()
+        {
+            if (seviyeYildizi == null) return;
+            if (_yildiz == null)
+            {
+                _yildiz = new RectTransform[2];
+                for (int i = 0; i < 2; i++)
+                {
+                    _yildiz[i] = PinKutusu("Yildiz", seviyeBaslik.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84f, 84f));
+                    Image g = _yildiz[i].gameObject.AddComponent<Image>();
+                    g.sprite = seviyeYildizi;
+                    g.preserveAspect = true;
+                    g.raycastTarget = false;
+                }
+            }
+            float yari = seviyeBaslik.preferredWidth * 0.5f + 70f;
+            for (int i = 0; i < 2; i++)
+            {
+                Vector2 hedef = seviyeBaslik.rectTransform.rect.center;
+                _yildiz[i].localPosition = new Vector3(hedef.x + (i == 0 ? -yari : yari), hedef.y, 0f);
+                _yildiz[i].DOKill();
+                _yildiz[i].localScale = Vector3.zero;
+                _yildiz[i].DOScale(1f, 0.26f).SetDelay(0.08f).SetEase(Ease.OutBack).SetUpdate(true);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_yildiz != null) foreach (RectTransform y in _yildiz) y.DOKill();
+        }
+
         private bool Hazir => Time.unscaledTime - _acilisZamani >= SecimKorumaSn;
 
         public void Goster(DalgaSavasSimulasyonu sim)
@@ -96,6 +136,7 @@ namespace Glowbite.Sunum
             _acilisZamani = Time.unscaledTime;
             IcerigiSigdir();
             seviyeBaslik.text = "SEVİYE " + sim.Seviye;
+            YildizlariYerlestir();
 
             for (int i = 0; i < kartlar.Length; i++)
             {
@@ -129,7 +170,7 @@ namespace Glowbite.Sunum
                 k.birlesimEtiketi.SetActive(birlesim);
                 k.zemin.sprite = birlesim ? altinZemin : normalZemin;
                 k.ikonKutusu.color = DalKutu[dal];
-                k.ikon.sprite = dalIkonlari[dal];
+                k.ikon.sprite = YolIkonu(dal);
 
                 k.buton.KorumayiSifirla();
                 t.localScale = Vector3.one * 0.88f;

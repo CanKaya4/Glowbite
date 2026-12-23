@@ -6061,6 +6061,48 @@ MonoBehaviour:
   igneAtis: {fileID: 0}
   isabetKirilma: {fileID: 0}
   pirincTik: {fileID: 8300000, guid: 4ca2152461b728a4da5a1c15a079e771, type: 3}
+  savurma:
+    klipler: []
+    ses: 0
+    perde: 0
+    perdeOynama: 0
+    ara: 0
+    gecikme: 0
+  cekicIsabet:
+    klipler: []
+    ses: 0
+    perde: 0
+    perdeOynama: 0
+    ara: 0
+    gecikme: 0
+  yayAtis:
+    klipler: []
+    ses: 0
+    perde: 0
+    perdeOynama: 0
+    ara: 0
+    gecikme: 0
+  igneAtisYeni:
+    klipler: []
+    ses: 0
+    perde: 0
+    perdeOynama: 0
+    ara: 0
+    gecikme: 0
+  patlama:
+    klipler: []
+    ses: 0
+    perde: 0
+    perdeOynama: 0
+    ara: 0
+    gecikme: 0
+  seviye:
+    klipler: []
+    ses: 0
+    perde: 0
+    perdeOynama: 0
+    ara: 0
+    gecikme: 0
 --- !u!82 &498234175
 AudioSource:
   m_ObjectHideFlags: 0

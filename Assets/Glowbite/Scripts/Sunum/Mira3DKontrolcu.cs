@@ -39,29 +39,34 @@ namespace Glowbite.Sunum
         public const float DownSuresi = 1.10f;
         public const float CekicTutmaBitisSn = 0.215f;
 
-        // Hareket yayı: gövde hıza doğru eğilir, durunca hafifçe taşıp doğrulur.
-        private const float EgimDerece = 9f, EgimSertlik = 150f, EgimSonum = 14f;
-        // Savurma pozları: x saniye, y omurga dönüşü, z öne eğim, w ileri atılma.
+        // Kök yalnız Y ekseninde, en kısa açıdan döner. Eğilme ve savurma ayrı görsel pivotta her karede sıfırdan yazılır.
+        private const float NisanDonusHizi = 1080f, YuruyusDonusHizi = 720f;
+        // Çekilirken iki vuruş arasında yüz düşmanda kalır; her vuruşta 180 derece gidip gelmez.
+        private const float NisanBekletme = 0.7f;
+        private const float EgimDerece = 5f, EnCokEgim = 8f, EgimHizi = 14f, KalcaSiniri = 40f;
+        // Savurma pozları: x saniye, y gövde dönüşü, z öne eğim, w ileri atılma.
         // 180–215 ms arası sabittir: yerel tutma penceresi. İkinci savurma temastan 250 ms sonradır.
         private static readonly Vector4[] TekSavurma =
         {
-            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.12f, 26f, -9f, -0.05f), new Vector4(0.18f, -34f, 15f, 0.16f),
-            new Vector4(0.215f, -34f, 15f, 0.16f), new Vector4(0.48f, 0f, 0f, 0f)
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.12f, 16f, -5f, -0.05f), new Vector4(0.18f, -20f, 8f, 0.16f),
+            new Vector4(0.215f, -20f, 8f, 0.16f), new Vector4(0.48f, 0f, 0f, 0f)
         };
         private static readonly Vector4[] IkizSavurma =
         {
-            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.12f, 26f, -9f, -0.05f), new Vector4(0.18f, -34f, 15f, 0.16f),
-            new Vector4(0.215f, -34f, 15f, 0.16f), new Vector4(0.37f, -40f, -7f, 0f), new Vector4(0.43f, 34f, 15f, 0.16f),
-            new Vector4(0.465f, 34f, 15f, 0.16f), new Vector4(0.72f, 0f, 0f, 0f)
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.12f, 16f, -5f, -0.05f), new Vector4(0.18f, -20f, 8f, 0.16f),
+            new Vector4(0.215f, -20f, 8f, 0.16f), new Vector4(0.37f, -22f, -4f, 0f), new Vector4(0.43f, 20f, 8f, 0.16f),
+            new Vector4(0.465f, 20f, 8f, 0.16f), new Vector4(0.72f, 0f, 0f, 0f)
         };
         private const float GeriTepmeSuresi = 0.2f, SarsilmaSuresi = 0.3f;
 
         private int _ustKatman = -1;
         private bool _katmanArandi, _yonVar;
         private Transform _kalca, _omurga;
-        private Quaternion _govdeDonus = Quaternion.identity;
-        private Vector3 _govdeKonum;
-        private Vector2 _egim, _egimHiz;
+        private Transform _pivot;
+        private Vector2 _egim;
+        private float _aci, _hedefAci, _sonDonusIsareti = 1f, _nisanBekle;
+        private bool _arkayaDonuyor;
+        private Quaternion _kalcaHam, _kalcaYazilan, _omurgaHam, _omurgaYazilan;
         private float _bacakAcisi, _kosuYonu = 1f;
         private float _savurma = -1f, _tepme = -1f, _sarsilma = -1f;
         private bool _hareketli;
@@ -69,18 +74,26 @@ namespace Glowbite.Sunum
         private Vector3 _yon = Vector3.forward;
         private bool _aktifCekicIkiz;
 
+        /// <summary>Eğilme ve savurmanın uygulandığı görsel pivot; dinlenirken yerel dönüşü tam olarak identity'dir.</summary>
+        public Transform GorselPivot => _pivot;
+
         private void Awake()
         {
-            if (modelKoku != null)
-            {
-                _govdeDonus = modelKoku.localRotation;
-                _govdeKonum = modelKoku.localPosition;
-            }
+            PivotKur();
             foreach (Transform t in GetComponentsInChildren<Transform>(true))
             {
                 if (t.name == "Hips") _kalca = t;
                 else if (t.name == "Spine") _omurga = t;
             }
+        }
+
+        // Model, kökün altındaki boş pivota taşınır: Animator modeli, kök yönü, pivot eğilmeyi yazar; hiçbiri diğerini ezmez.
+        private void PivotKur()
+        {
+            if (modelKoku == null || modelKoku == transform || _pivot != null) return;
+            _pivot = new GameObject("GorselPivot").transform;
+            _pivot.SetParent(transform, false);
+            modelKoku.SetParent(_pivot, false);
         }
 
         // Üst gövde katmanı: saldırırken bacaklar yürümeye devam eder.
@@ -137,14 +150,10 @@ namespace Glowbite.Sunum
 
             if (efektli)
             {
-                Transform hedef = modelKoku != null ? modelKoku : transform;
+                Transform hedef = _pivot != null ? _pivot : transform;
                 hedef.DOKill();
                 hedef.localScale = Vector3.one * 0.92f;
                 hedef.DOScale(1f, 0.22f).SetEase(Ease.OutBack);
-                if (hedef == transform)
-                {
-                    transform.DORotate(new Vector3(0f, transform.eulerAngles.y + 360f, 0f), 0.38f, RotateMode.FastBeyond360).SetEase(Ease.OutCubic);
-                }
             }
         }
 
@@ -187,7 +196,7 @@ namespace Glowbite.Sunum
         {
             _sarsilma = 0f;
             SaldiriKlibi(HitHash);
-            Transform hedef = modelKoku != null ? modelKoku : transform;
+            Transform hedef = _pivot != null ? _pivot : transform;
             hedef.DOKill(true);
             hedef.DOPunchScale(new Vector3(0.14f, -0.10f, 0.14f), 0.16f, 5, 0.5f);
         }
@@ -217,11 +226,14 @@ namespace Glowbite.Sunum
         /// <summary>Yeni koşu: düşme/zafer pozundan çıkar.</summary>
         public void Sifirla()
         {
-            Transform hedef = modelKoku != null ? modelKoku : transform;
+            Transform hedef = _pivot != null ? _pivot : transform;
             hedef.DOKill(true);
             _yon = Vector3.forward;
             _aktifCekicIkiz = false;
-            _egim = _egimHiz = _hizHedef = Vector2.zero;
+            _egim = _hizHedef = Vector2.zero;
+            _aci = _hedefAci = _nisanBekle = 0f;
+            transform.rotation = Quaternion.identity;
+            if (_pivot != null) _pivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             _bacakAcisi = 0f;
             _kosuYonu = 1f;
             _savurma = _tepme = _sarsilma = -1f;
@@ -242,16 +254,10 @@ namespace Glowbite.Sunum
             animator.Update(0f);
         }
 
-        public void Guncelle(SimVektor2 konum, SimVektor2 hiz, SimVektor2 bakis, float dt)
+        public void Guncelle(SimVektor2 konum, SimVektor2 hiz, SimVektor2 bakis, bool nisanda, float dt)
         {
             transform.position = new Vector3(konum.X, 0f, konum.Y);
-
-            if (BakisGecerli(bakis))
-            {
-                Vector3 h = new Vector3(bakis.X, 0f, bakis.Y).normalized;
-                _yon = Vector3.Slerp(_yon, h, 1f - Mathf.Exp(-16f * dt));
-                transform.rotation = Quaternion.LookRotation(_yon, Vector3.up);
-            }
+            YonuGuncelle(hiz, bakis, nisanda, dt);
 
             if (animator != null && animator.isActiveAndEnabled)
             {
@@ -280,6 +286,42 @@ namespace Glowbite.Sunum
 
         private Vector2 _hizHedef;
 
+        // Nişandayken hedefe, yürürken gidilen yöne döner; dururken son yönünü korur.
+        private void YonuGuncelle(SimVektor2 hiz, SimVektor2 bakis, bool nisanda, float dt)
+        {
+            if (nisanda) _nisanBekle = NisanBekletme;
+            else _nisanBekle = Mathf.Max(0f, _nisanBekle - dt);
+
+            bool yuruyor = hiz.UzunlukKare > 0.3f;
+            if (nisanda && BakisGecerli(bakis)) _hedefAci = Mathf.Atan2(bakis.X, bakis.Y) * Mathf.Rad2Deg;
+            else if (yuruyor && _nisanBekle <= 0f) _hedefAci = Mathf.Atan2(hiz.X, hiz.Y) * Mathf.Rad2Deg;
+
+            float adim = (nisanda ? NisanDonusHizi : YuruyusDonusHizi) * dt;
+            float fark = Mathf.DeltaAngle(_aci, _hedefAci);
+            // Tam arkaya dönüşte iki yan eşittir: önceki dönüşün tersi seçilir ki ardışık dönüşler tura birikmesin.
+            if (Mathf.Abs(fark) > 170f)
+            {
+                if (!_arkayaDonuyor) _sonDonusIsareti = -_sonDonusIsareti;
+                _arkayaDonuyor = true;
+                float ilk = Mathf.Min(adim, 15f);
+                _aci += _sonDonusIsareti * ilk;
+                adim -= ilk;
+            }
+            else
+            {
+                _arkayaDonuyor = false;
+                if (Mathf.Abs(fark) > 1f) _sonDonusIsareti = Mathf.Sign(fark);
+            }
+
+            Quaternion simdi = Quaternion.AngleAxis(_aci, Vector3.up);
+            Quaternion yeni = Quaternion.RotateTowards(simdi, Quaternion.AngleAxis(_hedefAci, Vector3.up), adim);
+            _yon = yeni * Vector3.forward;
+            _yon.y = 0f;
+            _yon.Normalize();
+            _aci = Mathf.Atan2(_yon.x, _yon.z) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.AngleAxis(_aci, Vector3.up);
+        }
+
         // Mira hedefe bakarken başka yöne koşabilir: kalça koşu yönüne döner, geri geri giderken adım ters oynar.
         private void BacakYonu(SimVektor2 hiz, float dt)
         {
@@ -291,44 +333,57 @@ namespace Glowbite.Sunum
                 float esik = _kosuYonu < 0f ? 95f : 115f;
                 _kosuYonu = Mathf.Abs(fark) > esik ? -1f : 1f;
                 hedef = _kosuYonu < 0f ? fark - Mathf.Sign(fark) * 180f : fark;
-                hedef = Mathf.Clamp(hedef, -80f, 80f);
+                hedef = Mathf.Clamp(hedef, -KalcaSiniri, KalcaSiniri);
             }
             _bacakAcisi = Mathf.Lerp(_bacakAcisi, hedef, 1f - Mathf.Exp(-14f * dt));
             UstKatman();
             if (_yonVar) animator.SetFloat(YonHash, _kosuYonu);
         }
 
-        // Kemikler Animator'dan sonra, yalnız sunumda döndürülür; simülasyon konumu ve yönü değişmez.
+        // Animator'dan sonra çalışır; simülasyon konumu ve yönü değişmez.
         private void LateUpdate()
         {
+            if (_pivot == null) return;
             float dt = Mathf.Min(Time.deltaTime, 0.033f);
-            if (modelKoku == null) return;
 
-            _egimHiz += ((_hizHedef - _egim) * EgimSertlik - _egimHiz * EgimSonum) * dt;
-            _egim += _egimHiz * dt;
+            // Yerel eğilme: x öne, y yana. Taşma yok; dururken tam sıfıra oturur.
+            Vector3 yerel = Quaternion.Inverse(transform.rotation) * new Vector3(_hizHedef.x, 0f, _hizHedef.y);
+            Vector2 hedef = Vector2.ClampMagnitude(new Vector2(yerel.z, yerel.x), 1f) * EgimDerece;
+            _egim = Vector2.Lerp(_egim, hedef, 1f - Mathf.Exp(-EgimHizi * dt));
+            if (hedef == Vector2.zero && _egim.sqrMagnitude < 0.0025f) _egim = Vector2.zero;
+
             Vector4[] poz = _aktifCekicIkiz ? IkizSavurma : TekSavurma;
             Vector4 savurma = _savurma >= 0f ? Ornekle(poz, _savurma) : Vector4.zero;
-            Vector3 eksen = new Vector3(_egim.y, 0f, -_egim.x);
-            Quaternion yatma = Quaternion.AngleAxis(Mathf.Min(eksen.magnitude, 1.3f) * EgimDerece, eksen.sqrMagnitude > 1e-6f ? eksen.normalized : Vector3.right);
-            modelKoku.rotation = yatma * transform.rotation * _govdeDonus;
-            modelKoku.localPosition = _govdeKonum + Vector3.forward * savurma.w;
+            float egilmeX = _egim.x + savurma.z;
+            if (_tepme >= 0f) egilmeX -= 5f * Sonum(_tepme / GeriTepmeSuresi);
+            if (_sarsilma >= 0f) egilmeX -= 7f * Sonum(_sarsilma / SarsilmaSuresi);
+            egilmeX = Mathf.Clamp(egilmeX, -EnCokEgim, EnCokEgim);
+            _pivot.localRotation = Quaternion.Euler(egilmeX, savurma.y, -_egim.y);
+            _pivot.localPosition = Vector3.forward * savurma.w;
 
-            KemikleriDondur(savurma.y, savurma.z);
+            KalcaDondur();
             Ilerlet(ref _savurma, dt, poz[poz.Length - 1].x);
             Ilerlet(ref _tepme, dt, GeriTepmeSuresi);
             Ilerlet(ref _sarsilma, dt, SarsilmaSuresi);
         }
 
-        private void KemikleriDondur(float donus, float egim)
+        // Yana koşuda yalnız bacaklar gidiş yönüne döner, gövde düz kalır. Animator bu kare kemiği yazmadıysa
+        // önceki sonuç üstüne eklenmez: dönüş hiçbir koşulda birikmez.
+        private void KalcaDondur()
         {
             if (_kalca == null || _omurga == null) return;
-            Quaternion ust = _omurga.rotation;
-            if (Mathf.Abs(_bacakAcisi) > 0.1f) _kalca.rotation = Quaternion.AngleAxis(_bacakAcisi, Vector3.up) * _kalca.rotation;
-
-            if (_tepme >= 0f) egim -= 10f * Sonum(_tepme / GeriTepmeSuresi);
-            if (_sarsilma >= 0f) egim -= 14f * Sonum(_sarsilma / SarsilmaSuresi);
-            // Omurga bacak dönüşünden etkilenmez: silah hedefe bakmayı sürdürür.
-            _omurga.rotation = Quaternion.AngleAxis(donus, Vector3.up) * Quaternion.AngleAxis(egim, transform.right) * ust;
+            if (_kalca.localRotation != _kalcaYazilan) _kalcaHam = _kalca.localRotation;
+            if (_omurga.localRotation != _omurgaYazilan) _omurgaHam = _omurga.localRotation;
+            _kalca.localRotation = _kalcaHam;
+            _omurga.localRotation = _omurgaHam;
+            if (Mathf.Abs(_bacakAcisi) > 0.1f)
+            {
+                Quaternion ust = _omurga.rotation;
+                _kalca.rotation = Quaternion.AngleAxis(_bacakAcisi, transform.up) * _kalca.rotation;
+                _omurga.rotation = ust;
+            }
+            _kalcaYazilan = _kalca.localRotation;
+            _omurgaYazilan = _omurga.localRotation;
         }
 
         private static Vector4 Ornekle(Vector4[] poz, float t)

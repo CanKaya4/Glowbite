@@ -452,12 +452,12 @@ namespace Glowbite.Editor
                     {
                         if (ms == 180)
                         {
-                            vfx.CekicYayiGoster(miraKon, hedefYon, 0f);
+                            vfx.CekicYayiGoster(miraKon, hedefYon, 2.2f, 140f);
                             vfx.KabukSicramaEfekti(hedefKon);
                         }
                         else if (ms == 215)
                         {
-                            vfx.CekicYayiGoster(miraKon, hedefYon, 0f);
+                            vfx.CekicYayiGoster(miraKon, hedefYon, 2.2f, 140f);
                         }
                         else if (ms == 430)
                         {
@@ -481,7 +481,7 @@ namespace Glowbite.Editor
                 if (vfx != null) vfx.Temizle();
                 if (kam != null) kam.KonumUygula();
                 mira.PozOrnekle("TwinStrike", 0.180f);
-                if (vfx != null) vfx.CekicYayiGoster(miraKon, hedefYon, 0.30f);
+                if (vfx != null) vfx.CekicYayiGoster(miraKon, hedefYon, 2.2f, 140f);
                 yield return null;
                 yield return null;
                 Dictionary<string, int[]> targets9x20 = oyun.HedefKutulariniOlc(1080, 2400);

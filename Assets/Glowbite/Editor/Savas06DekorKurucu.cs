@@ -65,7 +65,6 @@ namespace Glowbite.Editor
             so.FindProperty("geciciKasaMat").objectReferenceValue = Savas06MimariKurucu.Turev("MatSavas06_KirmiziKasa", "MatSavas06_BitPalet", new Color(1.7f, 0.30f, 0.26f, 1f));
             so.FindProperty("geciciYuva").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Saksi.fbx");
             so.FindProperty("geciciYuvaMat").objectReferenceValue = Savas06MimariKurucu.Turev("MatSavas06_BocekYuvasi", "MatSavas06_BitPalet", new Color(0.62f, 0.34f, 0.72f, 1f));
-            so.FindProperty("patlamaEfekti").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/GabrielAguiarProductions/FreeQuickEffectsVol1/Prefabs/vfx_Explosion_01.prefab");
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var c = new SerializedObject(ctrl);

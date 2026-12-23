@@ -359,6 +359,8 @@ namespace Glowbite.Simulasyon
         private float _nisanKalan;
         /// <summary>Karakterin baktığı yön: saldırırken hedef, aksi halde yürüyüş yönü.</summary>
         public SimVektor2 OyuncuBakis => _nisanKalan > 0f ? _nisanYon : OyuncuYon;
+        /// <summary>Bakış yönü bir saldırı hedefinden geliyor (yalnız görünüm okur).</summary>
+        public bool Nisanda => _nisanKalan > 0f;
 
         public int DalgaKalanDusmanSayisi
         {

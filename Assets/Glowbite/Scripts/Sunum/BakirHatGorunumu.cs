@@ -25,6 +25,9 @@ namespace Glowbite.Sunum
         private float _genislik;
         private float _bosalmaKalan;
         private float _uyari = -1f;
+        private System.Action<Vector3> _kivilcim;
+        private int _kivilcimSira;
+        private static readonly float[] KivilcimYerleri = { 0.12f, 0.45f, 0.8f };
 
         public static BakirHatGorunumu Olustur(DalgaSavasSimulasyonu sim, Transform ebeveyn)
         {
@@ -88,8 +91,10 @@ namespace Glowbite.Sunum
         }
 
         /// <summary>Süre doldu: enerji jeneratörden uçlara akar, sonra hat söner.</summary>
-        public void Bosalt()
+        public void Bosalt(System.Action<Vector3> kivilcim)
         {
+            _kivilcim = kivilcim;
+            _kivilcimSira = 0;
             _bosalmaKalan = BosalmaSuresi;
             _uyari = -1f;
             for (int i = 0; i < _ok.Length; i++) _ok[i].enabled = false;
@@ -100,7 +105,20 @@ namespace Glowbite.Sunum
         {
             if (_hatlar == null) return;
             if (_bosalmaKalan > 0f) _bosalmaKalan = Mathf.Max(0f, _bosalmaKalan - Time.deltaTime);
+            KivilcimSac();
             Ciz();
+        }
+
+        // Akan uç geçtikçe her hatta aynı anda çakar.
+        private void KivilcimSac()
+        {
+            if (_kivilcim == null || _bosalmaKalan <= 0f) return;
+            float t = (BosalmaSuresi - _bosalmaKalan) / AkisSuresi;
+            while (_kivilcimSira < KivilcimYerleri.Length && t >= KivilcimYerleri[_kivilcimSira])
+            {
+                for (int i = 0; i < _hatlar.Length; i++) _kivilcim(Nokta(i, KivilcimYerleri[_kivilcimSira]));
+                _kivilcimSira++;
+            }
         }
 
         private void Ciz()

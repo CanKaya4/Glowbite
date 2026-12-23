@@ -361,8 +361,6 @@ namespace Glowbite.Editor
             SerializedObject vSo = new SerializedObject(vfx);
             vSo.FindProperty("igneIzi").objectReferenceValue = igneLr;
             vSo.FindProperty("petIzi").objectReferenceValue = petLr;
-            vSo.FindProperty("hitEfektPrefab").objectReferenceValue = hitFxSrc;
-            vSo.FindProperty("olumEfektPrefab").objectReferenceValue = deathFxSrc;
             vSo.FindProperty("xpKristalMat").objectReferenceValue = matXp;
             vSo.FindProperty("hasarFont").objectReferenceValue = font;
             vSo.ApplyModifiedPropertiesWithoutUndo();

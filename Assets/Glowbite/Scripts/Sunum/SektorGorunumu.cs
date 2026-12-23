@@ -15,7 +15,6 @@ namespace Glowbite.Sunum
         [SerializeField] private Material geciciKasaMat;
         [SerializeField] private GameObject geciciYuva;
         [SerializeField] private Material geciciYuvaMat;
-        [SerializeField] private GameObject patlamaEfekti;
 
         private static readonly Color Mercan = new Color32(0xFF, 0x4F, 0x5A, 0xFF);
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
@@ -90,7 +89,7 @@ namespace Glowbite.Sunum
             IsaretGuncelle(sim);
         }
 
-        public void HatBosaldi() => _hatlar?.Bosalt();
+        public void HatBosaldi(System.Action<Vector3> kivilcim) => _hatlar?.Bosalt(kivilcim);
 
         private void KasaGuncelle(KasaGorseli g, PatlayanKasa k, SavasSabitleri s)
         {
@@ -158,9 +157,6 @@ namespace Glowbite.Sunum
         {
             Dalga(yer, yaricap, Color.white, 0.28f, 0f);
             Dalga(yer, yaricap * 1.25f, Mercan, 0.45f, 0.55f);
-            if (patlamaEfekti == null) return;
-            GameObject fx = Instantiate(patlamaEfekti, yer + Vector3.up * 0.4f, Quaternion.identity, _kok != null ? _kok.transform : null);
-            Destroy(fx, 2.5f);
         }
 
         public void YuvadanCikti(Vector3 yer) => Dalga(yer, 1.7f, Mercan, 0.3f, 0.4f);

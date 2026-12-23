@@ -5,13 +5,11 @@ using UnityEngine;
 
 namespace Glowbite.Sunum
 {
-    public sealed class SavasVfxYoneticisi : MonoBehaviour
+    public sealed partial class SavasVfxYoneticisi : MonoBehaviour
     {
         [SerializeField] private GameObject efektKatmani;
         [SerializeField] private LineRenderer igneIzi;
         [SerializeField] private LineRenderer petIzi;
-        [SerializeField] private GameObject hitEfektPrefab;
-        [SerializeField] private GameObject olumEfektPrefab;
         [SerializeField] private Material xpKristalMat;
         [SerializeField] private TMP_FontAsset hasarFont;
 
@@ -52,7 +50,7 @@ namespace Glowbite.Sunum
             }
         }
 
-        public void CekicYayiGoster(Vector3 merkez, Vector3 yon, float sureSn = 0.12f, float yaricap = 2.2f)
+        public void CekicYayiGoster(Vector3 merkez, Vector3 yon, float yaricap, float aci)
         {
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
 
@@ -60,16 +58,18 @@ namespace Glowbite.Sunum
             if (yon.sqrMagnitude < 0.0001f) yon = Vector3.forward;
             yon.Normalize();
 
+            if (Savurma(merkez, yon, 0.5f, yaricap, aci, NaneRenk)) return;
+
             // Halka dış kenarı çekiç menzilidir: görülen yay vurulan alandır.
             VfxHalka yay = VfxHalka.Olustur("VFX_CekicYayi", EfektEbeveyni());
             yay.transform.position = new Vector3(merkez.x, 0.55f, merkez.z);
             yay.transform.rotation = Quaternion.LookRotation(yon);
             Color ic = NaneRenk; ic.a = 0f;
             Color dis = NaneRenk; dis.a = 0.55f;
-            yay.Ciz(yaricap * 0.42f, yaricap, 140f, ic, new Color(0.93f, 1f, 0.97f, 0.95f), dis);
+            yay.Ciz(yaricap * 0.42f, yaricap, aci, ic, new Color(0.93f, 1f, 0.97f, 0.95f), dis);
             _aktifEfektler.RemoveAll(o => o == null);
             _aktifEfektler.Add(yay.gameObject);
-            if (sureSn > 0.001f) yay.Oynat(sureSn, 0.9f, 0.45f);
+            yay.Oynat(0.12f, 0.9f, 0.45f);
         }
 
         /// <summary>Yay Bıçağı: bakır yay; Hilal turunda nane ve bakır iki halka tam çember süpürür.</summary>
@@ -78,7 +78,13 @@ namespace Glowbite.Sunum
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
             if (!tamTur)
             {
+                if (Savurma(merkez, yon, 0.44f, yaricap, aci, BakirRenk)) return;
                 HalkaCiz("VFX_YayBicagi", merkez, yon, 0.48f, yaricap * 0.62f, yaricap, aci, BakirRenk, 0.16f, 0.5f);
+                return;
+            }
+            if (Savurma(merkez, yon, 0.48f, yaricap, 360f, HilalNane))
+            {
+                Savurma(merkez, -yon, 0.44f, yaricap * 0.72f, 360f, BakirRenk);
                 return;
             }
             HalkaCiz("VFX_HilalDis", merkez, yon, 0.52f, yaricap * 0.72f, yaricap, 360f, HilalNane, 0.34f, 0.55f);
@@ -89,6 +95,11 @@ namespace Glowbite.Sunum
         public void IkizDarbeBirlesmesi(Vector3 merkez, Vector3 yon, float yaricap, float aci)
         {
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
+            if (Savurma(merkez, yon, 0.52f, yaricap, aci, BakirRenk))
+            {
+                Savurma(merkez + yon * yaricap, -yon, 0.56f, yaricap, aci, SafranRenk);
+                return;
+            }
             HalkaCiz("VFX_IkizIz", merkez, yon, 0.56f, yaricap * 0.78f, yaricap, aci, BakirRenk, 0.26f, 0f);
             HalkaCiz("VFX_IkizYanki", merkez + yon * yaricap, -yon, 0.6f, yaricap * 0.78f, yaricap, aci, SafranRenk, 0.26f, 0.45f);
         }
@@ -228,6 +239,7 @@ namespace Glowbite.Sunum
         {
             _igneKalan = 0f;
             _petKalan = 0f;
+            _havuz.Temizle();
             if (igneIzi != null) igneIzi.enabled = false;
             if (petIzi != null) petIzi.enabled = false;
             foreach (Transform m in _mermiler)
@@ -243,6 +255,7 @@ namespace Glowbite.Sunum
                 if (go != null)
                 {
                     go.transform.DOKill();
+                    if (go.TryGetComponent(out TMP_Text yazi)) DOTween.Kill(yazi);
                     Destroy(go);
                 }
             }
@@ -299,26 +312,6 @@ namespace Glowbite.Sunum
             PirpirYankiYayiGoster(baslangic, hedef, 0.19f);
         }
 
-        public void IsabetEfekti(Vector3 konum)
-        {
-            if (efektKatmani != null && !efektKatmani.activeSelf) return;
-            if (hitEfektPrefab == null) return;
-            GameObject fx = Instantiate(hitEfektPrefab, konum + Vector3.up * 0.55f, Quaternion.identity, EfektEbeveyni());
-            _aktifEfektler.Add(fx);
-            Destroy(fx, 1.2f);
-        }
-
-        public void OlumEfekti(Vector3 konum, bool buyuk)
-        {
-            if (efektKatmani != null && !efektKatmani.activeSelf) return;
-            GameObject pref = olumEfektPrefab != null ? olumEfektPrefab : hitEfektPrefab;
-            if (pref == null) return;
-            GameObject fx = Instantiate(pref, konum + Vector3.up * 0.5f, Quaternion.identity, EfektEbeveyni());
-            fx.transform.localScale = Vector3.one * (buyuk ? 2.1f : 1.15f);
-            _aktifEfektler.Add(fx);
-            Destroy(fx, 1.6f);
-        }
-
         public void HasarSayisiGoster(Vector3 konum, int deger, bool kritik)
         {
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
@@ -372,6 +365,7 @@ namespace Glowbite.Sunum
 
         private void Update()
         {
+            _havuz.Guncelle();
             if (_igneKalan > 0f && igneIzi != null)
             {
                 _igneKalan -= Time.deltaTime;
