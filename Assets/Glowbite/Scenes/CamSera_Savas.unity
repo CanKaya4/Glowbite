@@ -9073,6 +9073,7 @@ GameObject:
   - component: {fileID: 772974015}
   - component: {fileID: 772974014}
   - component: {fileID: 772974017}
+  - component: {fileID: 772974018}
   m_Layer: 0
   m_Name: Savas3DYoneticisi
   m_TagString: Untagged
@@ -9101,6 +9102,8 @@ MonoBehaviour:
   jenerator: {fileID: 772974017}
   sahne06KokCekiciModu: 1
   ikizDarbeBaslangicAcik: 0
+  mimari: {fileID: 772974018}
+  bossKabukMat: {fileID: 2100000, guid: 410e9be098de366488f7af694a8a990f, type: 2}
   arenaYariGenislik: 5.2
   arenaYariDerinlik: 7.6
   dekorEngelleri:
@@ -9240,6 +9243,29 @@ MonoBehaviour:
   camMat: {fileID: 2100000, guid: 2141a71b9ff4a1043bacf5375fedae3d, type: 2}
   isikMat: {fileID: 2100000, guid: 97d1b51ba32f08348aeda9892f5296dd, type: 2}
   font: {fileID: 11400000, guid: e4e2664eefcc7d745966a8d2213f076f, type: 2}
+--- !u!114 &772974018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 772974013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38e009ba56b1148419dbdb003fff1abf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Glowbite.Sunum.SeraMimariGorunumu
+  demirMat: {fileID: 2100000, guid: 939f45858ce71c8479e54788d97014db, type: 2}
+  pirincMat: {fileID: 2100000, guid: 756acac6075581f48b93315323557960, type: 2}
+  camMat: {fileID: 2100000, guid: 2141a71b9ff4a1043bacf5375fedae3d, type: 2}
+  isikMat: {fileID: 2100000, guid: 97d1b51ba32f08348aeda9892f5296dd, type: 2}
+  bordurMat: {fileID: 2100000, guid: 2ebf55699bdb37a4fb8279c103588d21, type: 2}
+  yolMat: {fileID: 2100000, guid: 07e41664a92eb0d42aa972beb7f15c6a, type: 2}
+  yaprakMat: {fileID: 2100000, guid: 54e26a0d2b0c5a64f89a07c1cc7491b2, type: 2}
+  anaIsik: {fileID: 1780421140}
+  kuzeyIsik: {r: 0.72, g: 0.93, b: 0.9, a: 1}
+  kuzeyGok: {r: 0.24, g: 0.5, b: 0.5, a: 1}
+  kuzeyUfuk: {r: 0.18, g: 0.39, b: 0.38, a: 1}
 --- !u!1001 &774980093
 PrefabInstance:
   m_ObjectHideFlags: 0

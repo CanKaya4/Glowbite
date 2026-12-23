@@ -123,6 +123,21 @@
       }
     }
   },
+  "boss": {
+    "id": "Tokmak",
+    "slamRadius": 2.6,
+    "slamWarn": 1.0,
+    "slamCooldown": 2.8,
+    "chargeMinDistance": 3.2,
+    "chargeMaxDistance": 9,
+    "chargeWarn": 1.1,
+    "chargeLength": 7.5,
+    "chargeHalfWidth": 1.35,
+    "chargeSpeed": 12,
+    "chargeDamage": 24,
+    "chargeCooldown": 2.6,
+    "recoverSeconds": 1.2
+  },
   "generator": {
     "zoneLimitY": 2.6,
     "x": 2.4,

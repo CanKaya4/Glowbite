@@ -58,7 +58,112 @@ namespace Glowbite.Tests
             Calistir("JeneratorSokDalgasiTesti", JeneratorSokDalgasiTesti, ref gecen);
             Calistir("KuzeyOduluTekSeferTesti", KuzeyOduluTekSeferTesti, ref gecen);
 
+            Calistir("BossVerisiUyumTesti", () => BossVerisiUyumTesti(kurallarJsonYolu), ref gecen);
+            Calistir("BossDalgaAkisiTekBossVeZaferTesti", BossDalgaAkisiTekBossVeZaferTesti, ref gecen);
+            Calistir("BossHucumUyariSonraIsabetTesti", BossHucumUyariSonraIsabetTesti, ref gecen);
+            Calistir("BossHucumdanYanaKacilirTesti", BossHucumdanYanaKacilirTesti, ref gecen);
+            Calistir("IgneTufegiVeriMenzilVePeriyotTesti", IgneTufegiVeriMenzilVePeriyotTesti, ref gecen);
+
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
+        }
+
+        private static void BossVerisiUyumTesti(string kurallarJsonYolu)
+        {
+            string yol = string.IsNullOrEmpty(kurallarJsonYolu) ? Path.Combine("TasarimVerisi", "kurallar.json") : kurallarJsonYolu;
+            string json = File.ReadAllText(yol);
+            SavasSabitleri s = SavasSabitleri.Varsayilan();
+            string[] adlar = { "slamRadius", "slamWarn", "slamCooldown", "chargeMinDistance", "chargeMaxDistance", "chargeWarn", "chargeLength", "chargeHalfWidth", "chargeSpeed", "chargeDamage", "chargeCooldown", "recoverSeconds" };
+            float[] degerler = { s.BossDarbeYaricap, s.BossDarbeUyari, s.BossDarbeSoguma, s.BossHucumMinMesafe, s.BossHucumMaxMesafe, s.BossHucumUyari, s.BossHucumUzunluk, s.BossHucumYariGenislik, s.BossHucumHizi, s.BossHucumHasar, s.BossHucumSoguma, s.BossToparlanma };
+            for (int i = 0; i < adlar.Length; i++)
+            {
+                float veri = JsonSayiOku(json, "\"boss\"\\s*:\\s*\\{[^}]*\"" + adlar[i] + "\"\\s*:\\s*([0-9.]+)", adlar[i]);
+                Yakin(veri, degerler[i], 0.001f, "boss." + adlar[i]);
+            }
+        }
+
+        private static DusmanVarligi BosaIlerle(DalgaSavasSimulasyonu sim, List<DalgaOlayi> olaylar)
+        {
+            for (int d = 1; d < 5; d++)
+            {
+                for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+                sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            }
+            return sim.Dusmanlar.Find(x => x.Tur == DusmanTuru.Tokmak);
+        }
+
+        // Yalnız boss kalır; 5 birim kuzeyden hücum hazırlığına başlar.
+        private static DusmanVarligi HucumKur(DalgaSavasSimulasyonu sim, List<DalgaOlayi> olaylar)
+        {
+            sim.Baslat(SilahTuru.KokCekici);
+            DusmanVarligi boss = BosaIlerle(sim, null);
+            for (int i = 0; i < sim.Dusmanlar.Count; i++) if (sim.Dusmanlar[i] != boss) sim.Dusmanlar[i].Hayatta = false;
+            boss.Konum = sim.OyuncuKonum + new SimVektor2(0f, 5f);
+            boss.SaldiriSoguma = 0f;
+            sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(boss.SaldiriHazirliyor && boss.HucumHazirligi, "Uzaktaki oyuncuya hucum hazirligi baslamali");
+            return boss;
+        }
+
+        private static void BossDalgaAkisiTekBossVeZaferTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            DusmanVarligi boss = BosaIlerle(sim, olaylar);
+            Dogrula(boss != null && sim.Dusmanlar.FindAll(x => x.Tur == DusmanTuru.Tokmak).Count == 1, "5. dalgada tek boss olmali");
+            Dogrula(olaylar.Exists(o => o.Tur == DalgaOlayTuru.DalgaBasladi && o.Deger == 5), "Boss dalgasi bildirilmeli");
+            for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            boss.Hayatta = true;
+            sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(sim.Durum == SavasDurumu.DevamEdiyor, "Boss hayattayken zafer olmamali");
+            boss.Hayatta = false;
+            sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(sim.Durum == SavasDurumu.Zafer, "Boss dusunce zafer olmali");
+        }
+
+        private static void BossHucumUyariSonraIsabetTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            DusmanVarligi boss = HucumKur(sim, olaylar);
+            Dogrula(boss.UyariSuresi >= DalgaSavasSimulasyonu.MinUyariSuresi, "Hucum uyarisi en az 0.85 sn olmali");
+            Dogrula(boss.HedefNokta.Y < sim.OyuncuKonum.Y, "Hucum hatti oyuncunun otesine uzanmali");
+
+            int can = sim.OyuncuCan;
+            float t = 0.02f;
+            while (t < boss.UyariSuresi - 0.03f) { sim.Adim(0.02f, HareketNiyeti.Bos, olaylar); t += 0.02f; }
+            Dogrula(sim.OyuncuCan == can && !boss.Hucumda, "Uyari bitmeden hasar verilmemeli");
+
+            for (int i = 0; i < 60; i++) sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(sim.OyuncuCan == can - sim.Sabitler.BossHucumHasar, "Hatta kalan oyuncu tek kez hucum hasari almali: " + sim.OyuncuCan);
+            Dogrula(!boss.Hucumda && boss.ToparlanmaKalan > 0f, "Hucum sonrasi toparlanma olmali");
+            Yakin(SimVektor2.Mesafe(boss.Konum, boss.HedefNokta), 0f, 0.01f, "Boss hattin ucunda durmali");
+            Dogrula(olaylar.FindAll(o => o.Tur == DalgaOlayTuru.BossHucumBasladi).Count == 1, "Hucum tek kez bildirilmeli");
+        }
+
+        private static void BossHucumdanYanaKacilirTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            DusmanVarligi boss = HucumKur(sim, null);
+            int can = sim.OyuncuCan;
+            for (int i = 0; i < 40; i++) sim.Adim(0.02f, Yuru(new SimVektor2(1f, 0f)));
+            for (int i = 0; i < 60; i++) sim.Adim(0.02f, HareketNiyeti.Bos);
+            Dogrula(!boss.Hucumda && boss.ToparlanmaKalan > 0f, "Hucum tamamlanmali");
+            Dogrula(sim.OyuncuCan == can, "Hattan cikan oyuncu hasar almamali: " + sim.OyuncuCan);
+        }
+
+        private static void IgneTufegiVeriMenzilVePeriyotTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            DusmanVarligi d = TekDayanikliDusmanHazirla(sim, sim.Sabitler.IgneMenzil + 0.3f);
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            for (int i = 0; i < 50; i++) sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(!olaylar.Exists(o => o.Tur == DalgaOlayTuru.AtesEdildi), "Veri menzili disina ates edilmemeli");
+
+            d.Konum = sim.OyuncuKonum + new SimVektor2(0f, sim.Sabitler.IgneMenzil - 0.2f);
+            olaylar.Clear();
+            for (int i = 0; i < 200; i++) sim.Adim(0.01f, HareketNiyeti.Bos, olaylar);
+            int atis = olaylar.FindAll(o => o.Tur == DalgaOlayTuru.AtesEdildi).Count;
+            Dogrula(atis == 5, "2 sn icinde 0.4 periyotla 5 atis olmali: " + atis);
         }
 
         private static HareketNiyeti Yuru(SimVektor2 yon)

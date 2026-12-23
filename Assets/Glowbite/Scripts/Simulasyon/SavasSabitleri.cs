@@ -74,6 +74,21 @@ namespace Glowbite.Simulasyon
         /// <summary>Bu mesafeden yakın (temas eden) düşman yay yönüne bakılmadan vurulur.</summary>
         public float CekicYakinTemas = 0.9f;
 
+        /// <summary>Boss Böcek (Tokmak): kurallar.json "boss" (test kilitler).</summary>
+        public float BossDarbeYaricap = 2.6f;
+        public float BossDarbeUyari = 1.0f;
+        public float BossDarbeSoguma = 2.8f;
+        /// <summary>Bu mesafeden uzaktaki oyuncuya darbe yerine hücum edilir.</summary>
+        public float BossHucumMinMesafe = 3.2f;
+        public float BossHucumMaxMesafe = 9f;
+        public float BossHucumUyari = 1.1f;
+        public float BossHucumUzunluk = 7.5f;
+        public float BossHucumYariGenislik = 1.35f;
+        public float BossHucumHizi = 12f;
+        public int BossHucumHasar = 24;
+        public float BossHucumSoguma = 2.6f;
+        public float BossToparlanma = 1.2f;
+
         public static SavasSabitleri Varsayilan()
         {
             return new SavasSabitleri();

@@ -94,6 +94,15 @@ namespace Glowbite.Simulasyon
         public float AdimFazi;
         public SimVektor2 ItmeHizi;
         public float ItmeKalan;
+
+        // Boss Böcek hücumu: uyarı hattı HucumBaslangic → HedefNokta, sonra aynı hat üzerinde koşu.
+        public bool HucumHazirligi;
+        public bool Hucumda;
+        public SimVektor2 HucumBaslangic;
+        public float HucumGecen;
+        public float HucumSuresi;
+        public bool HucumVurdu;
+        public float ToparlanmaKalan;
     }
 
     public sealed class XpKristali
@@ -124,7 +133,8 @@ namespace Glowbite.Simulasyon
         IkizDarbeYankisi = 14,
         JeneratorSarjBasladi = 15,
         JeneratorTamamlandi = 16,
-        OdulAlindi = 17
+        OdulAlindi = 17,
+        BossHucumBasladi = 18
     }
 
     public readonly struct DalgaOlayi
@@ -624,6 +634,18 @@ namespace Glowbite.Simulasyon
                     d.Konum = EngellerdenCikar(d.Konum + d.ItmeHizi * sure, d.Yaricap);
                 }
 
+                if (d.Hucumda)
+                {
+                    HucumIlerlet(d, dt, olaylar);
+                    continue;
+                }
+                if (d.ToparlanmaKalan > 0f)
+                {
+                    // Hücum sonrası açık sırt: boss durur, vurulabilir.
+                    d.ToparlanmaKalan -= dt;
+                    continue;
+                }
+
                 SimVektor2 fark = OyuncuKonum - d.Konum;
                 float mesafe = fark.Uzunluk;
                 SimVektor2 yon = mesafe > 1e-4f ? fark / mesafe : SimVektor2.Ileri;
@@ -631,11 +653,15 @@ namespace Glowbite.Simulasyon
                 if (d.SaldiriHazirliyor)
                 {
                     d.UyariKalan -= dt;
-                    if (d.UyariKalan <= 0f)
+                    if (d.UyariKalan <= 0f && d.HucumHazirligi)
+                    {
+                        HucumBaslat(d, olaylar);
+                    }
+                    else if (d.UyariKalan <= 0f)
                     {
                         d.SaldiriHazirliyor = false;
-                        d.SaldiriSoguma = d.Tur == DusmanTuru.Tokmak ? 2.8f : 2.2f;
-                        float alan = d.Tur == DusmanTuru.Tokmak ? 2.6f : 1.15f;
+                        d.SaldiriSoguma = d.Tur == DusmanTuru.Tokmak ? Sabitler.BossDarbeSoguma : 2.2f;
+                        float alan = d.Tur == DusmanTuru.Tokmak ? Sabitler.BossDarbeYaricap : 1.15f;
                         olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.BossDarbeIndi, d.Id, d.Konum, d.HedefNokta, d.TemasHasari * 2, true));
 
                         if (SimVektor2.Mesafe(OyuncuKonum, d.HedefNokta) <= alan)
@@ -646,10 +672,16 @@ namespace Glowbite.Simulasyon
                     continue;
                 }
 
+                if (d.Tur == DusmanTuru.Tokmak && d.SaldiriSoguma <= 0f && mesafe > Sabitler.BossHucumMinMesafe && mesafe <= Sabitler.BossHucumMaxMesafe)
+                {
+                    HucumHazirla(d, yon, olaylar);
+                    continue;
+                }
+
                 if ((d.Tur == DusmanTuru.Tokmak || d.Tur == DusmanTuru.Kosucu) && d.SaldiriSoguma <= 0f && mesafe < (d.Tur == DusmanTuru.Tokmak ? 5.2f : 4.2f))
                 {
                     d.SaldiriHazirliyor = true;
-                    d.UyariSuresi = d.Tur == DusmanTuru.Tokmak ? 1.0f : MinUyariSuresi;
+                    d.UyariSuresi = d.Tur == DusmanTuru.Tokmak ? Math.Max(MinUyariSuresi, Sabitler.BossDarbeUyari) : MinUyariSuresi;
                     d.UyariKalan = d.UyariSuresi;
                     d.HedefNokta = OyuncuKonum;
                     d.BakinisYon = yon;
@@ -756,16 +788,16 @@ namespace Glowbite.Simulasyon
 
             if (canliSayisi > 0 && _atesSoguma <= 0f && !_cekicBekliyor)
             {
-                float menzil = Silah == SilahTuru.IgneTufegi ? 7.2f : Sabitler.CekicMenzil;
+                float menzil = Silah == SilahTuru.IgneTufegi ? Sabitler.IgneMenzil : Sabitler.CekicMenzil;
                 DusmanVarligi hedef = EnYakinDusman(menzil);
                 if (hedef != null)
                 {
                     NisanAl(hedef.Konum);
                     if (Silah == SilahTuru.IgneTufegi)
                     {
-                        _atesSoguma = 0.36f / SaldiriHizCarpani;
-                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, 12));
-                        DusmanaHasarVer(hedef, 12, OyuncuKonum, false, olaylar);
+                        _atesSoguma = Sabitler.IgnePeriyot / SaldiriHizCarpani;
+                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, Sabitler.IgneHasar));
+                        DusmanaHasarVer(hedef, Sabitler.IgneHasar, OyuncuKonum, false, olaylar);
                         if (CifteIgneAktif && hedef.Hayatta)
                         {
                             DusmanaHasarVer(hedef, 10, OyuncuKonum, true, olaylar);
@@ -873,6 +905,71 @@ namespace Glowbite.Simulasyon
                     DalgaDogur(DalgaNo, olaylar);
                 }
             }
+        }
+
+        // Uç nokta arena içinde kalacak şekilde yön bozulmadan kısaltılır; çizilen hat = vurulan hat.
+        private void HucumHazirla(DusmanVarligi d, SimVektor2 yon, List<DalgaOlayi> olaylar)
+        {
+            float sx = ArenaYariGenislik - d.Yaricap;
+            float sy = ArenaYariDerinlik - d.Yaricap;
+            float boy = Sabitler.BossHucumUzunluk;
+            if (yon.X > 1e-4f) boy = Math.Min(boy, (sx - d.Konum.X) / yon.X);
+            if (yon.X < -1e-4f) boy = Math.Min(boy, (-sx - d.Konum.X) / yon.X);
+            if (yon.Y > 1e-4f) boy = Math.Min(boy, (sy - d.Konum.Y) / yon.Y);
+            if (yon.Y < -1e-4f) boy = Math.Min(boy, (-sy - d.Konum.Y) / yon.Y);
+            boy = Math.Max(0f, boy);
+
+            d.SaldiriHazirliyor = true;
+            d.HucumHazirligi = true;
+            d.UyariSuresi = Math.Max(MinUyariSuresi, Sabitler.BossHucumUyari);
+            d.UyariKalan = d.UyariSuresi;
+            d.HucumBaslangic = d.Konum;
+            d.HedefNokta = d.Konum + yon * boy;
+            d.BakinisYon = yon;
+            d.ItmeKalan = 0f;
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.BossUyariBasladi, d.Id, d.HucumBaslangic, d.HedefNokta, (int)(d.UyariSuresi * 1000f), true));
+        }
+
+        private void HucumBaslat(DusmanVarligi d, List<DalgaOlayi> olaylar)
+        {
+            d.SaldiriHazirliyor = false;
+            d.HucumHazirligi = false;
+            d.Hucumda = true;
+            d.HucumVurdu = false;
+            d.HucumGecen = 0f;
+            d.HucumSuresi = Math.Max(0.05f, SimVektor2.Mesafe(d.HucumBaslangic, d.HedefNokta) / Sabitler.BossHucumHizi);
+            d.Konum = d.HucumBaslangic;
+            d.ItmeKalan = 0f;
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.BossHucumBasladi, d.Id, d.HucumBaslangic, d.HedefNokta, Sabitler.BossHucumHasar, true));
+        }
+
+        private void HucumIlerlet(DusmanVarligi d, float dt, List<DalgaOlayi> olaylar)
+        {
+            d.ItmeKalan = 0f;
+            d.HucumGecen += dt;
+            float t = Math.Min(1f, d.HucumGecen / d.HucumSuresi);
+            SimVektor2 onceki = d.Konum;
+            d.Konum = d.HucumBaslangic + (d.HedefNokta - d.HucumBaslangic) * t;
+
+            if (!d.HucumVurdu && ParcayaMesafe(OyuncuKonum, onceki, d.Konum) <= Sabitler.BossHucumYariGenislik)
+            {
+                d.HucumVurdu = true;
+                OyuncuyaHasarVer(Sabitler.BossHucumHasar, onceki, olaylar);
+            }
+
+            if (t < 1f) return;
+            d.Hucumda = false;
+            d.SaldiriSoguma = Sabitler.BossHucumSoguma;
+            d.ToparlanmaKalan = Sabitler.BossToparlanma;
+            d.Konum = EngellerdenCikar(d.Konum, d.Yaricap);
+        }
+
+        private static float ParcayaMesafe(SimVektor2 p, SimVektor2 a, SimVektor2 b)
+        {
+            SimVektor2 ab = b - a;
+            float kare = ab.UzunlukKare;
+            float t = kare > 1e-8f ? Math.Max(0f, Math.Min(1f, SimVektor2.Nokta(p - a, ab) / kare)) : 0f;
+            return SimVektor2.Mesafe(p, a + ab * t);
         }
 
         private void NisanAl(SimVektor2 hedef)

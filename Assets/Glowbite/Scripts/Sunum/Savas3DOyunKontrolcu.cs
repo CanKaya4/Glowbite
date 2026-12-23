@@ -29,6 +29,10 @@ namespace Glowbite.Sunum
         [SerializeField] private BolgeJeneratorGorunumu jenerator;
         [SerializeField] private bool sahne06KokCekiciModu = true;
         [SerializeField] private bool ikizDarbeBaslangicAcik;
+        [SerializeField] private SeraMimariGorunumu mimari;
+
+        [Header("Boss Böcek")]
+        [SerializeField] private Material bossKabukMat;
 
         [Header("Arena & Dekor")]
         [SerializeField] private float arenaYariGenislik = 5.2f;
@@ -81,6 +85,9 @@ namespace Glowbite.Sunum
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
         private int _sonOynananDalga;
         private HudBanner _banner;
+        private TMP_Text _bossAd;
+        private int _sonBossCan = -1;
+        private static readonly Color BannerMercan = new Color32(0xFF, 0x6B, 0x6B, 0xFF);
         private static readonly Color BannerNane = new Color32(0x67, 0xE5, 0xC8, 0xFF);
         private static readonly Color BannerSafran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
 
@@ -151,6 +158,8 @@ namespace Glowbite.Sunum
             _sim.Duraklatildi = false;
             _sonOynananDalga = _sim.DalgaNo;
             if (jenerator != null) jenerator.Kur(_sim);
+            if (mimari != null) mimari.Kur(_sim.ArenaYariGenislik, _sim.ArenaYariDerinlik, _sim.Sabitler.BolgeSinirY);
+            _sonBossCan = -1;
             DusmanlariEsitle(0f);
             if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuBakis, 0f);
             HudGuncelle();
@@ -300,6 +309,7 @@ namespace Glowbite.Sunum
             }
             XpEsitle(dt);
             if (jenerator != null) jenerator.Guncelle(_sim);
+            if (mimari != null) mimari.Guncelle(_sim, dt);
             HudGuncelle();
         }
 
@@ -307,6 +317,18 @@ namespace Glowbite.Sunum
         {
             switch (o.Tur)
             {
+                case DalgaOlayTuru.DalgaBasladi:
+                    if (o.Deger == DalgaSavasSimulasyonu.ToplamDalga)
+                    {
+                        BannerGoster("BOSS BÖCEK GELİYOR!", BannerMercan);
+                        kamera?.Sars(0.3f, 0.35f);
+                    }
+                    break;
+
+                case DalgaOlayTuru.BossHucumBasladi:
+                    kamera?.Sars(0.2f, 0.3f);
+                    break;
+
                 case DalgaOlayTuru.AtesEdildi:
                     mira3D?.SaldiriTetikle();
                     vfx?.IgneIziGoster(mira3D != null ? mira3D.NamluKonumu() : new Vector3(o.Baslangic.X, 0.9f, o.Baslangic.Y), new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
@@ -468,9 +490,16 @@ namespace Glowbite.Sunum
                     if (pref == null) continue;
                     GameObject go = Instantiate(pref, new Vector3(d.Konum.X, 0f, d.Konum.Y), Quaternion.identity);
                     k = go.GetComponent<Dusman3DKontrolcu>() ?? go.AddComponent<Dusman3DKontrolcu>();
+                    if (d.Tur == DusmanTuru.Tokmak) go.transform.localScale *= BossBocekGorunumu.OlcekCarpani;
                     k.temelOlcek = go.transform.localScale;
                     k.FazAyarla(d.Id);
-                    if (uyariHalkaPrefab != null && (d.Tur == DusmanTuru.Tokmak || d.Tur == DusmanTuru.Kosucu))
+                    if (d.Tur == DusmanTuru.Tokmak)
+                    {
+                        // Boss kendi uyarılarını çizer: daire darbe, hat hücum.
+                        k.boss = go.AddComponent<BossBocekGorunumu>();
+                        k.boss.Kur(_sim.Sabitler, bossKabukMat);
+                    }
+                    if (uyariHalkaPrefab != null && d.Tur == DusmanTuru.Kosucu)
                     {
                         k.uyariHalkasi = Instantiate(uyariHalkaPrefab);
                         k.uyariHalkasi.SetActive(false);
@@ -478,6 +507,7 @@ namespace Glowbite.Sunum
                     _dusmanObjeleri[d.Id] = k;
                 }
                 k.DurumUygula(d, dt);
+                if (k.boss != null) k.boss.Guncelle(d);
             }
         }
 
@@ -532,7 +562,18 @@ namespace Glowbite.Sunum
 
             DusmanVarligi boss = _sim.Dusmanlar.Find(d => d.Tur == DusmanTuru.Tokmak && d.Hayatta);
             if (bossBarKok != null) bossBarKok.SetActive(boss != null);
-            if (boss != null && bossBarDolgu != null) bossBarDolgu.fillAmount = boss.Can / (float)boss.MaxCan;
+            if (boss == null) return;
+            if (bossBarDolgu != null) bossBarDolgu.fillAmount = boss.Can / (float)boss.MaxCan;
+            if (_bossAd == null && bossBarKok != null)
+            {
+                Transform ad = bossBarKok.transform.Find("BossAd");
+                if (ad != null) _bossAd = ad.GetComponent<TMP_Text>();
+            }
+            if (_bossAd != null && boss.Can != _sonBossCan)
+            {
+                _sonBossCan = boss.Can;
+                _bossAd.text = $"BOSS BÖCEK  •  {boss.Can}/{boss.MaxCan}";
+            }
         }
 
         private void KartSeciminiAc()

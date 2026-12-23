@@ -11,6 +11,7 @@ namespace Glowbite.Sunum
         public GameObject uyariHalkasi;
         public Vector3 temelOlcek = Vector3.one;
         public Transform temasGolgesi;
+        [System.NonSerialized] public BossBocekGorunumu boss;
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int WalkSpeedHash = Animator.StringToHash("WalkSpeed");
@@ -50,6 +51,7 @@ namespace Glowbite.Sunum
 
         public void KosuBitti()
         {
+            if (boss != null) boss.Gizle();
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             _parlamaKalan = 0f;
             _tutmaKalan = 0f;
@@ -168,6 +170,7 @@ namespace Glowbite.Sunum
         /// <summary>Ölen böcek parlar, vuruş yönünde savrulup küçülür ve kendini siler.</summary>
         public void Ol(Vector3 itmeYonu)
         {
+            if (boss != null) boss.Gizle();
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             transform.DOKill();
             _olumItme = itmeYonu * 0.6f;
