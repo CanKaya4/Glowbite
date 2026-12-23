@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLOWBITE • Sanat Atölyesi</title>
+<style>
+@font-face{font-family:OS;src:url(Aktarim/UI/Yazi/OS/OpenSans-Bold.ttf);font-weight:700}
+@font-face{font-family:OS;src:url(Aktarim/UI/Yazi/OS/OpenSans-ExtraBold.ttf);font-weight:800}
+*{box-sizing:border-box}body{--sun:#ffbd3c;--mint:#83e6cc;--cream:#fce7be;--dim:#b2c9ca;--bg:#062533;--line:#2e505b;font:16px/1.54 system-ui,sans-serif;margin:0;color:var(--cream);background:radial-gradient(ellipse at 18% 28%,#164b50 0%,#082834 43%,#061d28 100%) fixed}
+header,main,footer{max-width:1110px;width:92%;margin:auto}
+header{display:flex;align-items:center;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
+header img{width:158px;display:block}header span{font:700 12px OS, sans-serif;letter-spacing:2.3px;color:var(--mint);text-transform:uppercase;margin-left:auto}
+main{display:grid;grid-template-columns:minmax(260px,37%) 1fr;gap:6%;align-items:start;padding:32px 0}
+figure{margin:0;text-align:center}video,#still{background:#031923;width:100%;max-width:360px;aspect-ratio:9/16;object-fit:contain;border-radius:20px;box-shadow:0 23px 55px #01182070;border:1px solid #578080}figcaption{font-size:13px;color:var(--dim);margin-top:7px}
+h1,h2,button{font-family:OS,system-ui,sans-serif}h1{font-size:clamp(31px,3.8vw,49px);font-weight:800;line-height:1.08;margin:12px 0 18px;letter-spacing:-1.4px}
+h2{font-size:19px;margin:20px 0 6px}p{margin:0 0 12px;color:#d9e6e3}p.lead{font-size:18px;line-height:1.48;margin-bottom:24px}
+a{color:var(--mint);text-decoration-thickness:1px;text-underline-offset:4px}
+small,.sub{color:var(--dim);font-size:14px}nav{display:flex;gap:23px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:24px}
+button{cursor:pointer;border:none;min-height:43px;border-radius:9px;font-weight:700;font-size:14px;background:#184651;color:var(--cream);padding:0 14px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:4px}nav button{border-radius:0;background:none;padding:0 0 9px;color:var(--dim);border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--sun);color:var(--sun)}
+figure div{margin-top:15px;display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+figure button{font-size:13px;min-height:39px;padding:0 11px}
+figure button[aria-pressed=true],.copy{background:var(--sun);color:#062533}.copy{box-shadow:0 3px #b77324}
+textarea{width:100%;resize:vertical;padding:14px 16px;margin:5px 0 11px;border-radius:10px;border:1px solid #3d666b;background:#041c27;color:#eff3e4;font:15px/1.5 system-ui,sans-serif;min-height:104px}
+#status{color:var(--mint);font-size:14px;padding-left:8px}code{font-size:.91em;overflow-wrap:anywhere;color:var(--mint)}.links{display:flex;gap:20px;flex-wrap:wrap;margin:26px 0 0;font-size:14px}
+footer{display:flex;justify-content:space-between;gap:20px;padding:18px 0 30px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+[hidden]{display:none!important}@media(max-width:760px){main{display:flex;flex-direction:column;gap:22px;padding:22px 0}figure{width:100%}video,#still{max-height:55vh;max-width:31vh}header img{width:120px}header span{font-size:10px;letter-spacing:1.4px}nav{gap:15px}.links{gap:14px}footer{display:block}textarea{min-height:130px}}
+</style></head>
+<body><header><img src="Aktarim/UI/GlowbiteLogo.png" alt="Glowbite"><span>Sanat atölyesi</span></header>
+<main><figure>
+<video id="film" controls muted playsinline loop preload="metadata" poster="Prova/Menu.png" src="Prova/Glowbite_Hareket_Provasi.mp4"></video>
+<img id="still" alt="GLOWBITE prova karesi" hidden>
+<div id="views"><button aria-pressed="true">Hareket</button><button aria-pressed="false">Menü</button><button aria-pressed="false">Bit</button><button aria-pressed="false">Savaş</button></div>
+<figcaption id="note">7,8 sn · Blender provası · Sessiz</figcaption>
+</figure><article>
+<h1>Önce Mira’yı canlandır.</h1>
+<p class="lead">İlk hedef, Pırpır’a bakan Mira’nın iki gözünü ve devam biletini küçük bir telefonda aynı anda görebilmek.</p>
+<p class="sub">Önceki menüde hesap, bilet, sekmeler ve hareket testleri kurulmuştu. Yerel model yuvası boş kaldı. Yeni paketteki yedi FBX ve 14 klip Blender’da kontrol edildi. Canlı Unity kaydı ve Android ölçümü hâlâ gerekli.</p>
+<nav id="tasks"><button aria-pressed="true">01 Menü</button><button aria-pressed="false">06 Savaş</button><button aria-pressed="false">Yeni parça</button></nav>
+<section id="desc">
+<h2>Bir kez yerleştir</h2><p>Bu sayfanın bulunduğu <code>GlowbiteSanat</code> klasörünü Unity projesinde <code>Assets</code> ile yan yana tut. Projeyi Antigravity’de aç. Hazır dosyalar için yeni bir kurulum gerekmiyor.</p>
+</section>
+<label for="cmd"><b>Antigravity’ye ilet</b></label>
+<textarea id="cmd" readonly>GlowbiteSanat/00_BASLA.txt içindeki “AJANIN UYGULAYACAĞI İŞ” bölümünü oku ve uygula. Yalnız menü görevinde kal.</textarea>
+<button id="copy" class="copy">Komutu kopyala</button><span id="status" aria-live="polite"></span>
+<div class="links"><a href="00_BASLA.txt">İlk adım</a><a href="URETIM.md">Özet ve kontroller</a><a href="OTOMASYON.md">Yerel üretim</a><a href="DOSYALAR.csv" download>Dosya listesi</a></div>
+</article></main>
+<footer><span>Gece Serası · Mira, Pırpır ve Mürdüm Bit</span><span>Prova görüntüleri Unity’ye aktarılmaz.</span></footer>
+<script>
+const el=id=>document.getElementById(id);
+const descriptions=[el('desc').innerHTML,
+'<h2>Tek dalgayı dene</h2><p>Menü hazır olduğunda, ilk dalgayı ayrı sahnede test et. Kök Çekici, Mürdüm Bit, ıslak taş ve bir XP toplama anı yeter. Gerçek oynanış videosunu ve dokunma kontrolünü iste.</p>',
+'<h2>İlk yerel denemen</h2><p>Blender kuruluysa Antigravity’ye Gece renkli bir Bit ürettir. Mevcut modelin rengi değişir. Ajanın yeni bir anatomi veya yürüyüş üretmesi ayrı bir iştir.</p>'];
+const commands=[el('cmd').value,'GlowbiteSanat/06_SAVAS.txt dosyasını oku ve sadece Cam Sera’nın ayrı sunum kopyasında 20–30 saniyelik oynanış denemesini uygula. Mevcut mantığı koru.','/gb-atolye Mürdüm Bit’in Gece renkli varyantını yerel Blender ile üret. FBX, doku ve dört hareketin ölçümünü ver. Unity’ye henüz aktarma.'];
+const paths=['','Prova/Menu.png','Prova/Bit.mp4','Prova/SavasHUD.png'];
+const captions=[el('note').textContent,'Ana ekran · 1080 × 1920','Mürdüm Bit · 3 yürüyüş döngüsü','Savaş arayüzü · Örnek değerler'];
+function choose(group,i){Array.from(el(group).children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))}
+function see(i){choose('views',i);const vid=el('film'),pic=el('still');vid.pause();const motion=i===0||i===2;vid.hidden=!motion;pic.hidden=motion;if(motion){vid.src=i===2?paths[i]:'Prova/Glowbite_Hareket_Provasi.mp4';vid.poster=i===2?'Prova/Bit.png':'Prova/Menu.png';vid.play().catch(()=>{})}else{pic.src=paths[i];pic.alt=captions[i]}el('note').textContent=captions[i]}
+Array.from(el('views').children).forEach((b,i)=>b.onclick=()=>see(i));
+Array.from(el('tasks').children).forEach((b,i)=>b.onclick=()=>{choose('tasks',i);el('desc').innerHTML=descriptions[i];el('cmd').value=commands[i];el('status').textContent='';see([1,3,2][i])});
+el('copy').onclick=async()=>{el('cmd').select();let ok=false;try{await navigator.clipboard.writeText(el('cmd').value);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(e){}}el('status').textContent=ok?'Kopyalandı':'Seçili metni Ctrl+C ile kopyala'};
+</script></body></html>

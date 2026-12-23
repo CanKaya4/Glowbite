@@ -1,0 +1,68 @@
+{
+  "dosya": "Mira.fbx",
+  "blender": "4.3.2",
+  "kemik": 24,
+  "ag": {
+    "KokCekici": {
+      "ucgen": 2556,
+      "uv": 1,
+      "malzeme": [
+        "GB_Kanvas",
+        "GB_Isik"
+      ],
+      "bagli": true,
+      "agirliksiz": 0
+    },
+    "Pirpir": {
+      "ucgen": 2048,
+      "uv": 1,
+      "malzeme": [
+        "GB_Kanvas",
+        "GB_Isik"
+      ],
+      "bagli": true,
+      "agirliksiz": 0
+    },
+    "Mira": {
+      "ucgen": 17464,
+      "uv": 1,
+      "malzeme": [
+        "GB_Kanvas",
+        "GB_Isik"
+      ],
+      "bagli": true,
+      "agirliksiz": 0
+    }
+  },
+  "klip": {
+    "Down": 1.1,
+    "Hammer": 0.59,
+    "Hit": 0.35,
+    "Idle": 3.6,
+    "Run": 0.6,
+    "Shoot": 0.4,
+    "TwinStrike": 0.8,
+    "Victory": 1.6,
+    "Walk": 0.84
+  },
+  "eksik": [],
+  "doku": [
+    "Mira_Atlas.png",
+    2048,
+    2048
+  ],
+  "ornek": 189,
+  "yerlesim_sapma": 0.0,
+  "en_buyuk_kemik_hareketi": {
+    "Down": 0.51821,
+    "Hammer": 0.48709,
+    "Hit": 0.36559,
+    "Idle": 0.11626,
+    "Run": 0.62875,
+    "Shoot": 0.12654,
+    "TwinStrike": 1.4634,
+    "Victory": 1.11514,
+    "Walk": 0.50174
+  },
+  "durum": "yapisal_kontrol_tamam"
+}

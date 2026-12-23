@@ -1,0 +1,122 @@
+﻿Ad;Klasör içi yol;Kullanım;Açıklama;Boyut (bayt)
+.gitignore;.gitignore;Başlangıç;Üretim, kişisel yol ve model önbelleği için yerel Git hariç tutma;168
+00_BASLA.txt;00_BASLA.txt;Başlangıç;İki ajan tanımının yerleştirilmesi ve ilk menü talimatı;1818
+01_ANTIGRAVITY.txt;01_ANTIGRAVITY.txt;Başlangıç;Sadece canlı menü çalışması;7316
+06_SAVAS.txt;06_SAVAS.txt;Başlangıç;Ayrı savaş sunumu denemesi;5726
+GeceSerasi.png;Aktarim/Dekor/GeceSerasi.png;Unity için parça;Yazısız sabit menü dekoru;2140476
+Mira.fbx;Aktarim/Karakter/Mira.fbx;Unity için parça;Safran savaşçısı, çekiç ve Pırpır;2270588
+MiraMenu.fbx;Aktarim/Karakter/MiraMenu.fbx;Unity için parça;Bankta oturan Mira, Pırpır ve rafta çekiç;924428
+Mira_Atlas.png;Aktarim/Karakter/Mira_Atlas.png;Unity için parça;İki Mira modelinin ortak renk dokusu;4635761
+Bit.fbx;Aktarim/Sera/Bit.fbx;Unity için parça;Mürdüm Bit;528460
+BitPalet.png;Aktarim/Sera/BitPalet.png;Unity için parça;Düşman ve dekor renk dokusu;191845
+Lamba.fbx;Aktarim/Sera/Lamba.fbx;Unity için parça;Amber renkli kenar lambası;27212
+Saksi.fbx;Aktarim/Sera/Saksi.fbx;Unity için parça;Seramik saksı ve bitki;49068
+Sandik.fbx;Aktarim/Sera/Sandik.fbx;Unity için parça;Kırılabilir sandık görünümü;48364
+Bilet.png;Aktarim/UI/Bilet.png;Unity için parça;Yazısız bilet yüzeyi;1803200
+GlowbiteLogo.png;Aktarim/UI/GlowbiteLogo.png;Unity için parça;Saydam logo;1470399
+Atolye.png;Aktarim/UI/Ikonlar/Atolye.png;Unity için parça;Atölye;3426
+Avatar.png;Aktarim/UI/Ikonlar/Avatar.png;Unity için parça;Profil resmi;17695
+Ayar.png;Aktarim/UI/Ikonlar/Ayar.png;Unity için parça;Ayarlar;3898
+Can.png;Aktarim/UI/Ikonlar/Can.png;Unity için parça;Can kalbi;3389
+Dalga.png;Aktarim/UI/Ikonlar/Dalga.png;Unity için parça;Dalga belirteci;2350
+Deneyim.png;Aktarim/UI/Ikonlar/Deneyim.png;Unity için parça;XP elması;3866
+Duraklat.png;Aktarim/UI/Ikonlar/Duraklat.png;Unity için parça;Duraklatma;1529
+Filiz.png;Aktarim/UI/Ikonlar/Filiz.png;Unity için parça;Bölüm işareti;3214
+Git.png;Aktarim/UI/Ikonlar/Git.png;Unity için parça;Bilet oynat işareti;2423
+Golge.png;Aktarim/UI/Ikonlar/Golge.png;Unity için parça;Gölge maskesi;7793
+Istasyon.png;Aktarim/UI/Ikonlar/Istasyon.png;Unity için parça;İstasyon;3439
+Oyna.png;Aktarim/UI/Ikonlar/Oyna.png;Unity için parça;Oyna;5366
+Polen.png;Aktarim/UI/Ikonlar/Polen.png;Unity için parça;Polen;5070
+Profil.png;Aktarim/UI/Ikonlar/Profil.png;Unity için parça;Profil;4394
+Sera.png;Aktarim/UI/Ikonlar/Sera.png;Unity için parça;Sera;4378
+Seviye.png;Aktarim/UI/Ikonlar/Seviye.png;Unity için parça;Seviye rozeti;3508
+Tramvay.png;Aktarim/UI/Ikonlar/Tramvay.png;Unity için parça;Arka tramvay;2582
+LICENSE.txt;Aktarim/UI/Yazi/OS/LICENSE.txt;Arayüz;Open Sans yazı tipi veya lisans kaydı;11358
+OpenSans-Bold.ttf;Aktarim/UI/Yazi/OS/OpenSans-Bold.ttf;Arayüz;Open Sans yazı tipi veya lisans kaydı;224592
+OpenSans-ExtraBold.ttf;Aktarim/UI/Yazi/OS/OpenSans-ExtraBold.ttf;Arayüz;Open Sans yazı tipi veya lisans kaydı;222584
+Telif.txt;Aktarim/UI/Yazi/OS/Telif.txt;Arayüz;Open Sans yazı tipi veya lisans kaydı;1031
+IslakTas.png;Aktarim/Zemin/IslakTas.png;Unity için parça;Taş yüzeyi dokusu;1982593
+Zemin4x4.fbx;Aktarim/Zemin/Zemin4x4.fbx;Unity için parça;4×4 zemin modülü;26892
+gb-sanat-ustasi.md;Antigravity/agents/gb-sanat-ustasi.md;Antigravity;Özel üretim ajanı;2815
+SKILL.md;Antigravity/skills/gb-atolye/SKILL.md;Antigravity;Yerel atölye komutu;2160
+Ayarlar.json;Arac/Ayarlar.json;Yerel üretim;Mira ve TripoSR seçenekleri;713
+blender_bul.cmd;Arac/Betik/blender_bul.cmd;Yerel üretim;Windows Blender yolu;1141
+hareket.json;Arac/Betik/hareket.json;Yerel üretim;Savaş zamanları;2519
+incele.py;Arac/Betik/incele.py;Yerel üretim;FBX doğrulayıcı;4509
+mira.py;Arac/Betik/mira.py;Yerel üretim;Mira model ve kostüm üreticisi;30635
+nesne.py;Arac/Betik/nesne.py;Yerel üretim;Tek gövdeli nesnelere hareket ekler;5899
+renk.py;Arac/Betik/renk.py;Yerel üretim;Köşe rengini dokuya işler;5948
+resim.py;Arac/Betik/resim.py;Yerel üretim;TripoSR yardımcı ortamını çağırır;1482
+Pirpir_Dokulu.glb;Arac/Ornek/Pirpir_Dokulu.glb;Atölye denemesi;Tek nesne örneği · Pirpir_Dokulu;258504
+Pirpir_Renk_Deneme.glb;Arac/Ornek/Pirpir_Renk_Deneme.glb;Atölye denemesi;Tek nesne örneği · Pirpir_Renk_Deneme;57488
+1_KUR.cmd;Arac/TripoSR_Windows/1_KUR.cmd;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · 1_KUR;1513
+2_BASLAT.cmd;Arac/TripoSR_Windows/2_BASLAT.cmd;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · 2_BASLAT;483
+OKU.txt;Arac/TripoSR_Windows/OKU.txt;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · OKU;4637
+APACHE-2.0.txt;Arac/TripoSR_Windows/app/APACHE-2.0.txt;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · APACHE-2.0;11358
+LICENSE;Arac/TripoSR_Windows/app/LICENSE;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · LICENSE;1080
+kur.py;Arac/TripoSR_Windows/app/kur.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · kur;3454
+ortam.py;Arac/TripoSR_Windows/app/ortam.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · ortam;2955
+paketler.txt;Arac/TripoSR_Windows/app/paketler.txt;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · paketler;266
+torchmcubes.py;Arac/TripoSR_Windows/app/torchmcubes.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · torchmcubes;683
+isosurface.py;Arac/TripoSR_Windows/app/tsr/models/isosurface.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · isosurface;1926
+nerf_renderer.py;Arac/TripoSR_Windows/app/tsr/models/nerf_renderer.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · nerf_renderer;5673
+network_utils.py;Arac/TripoSR_Windows/app/tsr/models/network_utils.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · network_utils;3473
+image.py;Arac/TripoSR_Windows/app/tsr/models/tokenizers/image.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · image;2116
+triplane.py;Arac/TripoSR_Windows/app/tsr/models/tokenizers/triplane.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · triplane;1237
+attention.py;Arac/TripoSR_Windows/app/tsr/models/transformer/attention.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · attention;26341
+basic_transformer_block.py;Arac/TripoSR_Windows/app/tsr/models/transformer/basic_transformer_block.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · basic_transformer_block;13202
+transformer_1d.py;Arac/TripoSR_Windows/app/tsr/models/transformer/transformer_1d.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · transformer_1d;9325
+system.py;Arac/TripoSR_Windows/app/tsr/system.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · system;6608
+utils.py;Arac/TripoSR_Windows/app/tsr/utils.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · utils;15172
+uygulama.py;Arac/TripoSR_Windows/app/uygulama.py;İsteğe bağlı TripoSR;Windows yardımcısı, kaynak veya lisans · uygulama;6290
+atolye.py;Arac/atolye.py;Yerel üretim;Yerel komut yönlendirici;5670
+BASLA.html;BASLA.html;Başlangıç;Çevrimdışı görüntü ve komut seçimi;7651
+BASLA.md;BASLA.md;Başlangıç;Yol haritası ve klasör rehberi;4423
+Bit_denetim.json;Denetim/Bit_denetim.json;Ölçüm;Bit Blender FBX denetimi;570
+Lamba_denetim.json;Denetim/Lamba_denetim.json;Ölçüm;Lamba Blender FBX denetimi;301
+MiraMenu_denetim.json;Denetim/MiraMenu_denetim.json;Ölçüm;MiraMenu Blender FBX denetimi;856
+Mira_denetim.json;Denetim/Mira_denetim.json;Ölçüm;Mira Blender FBX denetimi;1150
+Saksi_denetim.json;Denetim/Saksi_denetim.json;Ölçüm;Saksi Blender FBX denetimi;302
+Sandik_denetim.json;Denetim/Sandik_denetim.json;Ölçüm;Sandik Blender FBX denetimi;304
+Zemin4x4_denetim.json;Denetim/Zemin4x4_denetim.json;Ölçüm;Zemin4x4 Blender FBX denetimi;306
+Bit.blend;Kaynak/Bit.blend;Düzenlenebilir kaynak;Mürdüm Bit;2201862
+Bit.glb;Kaynak/Bit.glb;Düzenlenebilir kaynak;Mürdüm Bit;358048
+Bit.py;Kaynak/Bit.py;Düzenlenebilir kaynak;Mürdüm Bit;16426
+Golgele.py;Kaynak/Golgele.py;Düzenlenebilir kaynak;Blender önizleme aydınlatması;2228
+Ikon.py;Kaynak/Ikon.py;Düzenlenebilir kaynak;Menü simgelerini yerleştirir;789
+Atolye.svg;Kaynak/Ikonlar/Atolye.svg;Düzenlenebilir kaynak;Atölye;343
+Avatar.svg;Kaynak/Ikonlar/Avatar.svg;Düzenlenebilir kaynak;Profil resmi;650
+Ayar.svg;Kaynak/Ikonlar/Ayar.svg;Düzenlenebilir kaynak;Ayarlar;985
+Can.svg;Kaynak/Ikonlar/Can.svg;Düzenlenebilir kaynak;Can kalbi;233
+Dalga.svg;Kaynak/Ikonlar/Dalga.svg;Düzenlenebilir kaynak;Dalga belirteci;281
+Deneyim.svg;Kaynak/Ikonlar/Deneyim.svg;Düzenlenebilir kaynak;XP elması;251
+Duraklat.svg;Kaynak/Ikonlar/Duraklat.svg;Düzenlenebilir kaynak;Duraklatma;243
+Filiz.svg;Kaynak/Ikonlar/Filiz.svg;Düzenlenebilir kaynak;Bölüm işareti;352
+Git.svg;Kaynak/Ikonlar/Git.svg;Düzenlenebilir kaynak;Bilet oynat işareti;302
+Golge.svg;Kaynak/Ikonlar/Golge.svg;Düzenlenebilir kaynak;Gölge maskesi;452
+Istasyon.svg;Kaynak/Ikonlar/Istasyon.svg;Düzenlenebilir kaynak;İstasyon;365
+Oyna.svg;Kaynak/Ikonlar/Oyna.svg;Düzenlenebilir kaynak;Oyna;290
+Polen.svg;Kaynak/Ikonlar/Polen.svg;Düzenlenebilir kaynak;Polen;693
+Profil.svg;Kaynak/Ikonlar/Profil.svg;Düzenlenebilir kaynak;Profil;286
+Sera.svg;Kaynak/Ikonlar/Sera.svg;Düzenlenebilir kaynak;Sera;345
+Seviye.svg;Kaynak/Ikonlar/Seviye.svg;Düzenlenebilir kaynak;Seviye rozeti;254
+Tramvay.svg;Kaynak/Ikonlar/Tramvay.svg;Düzenlenebilir kaynak;Arka tramvay;675
+Mira.blend;Kaynak/Mira.blend;Düzenlenebilir kaynak;Safran savaşçısı, çekiç ve Pırpır;5496374
+MiraMenu.blend;Kaynak/MiraMenu.blend;Düzenlenebilir kaynak;Bankta oturan Mira, Pırpır ve rafta çekiç;5236310
+Oturus.py;Kaynak/Oturus.py;Düzenlenebilir kaynak;Bank pozu ve el kinematiği;6935
+Sahne.py;Kaynak/Sahne.py;Düzenlenebilir kaynak;Menü kompozisyon provası;5905
+SavasHUD.svg;Kaynak/SavasHUD.svg;Düzenlenebilir kaynak;Can, dalga, seviye ve duraklatma örneği;2771
+SavasProva.py;Kaynak/SavasProva.py;Düzenlenebilir kaynak;Savaş yerleşimi ve açı denemesi;13035
+Sera.blend;Kaynak/Sera.blend;Düzenlenebilir kaynak;Cam Sera yerleşimi ve hareket denemesi;9877593
+OTOMASYON.md;OTOMASYON.md;Başlangıç;Yerel üretim komutları, araçlar ve sınırlar;7667
+Bit.mp4;Prova/Bit.mp4;Sadece önizleme;Mürdüm Bit;577118
+Bit.png;Prova/Bit.png;Sadece önizleme;Mürdüm Bit;635231
+Glowbite_Hareket_Provasi.mp4;Prova/Glowbite_Hareket_Provasi.mp4;Sadece önizleme;Birleştirilmiş 7,8 sn sanat provası;1277349
+Kesit.mp4;Prova/Kesit.mp4;Sadece önizleme;Savaş yerleşimi ve yürüyüş;352053
+Kesit.png;Prova/Kesit.png;Sadece önizleme;Savaş yerleşimi ve yürüyüş;1382318
+Menu.mp4;Prova/Menu.mp4;Sadece önizleme;Menü kompozisyonu;393673
+Menu.png;Prova/Menu.png;Sadece önizleme;Menü kompozisyonu;2631453
+SavasHUD.png;Prova/SavasHUD.png;Sadece önizleme;Can, dalga, seviye ve duraklatma örneği;1471135
+URET.cmd;URET.cmd;Başlangıç;Yerel Blender işlerini başlatır;286
+URETIM.md;URETIM.md;Başlangıç;Önceki ve bu tur, teknik bilgiler ve kabul ölçütleri;6932
+DOSYALAR.csv;DOSYALAR.csv;Başlangıç;Bu dizin listesi;

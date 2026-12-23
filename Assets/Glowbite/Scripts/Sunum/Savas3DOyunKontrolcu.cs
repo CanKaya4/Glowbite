@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using Glowbite.Simulasyon;
@@ -8,6 +9,14 @@ using UnityEngine.UI;
 
 namespace Glowbite.Sunum
 {
+    [Serializable]
+    public struct DekorEngelVerisi
+    {
+        public Vector2 merkez;
+        public Vector2 yariBoyut;
+        public bool kutuMu;
+    }
+
     public sealed class Savas3DOyunKontrolcu : MonoBehaviour
     {
         [Header("Oynanış")]
@@ -17,6 +26,13 @@ namespace Glowbite.Sunum
         [SerializeField] private AksiyonKamerasi3D kamera;
         [SerializeField] private SavasVfxYoneticisi vfx;
         [SerializeField] private SeraSesKontrolcu ses;
+        [SerializeField] private bool sahne06KokCekiciModu = true;
+        [SerializeField] private bool ikizDarbeBaslangicAcik = true;
+
+        [Header("Arena & Dekor")]
+        [SerializeField] private float arenaYariGenislik = 5.2f;
+        [SerializeField] private float arenaYariDerinlik = 7.6f;
+        [SerializeField] private DekorEngelVerisi[] dekorEngelleri;
 
         [Header("3B Prefablar")]
         [SerializeField] private GameObject bitPrefab;
@@ -26,13 +42,27 @@ namespace Glowbite.Sunum
         [SerializeField] private GameObject uyariHalkaPrefab;
 
         [Header("HUD")]
+        [SerializeField] private GameObject hudKatmanKok;
+        [SerializeField] private Image avatarGorsel;
         [SerializeField] private Image canBarDolgu;
         [SerializeField] private TMP_Text canYazi;
         [SerializeField] private TMP_Text dalgaYazi;
+        [SerializeField] private Image dalgaIlerlemeDolgu;
         [SerializeField] private Image xpBarDolgu;
+        [SerializeField] private TMP_Text seviyeYazi;
         [SerializeField] private GameObject bossBarKok;
         [SerializeField] private Image bossBarDolgu;
         [SerializeField] private ModernButonEfekti menuButon;
+        [SerializeField] private ModernButonEfekti duraklatButon;
+        [SerializeField] private GuvenliAlanUyarlayici safeAreaUyarlayici;
+        [SerializeField] private RectTransform pauseHedefRect;
+        [SerializeField] private RectTransform stickHedefRect;
+
+        [Header("Duraklatma")]
+        [SerializeField] private GameObject duraklatPanel;
+        [SerializeField] private ModernButonEfekti devamButon;
+        [SerializeField] private ModernButonEfekti duraklatTekrarButon;
+        [SerializeField] private ModernButonEfekti duraklatMenuButon;
 
         [Header("3'lü Kart Seçimi")]
         [SerializeField] private GameObject kartPanel;
@@ -51,11 +81,21 @@ namespace Glowbite.Sunum
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
+        private float _kartAcilisZamani;
+        private int _sonOynananDalga;
+
+        public DalgaSavasSimulasyonu SimulasyonErisim => _sim;
 
         private void Awake()
         {
             _sim = new DalgaSavasSimulasyonu(SavasSabitleri.Varsayilan());
+            ArenaEngelleriniUygula();
+
             if (menuButon != null) menuButon.Tiklandi += () => SceneManager.LoadScene("AnaMenu");
+            if (duraklatButon != null) duraklatButon.Tiklandi += DuraklatToggle;
+            if (devamButon != null) devamButon.Tiklandi += () => DuraklatAyarla(false);
+            if (duraklatTekrarButon != null) duraklatTekrarButon.Tiklandi += YenidenBaslat;
+            if (duraklatMenuButon != null) duraklatMenuButon.Tiklandi += () => SceneManager.LoadScene("AnaMenu");
             if (sonucMenuButon != null) sonucMenuButon.Tiklandi += () => SceneManager.LoadScene("AnaMenu");
             if (tekrarButon != null) tekrarButon.Tiklandi += YenidenBaslat;
 
@@ -71,6 +111,11 @@ namespace Glowbite.Sunum
 
         private void Start()
         {
+            if (sahne06KokCekiciModu)
+            {
+                OyuncuProfili.SeciliSilah = SilahTuru.KokCekici;
+            }
+
             // Edit modundaki önizleme düşmanlarını temizle ve Dalga 1 başlat
             GameObject onizleme = GameObject.Find("OnizlemeSavasGrubu");
             if (onizleme != null) Destroy(onizleme);
@@ -87,13 +132,122 @@ namespace Glowbite.Sunum
 
             if (kartPanel != null) kartPanel.SetActive(false);
             if (sonucPanel != null) sonucPanel.SetActive(false);
+            if (duraklatPanel != null) duraklatPanel.SetActive(false);
             if (girisKontrolcu != null) girisKontrolcu.Sifirla();
             if (mira3D != null) mira3D.SilahDegistir(OyuncuProfili.SeciliSilah, false);
 
             _olaylar.Clear();
+            ArenaEngelleriniUygula();
             _sim.Baslat(OyuncuProfili.SeciliSilah, _olaylar);
+            _sim.IkizDarbeAyarla(ikizDarbeBaslangicAcik);
+            _sim.Duraklatildi = false;
+            _sonOynananDalga = _sim.DalgaNo;
             DusmanlariEsitle(0f);
             HudGuncelle();
+        }
+
+        private void ArenaEngelleriniUygula()
+        {
+            if (_sim == null) return;
+            _sim.ArenaYariGenislik = arenaYariGenislik;
+            _sim.ArenaYariDerinlik = arenaYariDerinlik;
+            if (dekorEngelleri == null || dekorEngelleri.Length == 0)
+            {
+                _sim.EngelleriTemizle();
+                return;
+            }
+            var liste = new List<ArenaEngeli>(dekorEngelleri.Length);
+            for (int i = 0; i < dekorEngelleri.Length; i++)
+            {
+                DekorEngelVerisi e = dekorEngelleri[i];
+                if (e.kutuMu)
+                {
+                    liste.Add(ArenaEngeli.Kutu(new SimVektor2(e.merkez.x, e.merkez.y), e.yariBoyut.x, e.yariBoyut.y));
+                }
+                else
+                {
+                    liste.Add(ArenaEngeli.Daire(new SimVektor2(e.merkez.x, e.merkez.y), Mathf.Max(e.yariBoyut.x, e.yariBoyut.y)));
+                }
+            }
+            _sim.EngelleriAyarla(liste);
+        }
+
+        public void DuraklatToggle()
+        {
+            if (_sim == null || _sim.Durum != SavasDurumu.DevamEdiyor) return;
+            DuraklatAyarla(!_sim.Duraklatildi);
+        }
+
+        public void DuraklatAyarla(bool acik)
+        {
+            if (_sim == null) return;
+            _sim.Duraklatildi = acik;
+            if (duraklatPanel != null)
+            {
+                duraklatPanel.SetActive(acik);
+                if (acik)
+                {
+                    Transform t = duraklatPanel.transform;
+                    t.DOKill();
+                    t.localScale = Vector3.one * 0.92f;
+                    t.DOScale(1f, 0.14f).SetEase(Ease.OutCubic).SetUpdate(true);
+                }
+            }
+            if (acik && girisKontrolcu != null) girisKontrolcu.Sifirla();
+        }
+
+        public void KatmanHudAyarla(bool acik)
+        {
+            if (hudKatmanKok != null)
+            {
+                hudKatmanKok.SetActive(acik);
+                return;
+            }
+            if (canBarDolgu != null && canBarDolgu.transform.root != null)
+            {
+                Transform ust = canBarDolgu.transform.parent != null ? canBarDolgu.transform.parent.parent : null;
+                if (ust != null) ust.gameObject.SetActive(acik);
+            }
+            if (xpBarDolgu != null && xpBarDolgu.transform.parent != null) xpBarDolgu.transform.parent.gameObject.SetActive(acik);
+            if (bossBarKok != null && !acik) bossBarKok.SetActive(false);
+            if (stickHedefRect != null) stickHedefRect.gameObject.SetActive(acik);
+        }
+
+        public Dictionary<string, int[]> HedefKutulariniOlc(int ekranW, int ekranH)
+        {
+            var sonuc = new Dictionary<string, int[]>();
+            if (ekranW <= 0 || ekranH <= 0) return sonuc;
+
+            if (pauseHedefRect != null)
+            {
+                sonuc["pause"] = RectToTopLeftXywhPx(pauseHedefRect, ekranH);
+            }
+
+            RectTransform stick = stickHedefRect != null
+                ? stickHedefRect
+                : (girisKontrolcu != null ? girisKontrolcu.AnalogHalkaRect : null);
+            if (stick != null)
+            {
+                sonuc["stick"] = RectToTopLeftXywhPx(stick, ekranH);
+            }
+
+            return sonuc;
+        }
+
+        private static int[] RectToTopLeftXywhPx(RectTransform rt, int ekranH)
+        {
+            Vector3[] corners = new Vector3[4];
+            rt.GetWorldCorners(corners);
+            float minX = Mathf.Min(corners[0].x, corners[2].x);
+            float maxX = Mathf.Max(corners[0].x, corners[2].x);
+            float minY = Mathf.Min(corners[0].y, corners[2].y);
+            float maxY = Mathf.Max(corners[0].y, corners[2].y);
+
+            int x = Mathf.RoundToInt(minX);
+            int y = Mathf.RoundToInt(ekranH - maxY);
+            int w = Mathf.RoundToInt(maxX - minX);
+            int h = Mathf.RoundToInt(maxY - minY);
+            return new[] { x, y, w, h };
         }
 
         private void Update()
@@ -124,16 +278,52 @@ namespace Glowbite.Sunum
                     ses?.AtesCal();
                     break;
 
-                case DalgaOlayTuru.CekicSavruldu:
-                    mira3D?.SaldiriTetikle();
-                    kamera?.Sars(0.18f, 0.12f);
-                    ses?.IsabetCal();
+                case DalgaOlayTuru.CekicHazirlandi:
+                    mira3D?.CekicBaslat(o.Kritik);
                     break;
 
+                case DalgaOlayTuru.CekicSavruldu:
+                    {
+                        Vector3 bas = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
+                        Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                        bool temasVar = o.Deger > 0;
+                        mira3D?.CekicTemasSonucu(temasVar);
+                        Vector3 yon = hedef - bas;
+                        yon.y = 0f;
+                        if (yon.sqrMagnitude < 1e-4f)
+                        {
+                            yon = mira3D != null ? mira3D.transform.forward : Vector3.forward;
+                        }
+                        vfx?.CekicYayiGoster(bas, yon.normalized, 0.24f);
+                        if (temasVar) vfx?.KabukSicramaEfekti(hedef);
+                        kamera?.Sars(0.18f, 0.12f);
+                        ses?.IsabetCal();
+                        break;
+                    }
+
+                case DalgaOlayTuru.IkizDarbeYankisi:
+                    {
+                        Vector3 bas = pirpir3D != null
+                            ? pirpir3D.Konum()
+                            : new Vector3(o.Baslangic.X, 1.4f, o.Baslangic.Y);
+                        Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                        pirpir3D?.AtesTepkisi(hedef + Vector3.up * 0.5f);
+                        vfx?.PirpirYankiYayiGoster(bas, hedef, 0.19f);
+                        vfx?.KabukSicramaEfekti(hedef);
+                        ses?.IsabetCal();
+                        break;
+                    }
+
                 case DalgaOlayTuru.PetAtesEdildi:
-                    pirpir3D?.AtesTepkisi(new Vector3(o.Hedef.X, 0.5f, o.Hedef.Y));
-                    vfx?.PetIziGoster(pirpir3D != null ? pirpir3D.transform.position : Vector3.up * 1.8f, new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
-                    break;
+                    {
+                        Vector3 bas = pirpir3D != null
+                            ? pirpir3D.Konum()
+                            : new Vector3(o.Baslangic.X, 1.4f, o.Baslangic.Y);
+                        Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                        pirpir3D?.AtesTepkisi(hedef + Vector3.up * 0.5f);
+                        vfx?.PirpirYankiYayiGoster(bas, hedef, 0.19f);
+                        break;
+                    }
 
                 case DalgaOlayTuru.DusmanVuruldu:
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu dk) && dk != null) dk.VurusTepkisi();
@@ -170,10 +360,12 @@ namespace Glowbite.Sunum
                     OyuncuProfili.Polen += _sim.KazanilanPolen;
                     OyuncuProfili.Seviye = Mathf.Max(OyuncuProfili.Seviye, _sim.Seviye);
                     OyuncuProfili.KazanilanCicek = true;
+                    mira3D?.ZaferTepkisi();
                     SonucAc(true);
                     break;
 
                 case DalgaOlayTuru.YenilgiOldu:
+                    mira3D?.DusmeTepkisi();
                     SonucAc(false);
                     break;
             }
@@ -195,6 +387,7 @@ namespace Glowbite.Sunum
                     GameObject go = Instantiate(pref, new Vector3(d.Konum.X, 0f, d.Konum.Y), Quaternion.identity);
                     k = go.GetComponent<Dusman3DKontrolcu>() ?? go.AddComponent<Dusman3DKontrolcu>();
                     k.temelOlcek = go.transform.localScale;
+                    k.FazAyarla(d.Id);
                     if (uyariHalkaPrefab != null && (d.Tur == DusmanTuru.Tokmak || d.Tur == DusmanTuru.Kosucu))
                     {
                         k.uyariHalkasi = Instantiate(uyariHalkaPrefab);
@@ -239,7 +432,21 @@ namespace Glowbite.Sunum
             if (canBarDolgu != null) canBarDolgu.fillAmount = _sim.OyuncuMaxCan > 0 ? _sim.OyuncuCan / (float)_sim.OyuncuMaxCan : 0f;
             if (canYazi != null) canYazi.text = $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}";
             if (dalgaYazi != null) dalgaYazi.text = $"DALGA {_sim.DalgaNo}/{DalgaSavasSimulasyonu.ToplamDalga}";
+
+            if (dalgaIlerlemeDolgu != null)
+            {
+                if (_sim.DalgaNo != _sonOynananDalga)
+                {
+                    _sonOynananDalga = _sim.DalgaNo;
+                }
+                int baslangic = Mathf.Max(1, _sim.DalgaBaslangicDusmanSayisi);
+                int kalan = Mathf.Clamp(_sim.DalgaKalanDusmanSayisi, 0, baslangic);
+                float oran = Mathf.Clamp01(kalan / (float)baslangic);
+                dalgaIlerlemeDolgu.fillAmount = oran;
+            }
+
             if (xpBarDolgu != null) xpBarDolgu.fillAmount = _sim.SonrakiSeviyeXp > 0 ? _sim.Xp / (float)_sim.SonrakiSeviyeXp : 0f;
+            if (seviyeYazi != null) seviyeYazi.text = $"Sv. {_sim.Seviye}";
 
             DusmanVarligi boss = _sim.Dusmanlar.Find(d => d.Tur == DusmanTuru.Tokmak && d.Hayatta);
             if (bossBarKok != null) bossBarKok.SetActive(boss != null);
@@ -250,6 +457,7 @@ namespace Glowbite.Sunum
         {
             if (kartPanel == null) return;
             kartPanel.SetActive(true);
+            _kartAcilisZamani = Time.unscaledTime;
             for (int i = 0; i < _sim.SunulanKartlar.Count && i < kartButonlar.Length; i++)
             {
                 if (kartBasliklar != null && i < kartBasliklar.Length && kartBasliklar[i] != null)
@@ -260,14 +468,15 @@ namespace Glowbite.Sunum
                 {
                     Transform t = kartButonlar[i].transform;
                     t.DOKill();
-                    t.localScale = Vector3.one * 0.72f;
-                    t.DOScale(1f, 0.24f).SetDelay(i * 0.06f).SetEase(Ease.OutBack).SetUpdate(true);
+                    t.localScale = Vector3.one * 0.88f;
+                    t.DOScale(1f, 0.11f).SetDelay(i * 0.035f).SetEase(Ease.OutCubic).SetUpdate(true);
                 }
             }
         }
 
         private void KartSecildi(int index)
         {
+            if (Time.unscaledTime - _kartAcilisZamani < 0.18f) return;
             if (_sim.Durum != SavasDurumu.KartSecimi || index < 0 || index >= _sim.SunulanKartlar.Count) return;
             _sim.KartSec(_sim.SunulanKartlar[index].Id);
             if (kartPanel != null) kartPanel.SetActive(false);

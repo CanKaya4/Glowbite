@@ -31,6 +31,10 @@ namespace Glowbite.Tests
             Calistir("KartEtkileriUygulanirTesti", KartEtkileriUygulanirTesti, ref gecen);
             Calistir("BossUyariEnAz850MsTesti", BossUyariEnAz850MsTesti, ref gecen);
             Calistir("ZaferOduluYuzPolenTesti", ZaferOduluYuzPolenTesti, ref gecen);
+            Calistir("KokCekiciTemas180MsVeIkizDarbeCiftYayTesti", KokCekiciTemas180MsVeIkizDarbeCiftYayTesti, ref gecen);
+            Calistir("KokCekiciBosSavurusYankiUretmezTesti", KokCekiciBosSavurusYankiUretmezTesti, ref gecen);
+            Calistir("IkizDarbeKapaliykenYankiCikmazTesti", IkizDarbeKapaliykenYankiCikmazTesti, ref gecen);
+            Calistir("DekorEngelCarpismaTesti", DekorEngelCarpismaTesti, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }
@@ -400,6 +404,248 @@ namespace Glowbite.Tests
             for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
             sim.Adim(0.02f, HareketNiyeti.Bos);
             Dogrula(sim.Durum == SavasDurumu.Zafer && sim.KazanilanPolen == 100, "5. dalga sonunda Zafer ve +100 Polen verilmeli");
+        }
+
+        private static DusmanVarligi TekDayanikliDusmanHazirla(DalgaSavasSimulasyonu sim, float mesafeY)
+        {
+            DusmanVarligi hedef = sim.Dusmanlar[0];
+            for (int i = 1; i < sim.Dusmanlar.Count; i++)
+            {
+                sim.Dusmanlar[i].Hayatta = false;
+            }
+            hedef.Hayatta = true;
+            hedef.MaxCan = 500;
+            hedef.Can = 500;
+            hedef.Hiz = 0f;
+            hedef.Konum = sim.OyuncuKonum + new SimVektor2(0f, mesafeY);
+            return hedef;
+        }
+
+        private static void KokCekiciTemas180MsVeIkizDarbeCiftYayTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Silah = SilahTuru.KokCekici;
+            sim.IkizDarbeAyarla(true);
+            TekDayanikliDusmanHazirla(sim, 1.8f);
+
+            const float dt = 0.01f;
+            float t = 0f;
+            int aktifYay = 0;
+            int[] yankiSayisi = new int[5];
+            float[] hazirZamani = new float[5];
+            float[] savrulmaZamani = new float[5];
+            float[] yankiZamani = new float[5];
+            int[] yankiDeger = new int[5];
+            bool[] yankiKritik = new bool[5];
+            bool[] hazirKritik = new bool[5];
+            int[] yankiAnindaSayac = new int[5];
+            float dorduncuYaySonrasiSure = 0f;
+            bool dorduncuSavruldu = false;
+
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            while (t < 6.0f && !(dorduncuSavruldu && dorduncuYaySonrasiSure >= 0.55f))
+            {
+                olaylar.Clear();
+                t += dt;
+                sim.Adim(dt, HareketNiyeti.Bos, olaylar);
+
+                for (int i = 0; i < olaylar.Count; i++)
+                {
+                    DalgaOlayi o = olaylar[i];
+                    if (o.Tur == DalgaOlayTuru.CekicHazirlandi)
+                    {
+                        aktifYay = o.Deger;
+                        if (aktifYay >= 1 && aktifYay <= 4)
+                        {
+                            hazirZamani[aktifYay] = t;
+                            hazirKritik[aktifYay] = o.Kritik;
+                        }
+                    }
+                    else if (o.Tur == DalgaOlayTuru.CekicSavruldu)
+                    {
+                        if (aktifYay >= 1 && aktifYay <= 4)
+                        {
+                            savrulmaZamani[aktifYay] = t;
+                        }
+                        if (aktifYay == 4)
+                        {
+                            dorduncuSavruldu = true;
+                        }
+                    }
+                    else if (o.Tur == DalgaOlayTuru.IkizDarbeYankisi)
+                    {
+                        if (aktifYay >= 1 && aktifYay <= 4)
+                        {
+                            yankiSayisi[aktifYay]++;
+                            yankiZamani[aktifYay] = t;
+                            yankiDeger[aktifYay] = o.Deger;
+                            yankiKritik[aktifYay] = o.Kritik;
+                            yankiAnindaSayac[aktifYay] = sim.CekicYaySayaci;
+                        }
+                    }
+                }
+
+                if (dorduncuSavruldu)
+                {
+                    dorduncuYaySonrasiSure += dt;
+                }
+            }
+
+            Dogrula(dorduncuSavruldu, "4 cekic yayi tamamlanmali");
+            Dogrula(yankiSayisi[1] == 0 && !hazirKritik[1], "1. yayda yanki uretilmemeli");
+            Dogrula(yankiSayisi[2] == 1 && hazirKritik[2], "2. yayda tek yanki uretilmeli");
+            Yakin(savrulmaZamani[2] - hazirZamani[2], 0.180f, 0.025f, "2. yayda temas ~180 ms olmali");
+            Yakin(yankiZamani[2] - savrulmaZamani[2], 0.250f, 0.025f, "2. yayda yanki temastan ~250 ms sonra olmali");
+            Yakin(yankiZamani[2] - hazirZamani[2], 0.430f, 0.030f, "2. yayda yanki hazirliktan ~430 ms sonra olmali");
+            Dogrula(yankiDeger[2] == 15, "Ikiz Darbe yankisi degeri 15 olmali");
+            Dogrula(!yankiKritik[2], "Ikiz Darbe yankisi kritik olmamali");
+            Dogrula(yankiAnindaSayac[2] == 2, "CekicYaySayaci yankida artmamali");
+            Dogrula(yankiSayisi[3] == 0, "3. yayda yanki uretilmemeli");
+            Dogrula(yankiSayisi[4] == 1 && yankiDeger[4] == 15, "4. yayda tek 15 hasarli yanki uretilmeli");
+        }
+
+        private static void KokCekiciBosSavurusYankiUretmezTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Silah = SilahTuru.KokCekici;
+            sim.IkizDarbeAyarla(true);
+            DusmanVarligi hedef = TekDayanikliDusmanHazirla(sim, 1.8f);
+
+            const float dt = 0.01f;
+            float t = 0f;
+            bool ikinciYayBasladi = false;
+            bool ikinciSavrulmaGeldi = false;
+            int ikinciSavrulmaDeger = -1;
+            int yankiSayisi = 0;
+            float takipSuresi = 0f;
+
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            while (t < 4.0f && takipSuresi < 0.6f)
+            {
+                olaylar.Clear();
+                t += dt;
+                sim.Adim(dt, HareketNiyeti.Bos, olaylar);
+
+                for (int i = 0; i < olaylar.Count; i++)
+                {
+                    DalgaOlayi o = olaylar[i];
+                    if (o.Tur == DalgaOlayTuru.CekicHazirlandi && o.Deger == 2)
+                    {
+                        ikinciYayBasladi = true;
+                        hedef.Konum = new SimVektor2(50f, 50f);
+                    }
+                    else if (ikinciYayBasladi && o.Tur == DalgaOlayTuru.CekicSavruldu && !ikinciSavrulmaGeldi)
+                    {
+                        ikinciSavrulmaGeldi = true;
+                        ikinciSavrulmaDeger = o.Deger;
+                    }
+                    else if (o.Tur == DalgaOlayTuru.IkizDarbeYankisi)
+                    {
+                        yankiSayisi++;
+                    }
+                }
+
+                if (ikinciYayBasladi)
+                {
+                    takipSuresi += dt;
+                }
+            }
+
+            Dogrula(ikinciYayBasladi && ikinciSavrulmaGeldi, "2. yay hazirlanip savrulmali");
+            Dogrula(ikinciSavrulmaDeger == 0, "Bos savurusta CekicSavruldu degeri 0 olmali");
+            Dogrula(yankiSayisi == 0, "Bos savurustan sonraki 0.6 sn boyunca yanki uretilmemeli");
+        }
+
+        private static void IkizDarbeKapaliykenYankiCikmazTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            sim.Silah = SilahTuru.KokCekici;
+            sim.IkizDarbeAyarla(false);
+            TekDayanikliDusmanHazirla(sim, 1.8f);
+
+            const float dt = 0.01f;
+            float t = 0f;
+            int hazirSayisi = 0;
+            int savrulmaSayisi = 0;
+            int yankiSayisi = 0;
+            float ekSure = 0f;
+
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            while (t < 4.0f && !(savrulmaSayisi >= 2 && ekSure >= 0.6f))
+            {
+                olaylar.Clear();
+                t += dt;
+                sim.Adim(dt, HareketNiyeti.Bos, olaylar);
+
+                for (int i = 0; i < olaylar.Count; i++)
+                {
+                    DalgaOlayi o = olaylar[i];
+                    if (o.Tur == DalgaOlayTuru.CekicHazirlandi) hazirSayisi++;
+                    else if (o.Tur == DalgaOlayTuru.CekicSavruldu) savrulmaSayisi++;
+                    else if (o.Tur == DalgaOlayTuru.IkizDarbeYankisi) yankiSayisi++;
+                }
+
+                if (savrulmaSayisi >= 2)
+                {
+                    ekSure += dt;
+                }
+            }
+
+            Dogrula(hazirSayisi >= 2 && savrulmaSayisi >= 2, "En az 2 ardisik cekic yayi tamamlanmali");
+            Dogrula(yankiSayisi == 0, "Ikiz Darbe kapaliyken hic yanki uretilmemeli");
+        }
+
+        private static void DekorEngelCarpismaTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            ArenaEngeli sandik = ArenaEngeli.Kutu(new SimVektor2(0f, 0.2f), 0.75f, 0.65f);
+            ArenaEngeli saksi = ArenaEngeli.Daire(new SimVektor2(-3.2f, 0.2f), 0.72f);
+            sim.ArenaYariGenislik = 5.2f;
+            sim.ArenaYariDerinlik = 7.6f;
+            sim.EngelleriAyarla(new[] { sandik, saksi });
+            sim.Baslat(SilahTuru.KokCekici);
+            sim.IkizDarbeAyarla(true);
+
+            // Spawn kontrolü: hiçbir düşman engel içinde doğmamalı
+            for (int i = 0; i < sim.Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = sim.Dusmanlar[i];
+                bool sandikIcinde = Math.Abs(d.Konum.X - sandik.Merkez.X) < sandik.YariGenislik + d.Yaricap - 0.02f
+                    && Math.Abs(d.Konum.Y - sandik.Merkez.Y) < sandik.YariDerinlik + d.Yaricap - 0.02f;
+                Dogrula(!sandikIcinde, $"Dusman {d.Id} sandik icinde dogmamali");
+                Dogrula(SimVektor2.Mesafe(d.Konum, saksi.Merkez) >= saksi.YariGenislik + d.Yaricap - 0.02f, $"Dusman {d.Id} saksi icinde dogmamali");
+            }
+
+            // Oyuncuyu sandığa doğru sürükle -> içeri girememeli
+            HareketNiyeti yukari = new HareketNiyeti(SimVektor2.Ileri, 1f, true, false, SimVektor2.Sifir, SimVektor2.Sifir, SimVektor2.Sifir, 1f);
+            for (int i = 0; i < 60; i++)
+            {
+                sim.Adim(1f / 60f, yukari);
+                bool icerde = Math.Abs(sim.OyuncuKonum.X - sandik.Merkez.X) < sandik.YariGenislik + sim.Sabitler.OyuncuYaricap - 0.02f
+                    && Math.Abs(sim.OyuncuKonum.Y - sandik.Merkez.Y) < sandik.YariDerinlik + sim.Sabitler.OyuncuYaricap - 0.02f;
+                Dogrula(!icerde, "Oyuncu sandik icine girememeli");
+            }
+
+            // Bit'i sandığın arkasına koy, oyuncuya doğru ilerlerken engelin içine girmeden etrafından dolanmalı
+            DusmanVarligi bit = sim.Dusmanlar[0];
+            for (int i = 1; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            bit.Hayatta = true;
+            bit.MaxCan = 500;
+            bit.Can = 500;
+            bit.Konum = new SimVektor2(0.05f, 3.2f);
+            float basMesafe = SimVektor2.Mesafe(bit.Konum, sim.OyuncuKonum);
+
+            for (int i = 0; i < 150; i++)
+            {
+                sim.Adim(1f / 60f, HareketNiyeti.Bos);
+                bool bitIcerde = Math.Abs(bit.Konum.X - sandik.Merkez.X) < sandik.YariGenislik + bit.Yaricap - 0.02f
+                    && Math.Abs(bit.Konum.Y - sandik.Merkez.Y) < sandik.YariDerinlik + bit.Yaricap - 0.02f;
+                Dogrula(!bitIcerde, "Bit sandik icine girememeli");
+                Dogrula(SimVektor2.Mesafe(bit.Konum, saksi.Merkez) >= saksi.YariGenislik + bit.Yaricap - 0.02f, "Bit saksi icine girememeli");
+            }
+
+            float sonMesafe = SimVektor2.Mesafe(bit.Konum, sim.OyuncuKonum);
+            Dogrula(sonMesafe < basMesafe - 0.5f, "Bit sandigin etrafindan dolanip oyuncuya yaklasmali");
         }
     }
 }

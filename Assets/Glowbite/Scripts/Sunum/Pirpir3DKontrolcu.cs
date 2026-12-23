@@ -5,6 +5,7 @@ namespace Glowbite.Sunum
 {
     public sealed class Pirpir3DKontrolcu : MonoBehaviour
     {
+        [SerializeField] private Transform pirpirBone;
         [SerializeField] private Transform takipHedefi;
         [SerializeField] private float yorungeYaricap = 1.65f;
         [SerializeField] private float yukseklik = 1.85f;
@@ -12,8 +13,22 @@ namespace Glowbite.Sunum
 
         private float _aci;
 
+        public Transform PirpirBone
+        {
+            get => pirpirBone;
+            set => pirpirBone = value;
+        }
+
+        public Vector3 Konum()
+        {
+            return pirpirBone != null ? pirpirBone.position : transform.position;
+        }
+
         private void Update()
         {
+            // Mira.fbx içindeki Pirpir kemiği atanmışsa animasyonun kendi yörüngesi korunur.
+            if (pirpirBone != null) return;
+
             _aci += donusHiz * Time.deltaTime;
             Vector3 merkez = takipHedefi != null ? takipHedefi.position : Vector3.zero;
             float salinim = Mathf.Sin(Time.time * 3.4f) * 0.22f;
@@ -30,6 +45,8 @@ namespace Glowbite.Sunum
 
         public void AtesTepkisi(Vector3 hedefDunya)
         {
+            if (pirpirBone != null) return;
+
             Vector3 yon = hedefDunya - transform.position;
             yon.y = 0f;
             if (yon.sqrMagnitude > 0.01f)
@@ -41,4 +58,3 @@ namespace Glowbite.Sunum
         }
     }
 }
-

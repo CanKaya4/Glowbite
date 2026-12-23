@@ -1,0 +1,53 @@
+{
+  "dosya": "MiraMenu.fbx",
+  "blender": "4.3.2",
+  "kemik": 24,
+  "ag": {
+    "Pirpir": {
+      "ucgen": 2048,
+      "uv": 1,
+      "malzeme": [
+        "GB_Kanvas",
+        "GB_Isik"
+      ],
+      "bagli": true,
+      "agirliksiz": 0
+    },
+    "KokCekici": {
+      "ucgen": 2556,
+      "uv": 1,
+      "malzeme": [
+        "GB_Kanvas",
+        "GB_Isik"
+      ],
+      "bagli": true,
+      "agirliksiz": 0
+    },
+    "Mira": {
+      "ucgen": 17464,
+      "uv": 1,
+      "malzeme": [
+        "GB_Kanvas",
+        "GB_Isik"
+      ],
+      "bagli": true,
+      "agirliksiz": 0
+    }
+  },
+  "klip": {
+    "MenuIdle": 3.6
+  },
+  "eksik": [],
+  "doku": [
+    "Mira_Atlas.png",
+    2048,
+    2048
+  ],
+  "ornek": 21,
+  "yerlesim_sapma": 0.0,
+  "en_buyuk_kemik_hareketi": {
+    "MenuIdle": 0.15609
+  },
+  "el_sapma": 7e-07,
+  "durum": "yapisal_kontrol_tamam"
+}

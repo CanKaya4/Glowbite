@@ -1,0 +1,37 @@
+{
+  "dosya": "Bit.fbx",
+  "blender": "4.3.2",
+  "kemik": 15,
+  "ag": {
+    "Bit": {
+      "ucgen": 1720,
+      "uv": 1,
+      "malzeme": [
+        "GB_BitPalet"
+      ],
+      "bagli": true,
+      "agirliksiz": 0
+    }
+  },
+  "klip": {
+    "Hit": 0.3,
+    "Idle": 1.5,
+    "Walk": 0.6,
+    "Warn": 0.9
+  },
+  "eksik": [],
+  "doku": [
+    "BitPalet.png",
+    384,
+    384
+  ],
+  "ornek": 84,
+  "yerlesim_sapma": 0.0,
+  "en_buyuk_kemik_hareketi": {
+    "Hit": 0.09828,
+    "Idle": 0.02197,
+    "Walk": 0.17924,
+    "Warn": 0.10886
+  },
+  "durum": "yapisal_kontrol_tamam"
+}

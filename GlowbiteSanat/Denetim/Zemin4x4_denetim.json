@@ -1,0 +1,22 @@
+{
+  "dosya": "Zemin4x4.fbx",
+  "blender": "4.3.2",
+  "kemik": 0,
+  "ag": {
+    "Zemin4x4": {
+      "ucgen": 458,
+      "uv": 1,
+      "malzeme": [
+        "IslakTas"
+      ]
+    }
+  },
+  "klip": {},
+  "eksik": [],
+  "doku": [
+    "IslakTas.png",
+    1254,
+    1254
+  ],
+  "durum": "yapisal_kontrol_tamam"
+}

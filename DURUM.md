@@ -1,10 +1,28 @@
 # Son durum
 
-- Aşama • **Milestone 01 (`AnaMenu.unity`) tamamlandı ve çift hakemden `GEÇTİ` aldı (`v2-anamenu-13`).** Savaş sahnesi (`CamSera_Savas.unity`), `06`, `Simulasyon/` ve genel URP ayarlarına dokunulmadı.
-- Beyaz Leke Kök Nedeni • `GlowbiteGouacheToon.shader` / `GlowbiteGouacheGlass.shader` içinde `pow(ndv, _RimPower)` (`ndv=0`) `NaN/Inf` üretiyor + `Glowbite_AnaMenuV2_Volume.asset` sub-asset'leri eksik olduğundan URP `SampleSceneProfile.asset` Bloom (`clamp=65472`) bunu tüm ekrana yayıyordu (`leke-02-nokta-isik-kapali.png`). Shader'lar `NaN`-güvenli yapıldı, `Volume` düzeltildi, 5 nokta ışığı kaldırıldı ve Canvas `ScreenSpaceOverlay` yapıldı.
-- Gerçek Varlıklar • `Assets/Glowbite/External3D/Local3D/Menu01/{MiraMenu.fbx, Mira_Atlas.png}` (`Generic`, `MenuIdle` **3.60 sn**, 3 ayrı çizici: `Mira`, `Pirpir`, `KokCekici`), `Assets/Glowbite/Art/UI/Menu01/{GeceSerasi.png, GlowbiteLogo.png, Bilet.png, TemasGolge.png, Ikonlar/*.png, Yazi/OpenSans-{Bold,ExtraBold} SDF.asset}`.
-- Son Kapanan Düzeltmeler (`v2-anamenu-13`) • Kök Çekici üst basamak yüzeyine oturtuldu (`CanliAkis` + `LateUpdate` ofseti), gerçek RGBA yumuşak elips temas gölgesi (`TemasGolge.png`) eklendi, açık panelde sarı bilet/konum gizlendi, tramvay `-X` tutarlı ilerleme testi (`0.932 m`) ve `frame_000.png` ilk kare yerleşimi düzeltildi.
-- Hakem Kararları (`v2-anamenu-13`, Play Mode Editor) • **`gb-goruntu-hakemi`**: **`GEÇTİ`** • **`gb-hareket-hakemi`**: **`GEÇTİ`** (akıcılık için `EKSİK KANIT`, mobil için `CİHAZ BEKLİYOR`). Unity Console: **0 hata**.
-- Ajan / Git • 6 mevcut ajan korundu; `.agents/agents/gb-sanat-ustasi.md` ve `.agents/skills/gb-atolye/SKILL.md` eklendi. LFS kotası için `GlowbiteSanat/{Prova,Kaynak,Ciktilar,Aktarim,Arac}/` ve `GorselKanit/` `.gitignore` içine alındı.
-- Gerçek Eksikler • Makinede `ffmpeg` ve `com.unity.recorder` yok (MP4 video kodlanamadı; 9 sn'de 21 PNG kare); fiziksel Android cihaz testi **çalıştırılmadı** (`CİHAZ BEKLİYOR`).
-- Sıradaki • İstenirse savaş sahnesine (`06`) geçilebilir.
+## Son Çalışan Motor
+Claude Code (2026-12-23). Önceki: Antigravity. Unity `6000.7.1f1`, URP.
+
+## Son Commit
+`Milestone 02: CamSera Savas 3B, HUD, Claude/Antigravity skills ve handoff sistemi` (hash: `git log -1`)
+
+## Tamamlananlar
+- **Milestone 01** `AnaMenu.unity` (`v2-anamenu-13`).
+- **Milestone 02** `CamSera_Savas.unity` (`v2-savas-04`): gerçek 3B Mira/Bit/çevre (`External3D/Local3D/Savas06`, `Prefabs3D/Savas06`), V2 savaş HUD'ı, Kök Çekici + İkiz Darbe, dekor engel çarpışması.
+- **Ortak sistem:** `CLAUDE.md`, `DECISIONS.md`, `.agents/rules/kota-ve-yonlendirme.md`, `.claude/skills/{unity-urp-mobile,glowbite-gorsel-v2}`, `/devret`, `/devral`, `.agents/skills/handoff-sync`. Mevcut 7 ajan ve beceriler korundu.
+
+## Doğrulama
+- `SimulasyonDogrulama`: **22/22 geçti** (Unity dışında `dotnet` ile, güncel kaynak; 22. test `DekorEngelCarpismaTesti`).
+- `olaylar.json`: 180 / 215 / 430 ms, yankı `0.55`, özyineleme yok, `timeScale 1.00`. `poz.csv`: 7 poz, sapma 0 ms.
+- `Logs/Editor.log`: derleme hatası yok; `v2-savas-04` ve sonraki Play oturumunda DOTween hatası yok. `CS0618`/`UAL` derleyici uyarıları var.
+- `gb-goruntu-hakemi`: `GEÇTİ` (kullanıcı bildirimi). `normal.png` ayrıca gözle incelendi.
+
+## Gerçek Eksikler
+- `SavasVfxYoneticisi.cs`, `v2-savas-04` kanıtından yaklaşık 2 dk sonra değişti (12:54 → 12:56). Derlendi, ama son VFX hali için kare yenilenmedi.
+- `gb-hareket-hakemi` için `v2-savas-04` kararı kayıtlı değil; bu oturumda çalıştırılmadı.
+- Editör ölçümü 4,4 FPS (kare yakalama sırasında); gerçek performans ölçülmedi.
+- Fiziksel Android testi ve MP4 kaydı: çalıştırılmadı.
+- `GorselKanit/` Git'te yok, yalnız bu PC'de.
+
+## Sıradaki 1 Adım
+**Görev 09 — Parşömen Seviye Seçim Kartları.** `GorselV2/Gorev/09.md` dosyasını aç, `glowbite-gorsel-v2` becerisini kullan.

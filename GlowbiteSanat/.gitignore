@@ -1,0 +1,9 @@
+/Ciktilar/
+/Blender_Yolu.txt
+/TripoSR_Yolu.txt
+/Arac/TripoSR_Windows/.venv/
+/Arac/TripoSR_Windows/modeller/
+/Arac/TripoSR_Windows/Ciktilar/
+*.log
+*.blend1
+__pycache__/

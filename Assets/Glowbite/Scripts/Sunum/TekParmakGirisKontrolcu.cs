@@ -13,15 +13,20 @@ namespace Glowbite.Sunum
         [SerializeField] private Canvas parentCanvas;
         [SerializeField] private RectTransform analogHalka;
         [SerializeField] private RectTransform analogNokta;
+        [SerializeField] private bool dinlenmedeGorunur = true;
+        [SerializeField] private Vector2 dinlenmeKonumu = new Vector2(156f, 288f);
+        [SerializeField] private float maxTopuzUzaklik = 68f;
 
         private readonly TekParmakNiyet _niyetMotoru = new TekParmakNiyet();
         private bool _fareBasili;
         private const int FareKimlik = -1;
 
+        public RectTransform AnalogHalkaRect => analogHalka;
+
         private void OnEnable()
         {
             EnhancedTouchSupport.Enable();
-            if (analogHalka != null) analogHalka.gameObject.SetActive(false);
+            DinlenmeDurumuUygula();
         }
 
         private void OnDisable()
@@ -35,7 +40,31 @@ namespace Glowbite.Sunum
         {
             _niyetMotoru.Iptal();
             _fareBasili = false;
-            if (analogHalka != null) analogHalka.gameObject.SetActive(false);
+            DinlenmeDurumuUygula();
+        }
+
+        public void GorselOnizlemeUygula(Vector2 yon, float buyukluk)
+        {
+            if (analogHalka == null || analogNokta == null) return;
+            analogHalka.gameObject.SetActive(true);
+            analogHalka.anchoredPosition = dinlenmeKonumu;
+            Vector2 dir = yon.sqrMagnitude > 0.0001f ? yon.normalized : Vector2.zero;
+            analogNokta.anchoredPosition = dir * (Mathf.Clamp01(buyukluk) * maxTopuzUzaklik);
+        }
+
+        private void DinlenmeDurumuUygula()
+        {
+            if (analogHalka == null) return;
+            if (dinlenmedeGorunur)
+            {
+                analogHalka.gameObject.SetActive(true);
+                analogHalka.anchoredPosition = dinlenmeKonumu;
+                if (analogNokta != null) analogNokta.anchoredPosition = Vector2.zero;
+            }
+            else
+            {
+                analogHalka.gameObject.SetActive(false);
+            }
         }
 
         public HareketNiyeti OkuVeTuket()
@@ -107,7 +136,7 @@ namespace Glowbite.Sunum
 
             if (!niyet.Surukleniyor)
             {
-                if (analogHalka.gameObject.activeSelf) analogHalka.gameObject.SetActive(false);
+                DinlenmeDurumuUygula();
                 return;
             }
 
@@ -127,10 +156,9 @@ namespace Glowbite.Sunum
                 analogHalka.anchoredPosition = localPos;
             }
 
-            float maxOffset = 58f;
             analogNokta.anchoredPosition = new Vector2(
-                niyet.Yon.X * niyet.Buyukluk * maxOffset,
-                niyet.Yon.Y * niyet.Buyukluk * maxOffset);
+                niyet.Yon.X * niyet.Buyukluk * maxTopuzUzaklik,
+                niyet.Yon.Y * niyet.Buyukluk * maxTopuzUzaklik);
         }
     }
 }

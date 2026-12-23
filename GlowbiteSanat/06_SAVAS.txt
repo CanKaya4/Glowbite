@@ -1,0 +1,29 @@
+GLOWBITE  /  06  /  Cam Sera’da 20–30 saniyelik oynanış
+
+Başlama koşulu
+Bu görevi kullanıcı 06’yı başlattığında aç. Tek amaç, ilk dalgada Mira’yı yürütme, döndürme ve Kök Çekici ile gerçek bir Bit’e isabet etme hissini değerlendirmek. Menüye dönme. Yeni bölüm, boss, denge, para, XP, yükseltme veya hasar kuralı ekleme.
+
+Kapsam
+• Aktif çalışma farklarını koru. Mevcut CamSera_Savas sunumundan ayrı bir test sahnesi ve ayrı sunum prefabları oluştur. Build listesini, simülasyonu, kayıtları ve canlı prefabları değiştirme. Oyun mantığı yeni sahnede çalışmıyorsa izole animasyon denemesi olarak raporla. Üretim sahnesine aktarım ayrı karardır.
+• Sadece ilgili sunum girişlerini, GorselV2/Gorev/06.md, Rehber/Hareket.md, Veri/hareket.json ve GlowbiteSanat/Prova içindeki Kesit, Bit ve SavasHUD örneklerini incele. Tüm projeyi ve eski kanıt klasörlerini okuma.
+• Önce mevcut hero, altı ayak, çekiç ve zemin siyah siluetleriyle oyun kamerasını kontrol et. Eşit başlangıç, aynı 9:16 görüş alanı ve güvenli alanlar. 9:20 telefonda ek savaş görüşü açma. Örnek kamera genişliği 12 birim, yatayın yaklaşık 55 derece üzerinden zemine bakar. Gerçek oyunun onaylı görünür alanı ve çarpışmaları öncelikli.
+
+Dosya ve materyal
+1. Aktarim/Karakter/Mira.fbx ve Mira_Atlas.png. MiraMenu sadece giriş içindir. Generic, kendi iskeleti, yerinde klipler, Apply Root Motion kapalı. Silah ve Pırpır mevcutsa biri görünür kalsın. Mat yüzey, safran kapüşon ve küçük ışıklı filiz. Tek karaktere mavi tam ekran aydınlatma bindirme.
+2. Aktarim/Sera/Bit.fbx, Saksi.fbx, Lamba.fbx ve Sandik.fbx aynı BitPalet.png dokusunu kullanır. Dört FBX'i tek paylaşılan materyale bağla. Bit kabuğunun önünü gözlerden ve çeneden oku. Tonu mürdüm. Her örneğin yerini, yönünü ve ölçeğini Animator’ın üstünde bağımsız bir dış kök belirlesin. İki kopyayı farklı noktaya koy, 10 saniye oynat. Aynı noktaya ışınlanma veya geriye yürüme kusurdur.
+3. Aktarim/Zemin/Zemin4x4.fbx ile IslakTas.png. Boşluğu sakin tut. Taş parçalarını 4 birim aralıkla diz, bir kısmını 180 derece çevir. 2×2 köşede boşluk ve dikiş kontrol et. Saksı ile lambayı kenarlara, sandığı mevcut çarpışma noktasına koy. Görsel süs hasar vermesin veya görünmez duvar üretmesin. Prova sahnesindeki ray ve yapraklar kaynak Blender sahnesine ait ek ayrıntılar. Önce okunabilir merkez, sonra kenar süsleri.
+4. Aydınlık köşeyi zemine boyalı leke veya küçük gölgesiz bir efektle dene. Düşman ve oyuncu altında yumuşak elips. Tüm ışıkları gerçek zamanlı ve gölgeli kurma. Zemin ışığı, uyarı ve vuruş efektlerini ayrı açıp kapat.
+
+Hareket
+• Mira’da Idle → Walk → Run karışımı gerçek yatay hıza bağlı. Koşu yönü, ön ayak ve yerde kaymayı iki açıdan denetle. Silah tutuşunu ve atkı takip hareketini üstten kontrol et. Her modelin kendi kök dönüşünü katlama.
+• Bit’te Idle 1,50 sn, Walk 0,60 sn döngü. Altı ayak üçlü gruplarla sırayla yere basar. Referans yürüyüş çevrimi 0,448 yerel birim. Klip hızının ilk denemesi, gerçek hız / (0,448 × dünya ölçeği / 0,60). Davranışı değiştirmeden oynatma katsayısını ayarla. Toplu harekette adım fazını hafif ayır. Warn 0,90 sn ve Hit 0,30 sn tek oynatım. Gerçek bir uyarı olayı yoksa Warn ile sahte tehdit üretme.
+• Mevcut saldırı olaylarını dinle. Vuruşu animasyondan üretme. 06 hedefinde 0 ms ağırlık geride, 110 ms hazırlık, 180 ms temas, 215 ms tutma sonu, 355 ms toparlanma, 590 ms iz temizliği. Mevcut klipte yer alan duraklamayı ikinci kez ekleme. İsabetsiz vuruşta tutmayı atla. Oyuncu kontrolünü, dünya saatini ve düşmanları dondurma.
+• Vuruş izi çekicin başından çıksın. Değdiği yönde kısa bir nane yayı, böcekte Hit tepkisi, en fazla birkaç kabuk parçası. Oyun içi tehlikede mercan kesik çizgi ve uç oku. Menzil dışına taşan tam ekran halka veya yalnız renkle bildirilen uyarı kullanma. Ses kısıkken de isabet anlaşılmalı.
+• Pırpır yankısı sadece MP açıkken mevcut mantığın onayladığı her ikinci uygun ana yay içindir. Varsa temastan 250 ms sonra, örnek dizide 430 ms. Düz çekicin her iki darbesine veya kendi yankısına bağlama. Mekanik yoksa görsel uğruna ekleme. Kayıtlı olay zamanını koru ve farkı raporla.
+
+Savaş arayüzü
+• Prova/SavasHUD.png ve Kaynak/SavasHUD.svg örnek. Sabit görseli ekrana koyma. Aktarim/UI/Ikonlar içinde Can, Dalga, Duraklat ve Deneyim bağımsız maskeleri var. Can solda sayı ve nane dolgu, dalga tek başlık, üst sağda duraklatma, XP ve seviye alt kenarda. Yerelleştirme ve canlı değer. Bir değer iki defa gösterilmez. Duraklatma en az 48 dp, hareket çemberi sadece dokunuşla açılır. Çentik ve alttaki sistem alanını hesaba kat.
+
+Tek çekim
+• 0–5 sn yalnız yürüyüş ve yön değişimi. 5–10 sn boş savuruş ve ardından gerçek temas. 10–17 sn Bit tepkisi ve XP toplama. 17–25 sn mevcut dalgada birden çok düşmanın arasından kaçış. Varsa seviye kartı ve tekrar harekete dönüş. Gerekli mekanik çıkmadıysa eksik diye yaz. Olayları sahte videoyla doldurma.
+• Aynı sürümden 9:16 ve 9:20 görüntü, HUD kapalı, efekt kapalı, normal hızda gerçek oynanış videosu, temasın 7 kare kontrolü ve olay zamanları. Telefon performansını kayıt kapalıyken ayrı ölç. Editör ve gerçek telefon sonuçlarını ayır. Bir hata için bir değişkeni düzeltip aynı çekimi tekrarla. Sonuçta kontrol hissi ve görsel kusurların en büyük ikisini yaz. Başka bir göreve geçme.

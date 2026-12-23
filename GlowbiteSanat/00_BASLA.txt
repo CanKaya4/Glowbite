@@ -1,0 +1,19 @@
+GLOWBITE • İlk çalışma
+
+Bu klasörün adı GlowbiteSanat olmalı. Unity projesindeki Assets klasörünün yanına çıkar.
+Örnek   C:\Oyunlar\Glowbite\GlowbiteSanat\00_BASLA.txt
+
+İlk önce Prova/Glowbite_Hareket_Provasi.mp4 dosyasını oynat.
+Sonra Antigravity’ye aşağıdaki tek paragrafı yapıştır.
+
+GlowbiteSanat/00_BASLA.txt içindeki “AJANIN UYGULAYACAĞI İŞ” bölümünü oku ve uygula. Yalnız menü görevinde kal.
+
+AJANIN UYGULAYACAĞI İŞ
+
+1. Unity proje kökünü Assets ve ProjectSettings ile doğrula. Mevcut kullanıcı dosyalarını, .agents klasörünü ve GorselV2’yi koru. Aşağıda belirtilen iki yeni tanımı ayrı ayrı, hedef yoksa üst dizinlerini de oluşturarak kopyala. Aynısı zaten varsa atla. Farklı içerik varsa üzerine yazma. Durumu bildir ve doğrudan görev metniyle devam et.
+   GlowbiteSanat/Antigravity/agents/gb-sanat-ustasi.md → .agents/agents/gb-sanat-ustasi.md
+   GlowbiteSanat/Antigravity/skills/gb-atolye/SKILL.md → .agents/skills/gb-atolye/SKILL.md
+2. Bu oturum tanımları hemen görmüyorsa elle aç ve doğrudan uygula. Eklenti veya yazılım kurma. Yeni iş dosyaları Assets altına girmesin. Prova görüntülerini varlık olarak kullanma. TripoSR ve üretim betikleri ilk menü aktarımı için gerekli değil.
+3. GlowbiteSanat/01_ANTIGRAVITY.txt dosyasını oku. Önce mevcut menüyü gerçek Game View ile kaydet. Sonra 01’i uygula. Yerel kontrol için yalnız gerekliyse URET.cmd incele ile MiraMenu.fbx dosyasını denetle. Üç boyutlu karakter, ayrık UI ve kontrollü ışık kullanılacak. Savaş sahnesi, 06, ekonomi, kayıt ve çekirdek mantığa dokunma.
+4. Aynı sürümün önce/sonra görüntülerini, Play Mode kaydını ve kalan kusurları ver. Eksik cihaz veya araç testini tamamlandı sayma. Bu tur burada biter.
+
