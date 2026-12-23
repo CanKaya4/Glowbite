@@ -172,6 +172,8 @@ namespace Glowbite.Simulasyon
         public const float YayTemelMenzil = 2.8f;
         public const float YayUzunSapEki = 0.7f;
         public const float YayUcBandi = 0.8f;
+        public const float XpCekimHizi = 10.5f;
+        public const float XpToplamaYaricapi = 0.65f;
 
         public SavasSabitleri Sabitler { get; }
         public SavasDurumu Durum { get; private set; } = SavasDurumu.DevamEdiyor;
@@ -787,6 +789,9 @@ namespace Glowbite.Simulasyon
                 }
             }
 
+            // Seviye atlandıysa sahne kart seçiminde durur; dalga ilerlemesi seçimden sonraya kalır.
+            if (XpKristalleriniTopla(dt, olaylar)) return;
+
             bool kalanVar = false;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
@@ -807,6 +812,40 @@ namespace Glowbite.Simulasyon
                     DalgaDogur(DalgaNo, olaylar);
                 }
             }
+        }
+
+        private bool XpKristalleriniTopla(float dt, List<DalgaOlayi> olaylar)
+        {
+            for (int i = 0; i < Kristaller.Count; i++)
+            {
+                XpKristali k = Kristaller[i];
+                if (k.Toplandi) continue;
+                float mesafe = SimVektor2.Mesafe(OyuncuKonum, k.Konum);
+                if (mesafe < Sabitler.XpMiknatisMenzili) k.Miknatisli = true;
+                if (k.Miknatisli && mesafe > 0.05f)
+                {
+                    SimVektor2 yon = (OyuncuKonum - k.Konum) / mesafe;
+                    k.Konum += yon * Math.Min(mesafe, XpCekimHizi * dt);
+                }
+                if (mesafe >= XpToplamaYaricapi) continue;
+
+                k.Toplandi = true;
+                Xp += k.Deger;
+                olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.XpToplandı, k.Id, k.Konum, OyuncuKonum, k.Deger));
+                if (Xp < SonrakiSeviyeXp) continue;
+
+                Xp -= SonrakiSeviyeXp;
+                Seviye++;
+                SonrakiSeviyeXp += 5;
+                // Havuz tükendiyse boş panel açıp sahneyi kilitleme.
+                if (!YasalKartVar()) continue;
+
+                KartTeklifiHazirla();
+                Durum = SavasDurumu.KartSecimi;
+                olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.SeviyeAtlandi, Seviye, OyuncuKonum, OyuncuKonum, Seviye));
+                return true;
+            }
+            return false;
         }
 
         private void DalgaDogur(int dalga, List<DalgaOlayi> olaylar)
@@ -1019,10 +1058,5 @@ namespace Glowbite.Simulasyon
             _rng ^= _rng << 5;
             return (_rng & 0xFFFF) / 65535f;
         }
-    }
-
-    internal static class SabitExtensions
-    {
-        public static float MagnetMenzili(this SavasSabitleri _) => 3.2f;
     }
 }

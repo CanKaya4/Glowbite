@@ -5,6 +5,8 @@ namespace Glowbite.Simulasyon
         public int OyuncuCan = 100;
         public float OyuncuHiz = 4.6f;
         public float HasarKorumaSuresi = 0.65f;
+        /// <summary>kurallar.json player.magnet</summary>
+        public float XpMiknatisMenzili = 2.8f;
 
         public string IgneKimlik = "needle";
         public int IgneHasar = 12;

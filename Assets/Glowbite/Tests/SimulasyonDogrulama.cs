@@ -44,8 +44,51 @@ namespace Glowbite.Tests
             Calistir("IkizDarbeKartlaAcilirTesti", IkizDarbeKartlaAcilirTesti, ref gecen);
             Calistir("IlkImzaKilitlenirTesti", IlkImzaKilitlenirTesti, ref gecen);
             Calistir("KeskinKanatUcuncuSaldiridaIkinciHedefTesti", KeskinKanatUcuncuSaldiridaIkinciHedefTesti, ref gecen);
+            Calistir("GercekXpToplamaSeviyeAtlatirVeUcKartAcarTesti", GercekXpToplamaSeviyeAtlatirVeUcKartAcarTesti, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
+        }
+
+        // Durum elle kurulmaz: düşman otomatik saldırıyla ölür, Mira küreye yürür, mıknatıs toplar.
+        private static void GercekXpToplamaSeviyeAtlatirVeUcKartAcarTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            int esik = sim.SonrakiSeviyeXp;
+            int toplanan = 0;
+            bool araDolum = false;
+            bool seviyeOlayi = false;
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+
+            for (int adim = 0; adim < 3000 && sim.Durum == SavasDurumu.DevamEdiyor; adim++)
+            {
+                XpKristali hedef = null;
+                for (int i = 0; i < sim.Kristaller.Count; i++)
+                {
+                    XpKristali k = sim.Kristaller[i];
+                    if (!k.Toplandi) { hedef = k; break; }
+                }
+
+                HareketNiyeti niyet = HareketNiyeti.Bos;
+                if (hedef != null)
+                {
+                    SimVektor2 yon = (hedef.Konum - sim.OyuncuKonum).Normalize();
+                    niyet = new HareketNiyeti(yon, 1f, true, false, SimVektor2.Sifir, SimVektor2.Sifir, SimVektor2.Sifir, 1f);
+                }
+
+                olaylar.Clear();
+                sim.Adim(1f / 60f, niyet, olaylar);
+                for (int i = 0; i < olaylar.Count; i++)
+                {
+                    if (olaylar[i].Tur == DalgaOlayTuru.XpToplandı) toplanan += olaylar[i].Deger;
+                    if (olaylar[i].Tur == DalgaOlayTuru.SeviyeAtlandi) seviyeOlayi = true;
+                }
+                if (sim.Seviye == 1 && sim.Xp > 0 && sim.Xp < esik) araDolum = true;
+            }
+
+            Dogrula(araDolum, "Toplanan XP bari ara degerlerde doldurmali");
+            Dogrula(seviyeOlayi && sim.Seviye == 2, "Esik dolunca seviye atlanmali");
+            Dogrula(toplanan >= esik && sim.Xp == toplanan - esik, "XP toplanan kristallerden gelmeli");
+            Dogrula(sim.Durum == SavasDurumu.KartSecimi && sim.SunulanKartlar.Count == 3, "3 kartlik secim acilmali");
         }
 
         private static void Calistir(string ad, Action test, ref int gecen)
