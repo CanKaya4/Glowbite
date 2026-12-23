@@ -51,3 +51,11 @@ Assets/Photon*
 Assets/Sunny Land*
 Assets/Doctor's 2D pack*
 Assets/Free Pixel Art Hill*
+
+# GlowbiteSanat source/preview files (keep only imported Assets/ FBX/PNG in Git)
+GlowbiteSanat/Prova/
+GlowbiteSanat/Kaynak/
+GlowbiteSanat/Ciktilar/
+GlowbiteSanat/Aktarim/
+GlowbiteSanat/Arac/
+GorselKanit/
