@@ -68,6 +68,7 @@ namespace Glowbite.Sunum
 
         private DalgaSavasSimulasyonu _sim;
         private AyarlarPaneli _ayarlarKatmani;
+        private AsitDamlaGorunumu _damlalar;
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
@@ -107,6 +108,7 @@ namespace Glowbite.Sunum
             }
 
             DuraklatAyarlarButonuKur();
+            _damlalar = new GameObject("AsitDamlalari").AddComponent<AsitDamlaGorunumu>();
         }
 
         /// <summary>Duraklatma kartına "Ana Menü"nün kopyasından bir AYARLAR butonu ekler.</summary>
@@ -172,6 +174,7 @@ namespace Glowbite.Sunum
             if (_banner != null) _banner.Gizle();
             foreach (var kv in _dusmanObjeleri) if (kv.Value != null) Destroy(kv.Value.gameObject);
             _dusmanObjeleri.Clear();
+            _damlalar.Temizle();
             foreach (var kv in _xpObjeleri) if (kv.Value != null) Destroy(kv.Value);
             _xpObjeleri.Clear();
 
@@ -343,6 +346,7 @@ namespace Glowbite.Sunum
             XpEsitle(dt);
             if (jenerator != null) jenerator.Guncelle(_sim);
             if (sektor != null) sektor.Guncelle(_sim);
+            if (_sim.Durum != SavasDurumu.Zafer && _sim.Durum != SavasDurumu.Yenilgi) _damlalar.Guncelle(_sim);
             if (pirpir3D != null)
             {
                 pirpir3D.SahadaAyarla(_sim.PirpirAktif);
@@ -534,6 +538,21 @@ namespace Glowbite.Sunum
                     sektor?.ZirhYayi(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y), _sim.Sabitler.KabukOnYayDerece);
                     break;
 
+                case DalgaOlayTuru.AsitDustu:
+                    _damlalar.Sicrama(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), _sim.Sabitler.TukurenDamlaYaricap);
+                    ses?.IsabetCal();
+                    break;
+
+                case DalgaOlayTuru.KaziciCikti:
+                    sektor?.YuvadanCikti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    kamera?.Sars(0.18f, 0.18f);
+                    break;
+
+                case DalgaOlayTuru.AnacDogurdu:
+                    sektor?.YuvadanCikti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    break;
+
                 case DalgaOlayTuru.KosucuSersemledi:
                     vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
                     kamera?.Sars(0.1f, 0.12f);
@@ -622,9 +641,21 @@ namespace Glowbite.Sunum
 
                 if (!_dusmanObjeleri.TryGetValue(d.Id, out Dusman3DKontrolcu k) || k == null)
                 {
-                    GameObject pref = d.Tur == DusmanTuru.Tokmak ? tokmakPrefab :
-                                      d.Tur == DusmanTuru.Kabuk ? kabukPrefab :
-                                      d.Tur == DusmanTuru.Kosucu ? kosucuPrefab : bitPrefab;
+                    // Yeni türlerde yuva boşsa mevcut böcek farklı ölçekle yer tutar.
+                    GameObject yuvaModeli = null;
+                    GameObject pref;
+                    float olcek = 1f;
+                    switch (d.Tur)
+                    {
+                        case DusmanTuru.Tokmak: pref = tokmakPrefab; break;
+                        case DusmanTuru.Kabuk: pref = kabukPrefab; break;
+                        case DusmanTuru.Kosucu: pref = kosucuPrefab; break;
+                        case DusmanTuru.Tukuren: yuvaModeli = yuvalar != null ? yuvalar.TukurenPrefab : null; pref = kosucuPrefab; olcek = 0.85f; break;
+                        case DusmanTuru.Kazici: yuvaModeli = yuvalar != null ? yuvalar.KaziciPrefab : null; pref = bitPrefab; olcek = 1.35f; break;
+                        case DusmanTuru.Anac: yuvaModeli = yuvalar != null ? yuvalar.AnacPrefab : null; pref = kabukPrefab; olcek = 1.2f; break;
+                        default: pref = bitPrefab; olcek = d.AnaId != 0 ? 0.75f : 1f; break;
+                    }
+                    if (yuvaModeli != null) { pref = yuvaModeli; olcek = 1f; }
                     bool bossModeli = d.Tur == DusmanTuru.Tokmak && yuvalar != null && yuvalar.BossPrefab != null;
                     if (bossModeli) pref = yuvalar.BossPrefab;
                     if (pref == null) continue;
@@ -632,6 +663,7 @@ namespace Glowbite.Sunum
                     if (!go.TryGetComponent(out k)) k = go.AddComponent<Dusman3DKontrolcu>();
                     // Yuvaya atanan model kendi ölçeğiyle gelir.
                     if (d.Tur == DusmanTuru.Tokmak && !bossModeli) go.transform.localScale *= BossBocekGorunumu.OlcekCarpani;
+                    go.transform.localScale *= olcek;
                     k.temelOlcek = go.transform.localScale;
                     k.FazAyarla(d.Id);
                     if (d.Tur == DusmanTuru.Tokmak)
@@ -642,6 +674,11 @@ namespace Glowbite.Sunum
                     }
                     else if (_sim.Harita != null) k.DogusTepkisi();
                     if (d.Tur == DusmanTuru.Kosucu) k.HamleHattiKur(_sim.Sabitler.KosucuHamleYariGenislik);
+                    if (d.Tur == DusmanTuru.Tukuren || d.Tur == DusmanTuru.Kazici || d.Tur == DusmanTuru.Anac)
+                    {
+                        k.ozel = go.AddComponent<OzelDusmanGorunumu>();
+                        k.ozel.Kur(k, d.Tur, _sim.Sabitler, yuvaModeli == null);
+                    }
                     _dusmanObjeleri[d.Id] = k;
                 }
                 k.DurumUygula(d, dt);
@@ -761,6 +798,7 @@ namespace Glowbite.Sunum
             if (kartGorunumu != null) kartGorunumu.Gizle();
             if (duraklatButon != null) duraklatButon.gameObject.SetActive(false);
             foreach (var kv in _dusmanObjeleri) if (kv.Value != null) kv.Value.KosuBitti();
+            _damlalar.Temizle();
 
             if (sonucPanel == null) return;
             sonucPanel.SetActive(true);

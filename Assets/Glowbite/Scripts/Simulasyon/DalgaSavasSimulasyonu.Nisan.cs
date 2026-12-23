@@ -33,7 +33,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (d.Hayatta && SimVektor2.Mesafe(OyuncuKonum, d.Konum) <= menzil) _menzildekiler.Add(d);
+                if (d.Hayatta && !d.Gomulu && SimVektor2.Mesafe(OyuncuKonum, d.Konum) <= menzil) _menzildekiler.Add(d);
             }
             if (_menzildekiler.Count == 0) return false;
 
@@ -115,11 +115,11 @@ namespace Glowbite.Simulasyon
             return new SimVektor2(v.X * c - v.Y * s, v.X * s + v.Y * c);
         }
 
-        /// <summary>2: saldırı hazırlığında veya hamlede. 1: yaklaşan Koşucu. 0: diğerleri.</summary>
+        /// <summary>2: saldırı hazırlığında veya hamlede. 1: yaklaşan Koşucu ve Tüküren. 0: diğerleri.</summary>
         public static int TehlikeDuzeyi(DusmanVarligi d)
         {
             if (d.SaldiriHazirliyor || d.Hucumda) return 2;
-            return d.Tur == DusmanTuru.Kosucu && d.SersemKalan <= 0f ? 1 : 0;
+            return (d.Tur == DusmanTuru.Kosucu || d.Tur == DusmanTuru.Tukuren) && d.SersemKalan <= 0f ? 1 : 0;
         }
 
         /// <summary>İğne hedefi: öncelik, sonra tehlike, sonra yakınlık. Eşit adaylar arasında gidip gelmez.</summary>
@@ -134,7 +134,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta) continue;
+                if (!d.Hayatta || d.Gomulu) continue;
                 float mesafe = SimVektor2.Mesafe(OyuncuKonum, d.Konum);
                 if (mesafe > menzil) continue;
                 if (d.Id == _igneHedefId) eski = d;

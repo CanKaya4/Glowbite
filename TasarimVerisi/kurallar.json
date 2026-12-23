@@ -172,8 +172,11 @@
   "siege": { "seconds": 25, "scoutBit": 4, "refillInterval": 2.5, "refillBit": 4, "arrowDelay": 4, "lineWarn": 5, "lineHalfWidth": 0.7, "lineStun": 1, "armorBreak": 3 },
   "runner": { "contactDamage": 12, "lungeRange": 5.2, "warn": 0.85, "lungeLength": 7, "lungeSpeed": 11, "lungeHalfWidth": 0.8, "lungeCooldown": 2.2, "recoverSeconds": 0.35, "stunSeconds": 1 },
   "shell": { "contactDamage": 9, "frontReduction": 0.35, "frontArc": 150, "turnDegrees": 110 },
+  "spitter": { "contactDamage": 6, "dropDamage": 10, "speed": 1.6, "holdDistance": 5.5, "range": 8.5, "warn": 1.0, "flight": 0.9, "dropRadius": 1.0, "cooldown": 3.2, "firstDelay": 1.2 },
+  "burrower": { "damage": 12, "speed": 2.2, "undergroundSpeed": 3.0, "lockDistance": 1.5, "maxUnderground": 6, "warn": 1.1, "ringRadius": 1.5, "emergeWait": 1.0, "firstDelay": 1.0 },
+  "broodmother": { "contactDamage": 8, "speed": 1.1, "range": 10, "warn": 3.0, "pulses": 3, "brood": 2, "maxAlive": 4, "cooldown": 5, "firstDelay": 2, "childWait": 0.85 },
   "crate": { "triggerRadius": 1.2, "fuseSeconds": 0.6, "radius": 2.5, "damage": 45, "knockback": 1.8, "bodyRadius": 0.5 },
-  "fairSpawn": { "reactionSeconds": 1.5, "nestWarnSeconds": 1.2, "nestMinDistance": 4.5, "memberInterval": 0.2 },
+  "fairSpawn": { "reactionSeconds": 1.5, "nestWarnSeconds": 1.2, "nestMinDistance": 4.5, "memberInterval": 0.2, "hazardSpacing": 0.6 },
   "focus": { "seconds": 2, "tapRadius": 0.9 },
   "generator": {
     "zoneLimitY": 2.6,

@@ -61,6 +61,15 @@ namespace Glowbite.Sunum
             Ciz(_dolgu, bas + kalk, Vector3.Lerp(bas, son, oran) + kalk, _yariGenislik * 2f * (0.25f + 0.55f * oran), Color.Lerp(Safran, Mercan, oran), 0.6f);
         }
 
+        /// <summary>Düşman verisi olmadan kesik çizgi (yalnız ince hat): atışın geliş yönü.</summary>
+        public void Goster(Vector3 bas, Vector3 son, float oran)
+        {
+            _alan.enabled = true;
+            _dolgu.enabled = true;
+            _digerKenar.enabled = true;
+            InceCiz(bas, son, oran, 0.5f + 0.5f * Mathf.Sin(Time.time * 14f));
+        }
+
         // Zemin açık kalır: iki kesik kenar vurulan genişliği, ortadaki ince çizgi kalan süreyi gösterir.
         private void InceCiz(Vector3 bas, Vector3 son, float oran, float nabiz)
         {

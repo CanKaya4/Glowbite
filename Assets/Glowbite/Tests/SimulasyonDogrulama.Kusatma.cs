@@ -133,12 +133,13 @@ namespace Glowbite.Tests
             Yakin(JsonSayiOku(harita, "\"siegeWave\"\\s*:\\s*([0-9]+)", "siegeWave"), h.KusatmaDalgasi, 0f, "siegeWave");
             Yakin(JsonSayiOku(harita, "\"extraWaves\"\\s*:\\s*([0-9]+)", "extraWaves"), h.EkDalga, 0f, "extraWaves");
 
-            // 6-10: kodda olmayan türün adedi yerine geçen türe eklenir.
+            // 6-10: yalnız Makaracı kodda yok; adedi Tokmak'a sayılır.
             string dalgalar = VeriOku(kurallarJsonYolu, "sera_dalgalari.json");
             var karsilik = new Dictionary<DusmanTuru, string[]>
             {
-                { DusmanTuru.Bit, new[] { "Bit" } }, { DusmanTuru.Kosucu, new[] { "Koşucu", "Tüküren", "Kazıcı" } },
-                { DusmanTuru.Kabuk, new[] { "Kabuk", "Anaç" } }, { DusmanTuru.Tokmak, new[] { "Tokmak", "Makaracı" } }
+                { DusmanTuru.Bit, new[] { "Bit" } }, { DusmanTuru.Kosucu, new[] { "Koşucu" } },
+                { DusmanTuru.Kabuk, new[] { "Kabuk" } }, { DusmanTuru.Tokmak, new[] { "Tokmak", "Makaracı" } },
+                { DusmanTuru.Tukuren, new[] { "Tüküren" } }, { DusmanTuru.Kazici, new[] { "Kazıcı" } }, { DusmanTuru.Anac, new[] { "Anaç" } }
             };
             for (int d = 6; d <= 10; d++)
             {

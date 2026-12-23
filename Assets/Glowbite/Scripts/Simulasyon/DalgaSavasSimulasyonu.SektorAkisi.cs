@@ -116,7 +116,7 @@ namespace Glowbite.Simulasyon
             {
                 DusmanVarligi d = Dusmanlar[i];
                 // Boss hattan etkilenmez.
-                if (!d.Hayatta || d.Tur == DusmanTuru.Tokmak) continue;
+                if (!d.Hayatta || d.Gomulu || d.Tur == DusmanTuru.Tokmak) continue;
                 if (Harita.HattaUzaklik(d.Konum, out SimVektor2 yakin) - d.Yaricap > Sabitler.HatYariGenislik) continue;
                 isabet++;
                 if (d.Tur == DusmanTuru.Bit)
@@ -190,6 +190,7 @@ namespace Glowbite.Simulasyon
         private void BekleyenleriBirak()
         {
             _gruplar.Clear();
+            Damlalar.Clear();
             for (int i = 0; i < Yuvalar.Count; i++) { Yuvalar[i].UyariKalan = 0f; Yuvalar[i].Mesgul = false; }
         }
 

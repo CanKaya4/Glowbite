@@ -62,7 +62,7 @@ namespace Glowbite.Simulasyon
                     for (int j = 0; j < Dusmanlar.Count; j++)
                     {
                         DusmanVarligi d = Dusmanlar[j];
-                        if (!d.Hayatta || SimVektor2.Mesafe(d.Konum, k.Konum) - d.Yaricap > Sabitler.KasaTetikYaricap) continue;
+                        if (!d.Hayatta || d.Gomulu || SimVektor2.Mesafe(d.Konum, k.Konum) - d.Yaricap > Sabitler.KasaTetikYaricap) continue;
                         KasaAtesle(k, olaylar);
                         break;
                     }
@@ -84,7 +84,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || SimVektor2.Mesafe(d.Konum, k.Konum) - d.Yaricap > Sabitler.KasaYaricap) continue;
+                if (!d.Hayatta || d.Gomulu || SimVektor2.Mesafe(d.Konum, k.Konum) - d.Yaricap > Sabitler.KasaYaricap) continue;
                 isabet++;
                 if (d.Tur != DusmanTuru.Tokmak) HamleyiBoz(d);
                 DusmanaHasarVer(d, Sabitler.KasaHasar, k.Konum, true, olaylar, Sabitler.KasaItme, true);
@@ -138,7 +138,7 @@ namespace Glowbite.Simulasyon
             {
                 DusmanVarligi d = Dusmanlar[i];
                 float m = SimVektor2.Mesafe(d.Konum, nokta) - d.Yaricap;
-                if (!d.Hayatta || !ElitMi(d.Tur) || m > enIyi || SimVektor2.Mesafe(d.Konum, OyuncuKonum) > OncelikMenzili) continue;
+                if (!d.Hayatta || d.Gomulu || !ElitMi(d.Tur) || m > enIyi || SimVektor2.Mesafe(d.Konum, OyuncuKonum) > OncelikMenzili) continue;
                 enIyi = m; dusman = d.Id; kasa = 0;
             }
             for (int i = 0; i < Kasalar.Count; i++)

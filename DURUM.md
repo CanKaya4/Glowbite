@@ -4,9 +4,10 @@
 Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 
 ## Son Commit
-`Fide Tezgahi Adim 3: Suru Bagi evrimi`  (hash: `git log -1`)
+`Uc yeni dusman: Tukuren, Kazici, Anac`  (hash: `git log -1`)
 
 ## Tamamlananlar
+- **Üç yeni düşman (6–8. dalga):** Tüküren 22 can: 1 sn şişme, hedef halkası oyuncuyu izler, atışta son konuma kilitlenir, 0,9 sn uçuş, 10 hasar, kesik geliş çizgisi. Kazıcı 30 can: toprak altında vurulamaz; 1,1 sn kilitli mercan halka, çıkışta 12 hasar, 1 sn bekler (kaçana 6 sn sonra olduğu yerden çıkar). Anaç 45 can: 3 titreşim / 3 sn, 2 Bit (en çok 4 canlı); yavru XP ve Polen vermez. Damla, Kazıcı ve Koşucu vuruşları en az 0,6 sn aralıklı. Kod: `DalgaSavasSimulasyonu.YeniDusman.cs`, `OzelDusmanGorunumu.cs`, `AsitDamlaGorunumu.cs`, `NoktaUyarisi.cs`; veri: `kurallar.json` → `spitter/burrower/broodmother`. Model yuvaları: `ModelYuvalari` → `tukurenPrefab`, `kaziciPrefab`, `anacPrefab`. Boşken Koşucu x0,85 / Bit x1,35 / Kabuk x1,2 ve renkli ayak halkası.
 - **Adım 3 (evrim, teklif, nişan):** M1 artık 2,4 m / 120° yay (M2: 3,1 m / 150°), P1 Pırpır'ı sahaya indirir (koşu başında yok), P2'nin +%25 hasarı kalktı. Hilal: 3 M kartı, her 3. yay 360°. İkiz Darbe: her 2. Yay Bıçağı, 0,25 sn sonra %55 (30→17), çekiçten ve yankıdan doğmaz. Sürü Bağı: 3 P kartı, her 4. Pırpır saldırısında yavru ikinci hedefe %60 (14→8); ayrı model yok, nane iz. Teklif: sabit/aktif yol > kurtarma (4. seçim, ilerideki M/P) > can <%35 savunma > evrim açan > farklı dal > Pırpır; kartta SABİTLE rozeti ve "Hilal / Sürü Bağı / İkiz Darbe açılır". Çekiç ve yay kalabalığa, iğne tehlikeliye (titremesiz), Pırpır sağlam Kabuk arkasına. Kod: `DalgaSavasSimulasyonu.Evrim/.Teklif/.Nisan.cs`; veri: `kurallar.json` → `blade/evolution/draft/targeting`.
 - **Fide Tezgâhı Adım 2 (Dalga 4–10):** koşu = 5 dalgalık ilk durak + bölümün kendi dalgaları (R 10, A 11, I 12). 4. dalgada bakır eşik 25 sn'lik kuşatmayı başlatır; sayaç uzaklaşınca durmaz, sürü yuvalardan akar, 4 sn geciken oyuncuya yön oku çıkar. Son 5 sn üç bakır hat parlar; boşalınca hattaki Bit ölür, Koşucu ve Kabuk 1 sn sendeler, Kabuk zırhı 3 sn kırılır, boss etkilenmez. Tek kart verilir (biriken XP aynı pencerede harcanır), sağ kalanlar 5. dalgaya geçer.
 - **Tokmak (5. ve son dalga):** iç çember 3,4 birim (1 sn uyarı, 14) → 1,2 sn sonra 9,5 birime yayılan dış halka (14) → 2 sn açık sırt; uzakta hücum sürer. Düşünce küçükler çekilir, kart, tam can ve 6. dalga kaydı gelir.
@@ -22,19 +23,18 @@ Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 - **Model yuvaları:** sahnede `ModelYuvalari` → `duvarPrefab`, `zeminPrefab`, `jeneratorPrefab`, `bossPrefab`, `kasaPrefab`, `yuvaPrefab`. **Önceki:** Milestone 01 `AnaMenu.unity`, Milestone 02 `CamSera_Savas.unity`; vuruş hissi, hasar sayıları, kart seçimi, XP/seviye, koşu sonu.
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **102/102 geçti** (`dotnet` ve Unity). Eski 3 çekiç-yankı testi yeni kurala göre değiştirildi; 2 Pırpır testine yalnız P1 seçimi eklendi.
+- `SimulasyonDogrulama`: **110/110 geçti** (`dotnet` ve Unity); 8 yeni test. 6–10. dalga veri testi artık yeni türleri birebir bekler.
+- Play modunda yeni düşmanlar (kodla 8. dalgaya gelinip yerleştirildi, temas hasarı kısmen kapalı; Console 0 hata): tek karede Tüküren halkası/çizgisi, Anaç titreşimi, Kazıcı halkası görüldü; 4 yavru doğdu. Uçan damla, Kazıcı'nın toprak altı yürüyüşü ve çıkışı karede **incelenmedi**; elle oynanmadı.
 - Play modunda Adım 3 (kodla sürüldü, Console 0 hata): kart paneli karesi (rozet, "Hilal açılır"), pin tıklaması, Hilal halkası karesi, P1 öncesi/sonrası Pırpır, 3 yay. Sürü Bağı: kart ipucu ve yavru izi karede görüldü, gerçek olay akışı izi üretti. İkiz Darbe efekti karede **incelenmedi**; elle oynanmadı.
 - Play modunda Fide Tezgâhı 1–3 (1080x2400): dokunmayla sürükleme, bırakma, öncelik; hamle hattı, fitil, yuva, Pırpır dolanması karede görüldü.
 - Play modunda Adım 2 (Console 0 hata; dalgalar kodla ilerletildi, temas hasarı kapalı): kuşatma uzaktayken sürdü, tek kart, Tokmak, 6. dalga kaydı 125/125 can, yenilgi +80 Polen, `6. DALGADAN DEVAM` tıklaması çalıştı. Karede görüldü: bakır hat, iki halka, can barı, kesik Koşucu çizgisi, yenilgi paneli. Karede **incelenmedi**: yön oku, hat boşalması, aydınlanma, kırık zırh yayı, `FENER %` yazısının hat üstüne alınması. Elle bir Kutup Hattı koşusu 12/12 bitti ama 4. dalgaya kodla geçildi ve ~90 sn düşman hasarı kapalıydı; denge kanıtı sayılmaz.
-- Play modunda Paket C: İstasyon kart metinleri, kilit/seçim, Kızıl Bahçe koşusu `DALGA 1/6`; Console 0 hata/uyarı. Görsel kare ve dokunma denenmedi.
-- Play modunda Paket B: satın alma, yuva seçimi, koşu başı can/hasar, zafer ve yenilgi kaydı (düşmanlar kodla elendi, elle oynanmadı).
-- Arayüz V3: 58/58 (Unity içinde), Console 0 hata/uyarı. 9:16 kare: Zafer, Düştü, Atölye, Profil, Sera, İstasyon; taşma yok. Sonuç karesi panel doğrudan doldurularak alındı (koşu oynanmadı). İstasyon seçimi ve silah değişimi kodla tıklandı; satın alma, sera seçimi ve sonuç butonları tıklanmadı.
-- 9:20 kare, dokunarak gezinme ve cihazda titreşim **denenmedi**.
+- Play modunda Paket C: İstasyon kart metinleri, kilit/seçim, Kızıl Bahçe koşusu `DALGA 1/6`; Console 0 hata/uyarı. Görsel kare ve dokunma denenmedi. Paket B: satın alma, yuva seçimi, koşu başı can/hasar, zafer ve yenilgi kaydı (düşmanlar kodla elendi, elle oynanmadı).
+- Arayüz V3: 58/58 (Unity içinde), Console 0 hata/uyarı. 9:16 kare: Zafer, Düştü, Atölye, Profil, Sera, İstasyon; taşma yok. Sonuç karesi panel doğrudan doldurularak alındı (koşu oynanmadı). İstasyon seçimi ve silah değişimi kodla tıklandı; satın alma, sera seçimi ve sonuç butonları tıklanmadı. 9:20 kare, dokunarak gezinme ve cihazda titreşim **denenmedi**.
 
 ## Gerçek Eksikler
 - Adım 3 dengesi elle oynanmadı; başlangıç zorlaştı (Pırpır yok, yay dar). Sürü Bağı dengesi de oynanmadı.
 - `Editor/Savas06PlayModeKanit.cs` hâlâ çekiç yankısı arar; kanıt aracı güncel değil.
-- Kırmızı kasa ve yuva modelleri yer tutucu (boyalı sandık/saksı). 6–10. dalgada Tüküren/Kazıcı yerine Koşucu, Anaç yerine Kabuk, Makaracı yerine Tokmak gelir.
+- Kırmızı kasa ve yuva modelleri yer tutucu (boyalı sandık/saksı). Tüküren/Kazıcı/Anaç modeli ve sesi yok. 10. dalgada Makaracı yerine Tokmak gelir. Yeni düşman dengesi (tutma mesafesi, hızlar, bekleme süreleri) elle ayarlanmadı; Tüküren ve Anaç kısa dokunma önceliğine dahil değil.
 - Kayıt noktası yalnız koşu açıkken geçerlidir; ana menüye dönünce veya uygulama kapanınca silinir.
 - A ve I aynı sahne, düşman ve müzikle oynanır; tema prefab'ları ve elle denge yok.
 - Müzik parçası yok; "Müzik ve ortam" sürgüsü yağmur sesini ayarlıyor. Paket B fiyat/ödül dengesi elle oynanarak ayarlanmadı.
@@ -47,4 +47,4 @@ Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 - `GorselKanit/` Git'te yok, yalnız bu PC'de.
 
 ## Sıradaki 1 Adım
-Adım 3 ile birlikte 1–10. dalgayı telefonda elle oynayıp denge ayarı (Pırpır'sız açılış, yay, kuşatma, Tokmak).
+1–10. dalgayı telefonda elle oynayıp denge ayarı (Pırpır'sız açılış, yay, kuşatma, Tokmak, üç yeni düşman).

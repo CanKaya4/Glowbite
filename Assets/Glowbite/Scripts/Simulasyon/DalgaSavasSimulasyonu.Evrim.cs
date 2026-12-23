@@ -145,7 +145,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || !YayIcinde(d.Konum, merkez, yon, menzil, esik)) continue;
+                if (!d.Hayatta || d.Gomulu || !YayIcinde(d.Konum, merkez, yon, menzil, esik)) continue;
                 isabet++;
 
                 float mesafe = SimVektor2.Mesafe(merkez, d.Konum);
@@ -210,7 +210,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d == ilk || d == kanatHedefi) continue;
+                if (!d.Hayatta || d.Gomulu || d == ilk || d == kanatHedefi) continue;
                 float mesafe = SimVektor2.Mesafe(OyuncuKonum, d.Konum);
                 if (mesafe <= PetMenzil && mesafe < enKisa) { enKisa = mesafe; hedef = d; }
             }

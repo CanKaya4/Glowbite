@@ -12,6 +12,8 @@ namespace Glowbite.Sunum
         public Vector3 temelOlcek = Vector3.one;
         public Transform temasGolgesi;
         [System.NonSerialized] public BossBocekGorunumu boss;
+        /// <summary>Tüküren, Kazıcı ve Anaç kendi uyarılarını çizer.</summary>
+        [System.NonSerialized] public OzelDusmanGorunumu ozel;
 
         private UyariHatti _hamleHatti;
         private VfxHalka _sersemHalkasi;
@@ -109,6 +111,7 @@ namespace Glowbite.Sunum
         public void KosuBitti()
         {
             if (boss != null) boss.Gizle();
+            if (ozel != null) ozel.Gizle();
             HatlariGizle();
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             _parlamaKalan = 0f;
@@ -185,7 +188,12 @@ namespace Glowbite.Sunum
             }
             _uyariAktifti = d.SaldiriHazirliyor;
 
-            if (uyariHalkasi != null)
+            if (ozel != null)
+            {
+                if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
+                ozel.Guncelle(d);
+            }
+            else if (uyariHalkasi != null)
             {
                 uyariHalkasi.SetActive(d.SaldiriHazirliyor);
                 if (d.SaldiriHazirliyor)
@@ -233,6 +241,7 @@ namespace Glowbite.Sunum
         public void Ol(Vector3 itmeYonu)
         {
             if (boss != null) boss.Gizle();
+            if (ozel != null) ozel.Gizle();
             HatlariGizle();
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             transform.DOKill();

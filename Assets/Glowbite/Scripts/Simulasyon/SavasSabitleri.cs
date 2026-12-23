@@ -131,6 +131,48 @@ namespace Glowbite.Simulasyon
         public float KabukOnYayDerece = 150f;
         public float KabukDonusDerece = 110f;
 
+        // Tüküren: kurallar.json "spitter" (test kilitler).
+        public int TukurenCan = 22;
+        public int TukurenHasar = 10;
+        public int TukurenTemasHasar = 6;
+        public float TukurenHiz = 1.6f;
+        public float TukurenDurMesafe = 5.5f;
+        public float TukurenMenzil = 8.5f;
+        public float TukurenUyari = 1f;
+        /// <summary>Hedef kilitlendikten sonra damlanın havada kaldığı süre: kaçış payı.</summary>
+        public float TukurenUcus = 0.9f;
+        public float TukurenDamlaYaricap = 1f;
+        public float TukurenSoguma = 3.2f;
+        public float TukurenIlkBekleme = 1.2f;
+
+        // Kazıcı: kurallar.json "burrower" (test kilitler).
+        public int KaziciCan = 30;
+        public int KaziciHasar = 12;
+        public float KaziciHiz = 2.2f;
+        public float KaziciToprakAltiHiz = 3f;
+        public float KaziciKilitMesafe = 1.5f;
+        public float KaziciEnUzunGomulu = 6f;
+        public float KaziciUyari = 1.1f;
+        public float KaziciHalkaYaricap = 1.5f;
+        public float KaziciBekleme = 1f;
+        public float KaziciIlkBekleme = 1f;
+
+        // Anaç: kurallar.json "broodmother" (test kilitler).
+        public int AnacCan = 45;
+        public int AnacTemasHasar = 8;
+        public float AnacHiz = 1.1f;
+        public float AnacMenzil = 10f;
+        public float AnacUyari = 3f;
+        public int AnacTitresim = 3;
+        public int AnacYavru = 2;
+        public int AnacEnCokYavru = 4;
+        public float AnacSoguma = 5f;
+        public float AnacIlkBekleme = 2f;
+        public float YavruBekleme = 0.85f;
+
+        /// <summary>Damla, Kazıcı ve Koşucu vuruş anları arasındaki en az süre (fairSpawn.hazardSpacing).</summary>
+        public float TehlikeAraligi = 0.6f;
+
         // Kırmızı kasa: kurallar.json "crate", Docs/03_Kontrol.md (test kilitler).
         public float KasaTetikYaricap = 1.2f;
         public float KasaFitil = 0.6f;

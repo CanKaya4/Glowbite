@@ -55,6 +55,8 @@ namespace Glowbite.Simulasyon
             _girisler.Clear();
             Yuvalar.Clear();
             _gruplar.Clear();
+            Damlalar.Clear();
+            _sonrakiDamlaId = 1;
             _dogusSaat = 0f;
             _sonKaynak = -1;
             if (Harita != null)
@@ -74,16 +76,15 @@ namespace Glowbite.Simulasyon
             }
         }
 
-        // 6-10. dalgalar. Kodda olmayan türün yerini benzer görevli tür alır:
-        // Tüküren ve Kazıcı → Koşucu, Anaç → Kabuk, Makaracı → Tokmak (test kilitler).
+        // 6-10. dalgalar. Makaracı henüz kodda yok; yerine Tokmak gelir (test kilitler).
         private static readonly int[,] IkinciDurak =
         {
-            // Bit, Koşucu, Kabuk, Tokmak
-            { 12, 2, 3, 0 },
-            { 12, 6, 0, 0 },
-            { 14, 4, 2, 0 },
-            { 16, 3, 4, 0 },
-            { 8, 0, 0, 1 }
+            // Bit, Koşucu, Kabuk, Tokmak, Tüküren, Kazıcı, Anaç
+            { 12, 0, 3, 0, 2, 0, 0 },
+            { 12, 4, 0, 0, 0, 2, 0 },
+            { 14, 0, 0, 0, 4, 0, 2 },
+            { 16, 3, 4, 0, 0, 0, 0 },
+            { 8, 0, 0, 1, 0, 0, 0 }
         };
 
         /// <summary>Dalga bileşimi. 1-3 ve 6-10 TasarimVerisi/sera_dalgalari.json ile uyumludur (test kilitler).</summary>
@@ -95,7 +96,8 @@ namespace Glowbite.Simulasyon
                 case DusmanTuru.Bit: return duzen == 3 ? 10 : duzen == 4 ? 14 : duzen == 5 ? 6 : 12;
                 case DusmanTuru.Kosucu: return duzen == 2 ? 2 : duzen == 3 ? 3 : duzen == 4 ? 4 : 0;
                 case DusmanTuru.Kabuk: return duzen == 3 ? 1 : duzen == 4 ? 2 : 0;
-                default: return duzen == 5 ? 1 : 0;
+                case DusmanTuru.Tokmak: return duzen == 5 ? 1 : 0;
+                default: return 0;
             }
         }
 
@@ -127,6 +129,9 @@ namespace Glowbite.Simulasyon
                 // Koşucu ve Kabuk ilk gruptan sonra, sürüden ayrı bir kaynaktan gelir.
                 GruplaraBol(DusmanTuru.Kosucu, DalgaAdedi(duzen, DusmanTuru.Kosucu), ilk, 1);
                 GruplaraBol(DusmanTuru.Kabuk, DalgaAdedi(duzen, DusmanTuru.Kabuk), ilk, 1);
+                GruplaraBol(DusmanTuru.Tukuren, DalgaAdedi(duzen, DusmanTuru.Tukuren), ilk, 1);
+                GruplaraBol(DusmanTuru.Kazici, DalgaAdedi(duzen, DusmanTuru.Kazici), ilk, 1);
+                GruplaraBol(DusmanTuru.Anac, DalgaAdedi(duzen, DusmanTuru.Anac), ilk, 1);
             }
 
             _dogusSaat = 0f;
@@ -299,9 +304,34 @@ namespace Glowbite.Simulasyon
                    Math.Abs(SimVektor2.Nokta(fark, ileri)) <= Sabitler.GorusYariBoy + pay;
         }
 
-        private static float TurHizi(DusmanTuru tur) => tur == DusmanTuru.Bit ? 2.15f : tur == DusmanTuru.Kosucu ? 2.95f : tur == DusmanTuru.Kabuk ? 1.45f : 1.55f;
+        private float TurHizi(DusmanTuru tur)
+        {
+            switch (tur)
+            {
+                case DusmanTuru.Bit: return 2.15f;
+                case DusmanTuru.Kosucu: return 2.95f;
+                case DusmanTuru.Kabuk: return 1.45f;
+                case DusmanTuru.Tukuren: return Sabitler.TukurenHiz;
+                // Kazıcı gömülü doğar; adil doğuş payı en hızlı hâline göre ölçülür.
+                case DusmanTuru.Kazici: return Sabitler.KaziciToprakAltiHiz;
+                case DusmanTuru.Anac: return Sabitler.AnacHiz;
+                default: return 1.55f;
+            }
+        }
 
-        private static float TurYaricapi(DusmanTuru tur) => tur == DusmanTuru.Bit ? 0.42f : tur == DusmanTuru.Kosucu ? 0.50f : tur == DusmanTuru.Kabuk ? 0.68f : 1.35f;
+        private static float TurYaricapi(DusmanTuru tur)
+        {
+            switch (tur)
+            {
+                case DusmanTuru.Bit: return 0.42f;
+                case DusmanTuru.Kosucu: return 0.50f;
+                case DusmanTuru.Kabuk: return 0.68f;
+                case DusmanTuru.Tukuren: return 0.50f;
+                case DusmanTuru.Kazici: return 0.55f;
+                case DusmanTuru.Anac: return 0.75f;
+                default: return 1.35f;
+            }
+        }
 
         private void TakviyeDogur(List<DalgaOlayi> olaylar)
         {
@@ -335,6 +365,16 @@ namespace Glowbite.Simulasyon
                     break;
                 case DusmanTuru.Tokmak:
                     d.MaxCan = 420; d.XpDegeri = 0; d.TemasHasari = 16; d.SaldiriSoguma = 1.8f;
+                    break;
+                case DusmanTuru.Tukuren:
+                    d.MaxCan = Sabitler.TukurenCan; d.XpDegeri = 2; d.TemasHasari = Sabitler.TukurenTemasHasar; d.SaldiriSoguma = Sabitler.TukurenIlkBekleme;
+                    break;
+                case DusmanTuru.Kazici:
+                    d.MaxCan = Sabitler.KaziciCan; d.XpDegeri = 3; d.TemasHasari = Sabitler.KaziciHasar; d.SaldiriSoguma = Sabitler.KaziciIlkBekleme;
+                    d.Gomulu = true;
+                    break;
+                case DusmanTuru.Anac:
+                    d.MaxCan = Sabitler.AnacCan; d.XpDegeri = 4; d.TemasHasari = Sabitler.AnacTemasHasar; d.SaldiriSoguma = Sabitler.AnacIlkBekleme;
                     break;
             }
             if (tur == DusmanTuru.Tokmak) _bossDogdu = true;
