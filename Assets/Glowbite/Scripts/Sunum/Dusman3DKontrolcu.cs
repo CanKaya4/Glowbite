@@ -56,6 +56,14 @@ namespace Glowbite.Sunum
         private float _geri, _geriHiz, _hucum;
         private bool _gomuluydu;
 
+        // Ezilme-esneme: darbede basıklaşır, tutma boyunca basık kalır, sonra sönümlü salınımla doğrulur.
+        private const float EzilmeSuresi = 0.34f;
+        private const float EzilmeSonum = 11f, EzilmeFrekans = 5.5f;
+        private const float AgirEzilme = 0.26f, HafifEzilme = 0.15f;
+        private float _ezilmeGenlik;
+        private float _ezilmeGecen = EzilmeSuresi;
+        private float _sisme = 1f;
+
         private void Awake()
         {
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
@@ -96,6 +104,7 @@ namespace Glowbite.Sunum
         /// <summary>Doğan düşman yerden büyüyerek çıkar.</summary>
         public void DogusTepkisi()
         {
+            _ezilmeGecen = EzilmeSuresi;
             transform.localScale = temelOlcek * 0.3f;
             transform.DOScale(temelOlcek, 0.24f).SetEase(Ease.OutBack);
         }
@@ -279,7 +288,8 @@ namespace Glowbite.Sunum
             _model.rotation = yatma * transform.rotation * Quaternion.Euler(_hucum * HucumEgim, 0f, 0f) * _modelDonus;
         }
 
-        public void VurusTepkisi()
+        /// <summary>Tepki anlık ve kısadır; ağır (çekiç/yay) isabet daha çok ezer.</summary>
+        public void VurusTepkisi(bool agir)
         {
             // Uyarı pozu darbeyle bölünmez: tehlike okunur kalır, isabeti parlama ve ezilme gösterir.
             if (!_uyariAktifti && animator != null && animator.isActiveAndEnabled && animator.HasState(0, HitHash))
@@ -291,8 +301,28 @@ namespace Glowbite.Sunum
             Parlama(true);
 
             transform.DOKill(true);
-            transform.localScale = temelOlcek;
-            transform.DOPunchScale(new Vector3(temelOlcek.x * 0.16f, -temelOlcek.y * 0.14f, temelOlcek.z * 0.16f), 0.14f, 6, 0.6f);
+            _ezilmeGenlik = (agir ? AgirEzilme : HafifEzilme) * (OyuncuProfili.AzHareket ? 0.5f : 1f);
+            _ezilmeGecen = 0f;
+            OlcekYaz();
+        }
+
+        /// <summary>Tüküren ve Anaç'ın hazırlık şişmesi.</summary>
+        public void SismeAyarla(float carpan)
+        {
+            _sisme = carpan;
+            OlcekYaz();
+        }
+
+        // Hacim korunur: boy kısalınca en genişler.
+        private void OlcekYaz()
+        {
+            float boy = 1f;
+            if (_ezilmeGecen < EzilmeSuresi)
+            {
+                boy -= _ezilmeGenlik * Mathf.Exp(-EzilmeSonum * _ezilmeGecen) * Mathf.Cos(2f * Mathf.PI * EzilmeFrekans * _ezilmeGecen);
+            }
+            float en = 1f / Mathf.Sqrt(boy);
+            transform.localScale = Vector3.Scale(temelOlcek * _sisme, new Vector3(en, boy, en));
         }
 
         /// <summary>Çekiç teması: hedef kısa süre donar (Time.timeScale değişmez).</summary>
@@ -329,6 +359,11 @@ namespace Glowbite.Sunum
                 _tutmaKalan -= dt;
                 if (_tutmaKalan <= 0f && animator != null) animator.speed = 1f;
                 return;
+            }
+            if (_ezilmeGecen < EzilmeSuresi && _olumKalan <= 0f)
+            {
+                _ezilmeGecen += dt;
+                OlcekYaz();
             }
             if (_olumKalan <= 0f) return;
 

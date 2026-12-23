@@ -21,23 +21,35 @@ namespace Glowbite.Sunum
             [Range(0f, 0.2f)] public float perdeOynama;
             [Min(0f)] public float ara;
             [Min(0f)] public float gecikme;
+            [Tooltip("Alçak geçiren süzgeç (Hz). 0: kapalı. Tiz çınlamayı keser, gövde kalır.")]
+            [Min(0f)] public float kesim;
             [System.NonSerialized] public float SonCalis;
             [System.NonSerialized] public int SonKlip;
         }
 
-        [Header("Savaş sesleri (menü 16)")]
+        [Header("Savaş sesleri (menü 17)")]
         [SerializeField] private SesGrubu savurma;
         [SerializeField] private SesGrubu cekicIsabet;
+        [SerializeField] private SesGrubu kabukCatirti;
+        [SerializeField] private SesGrubu hafifIsabet;
         [SerializeField] private SesGrubu yayAtis;
         [SerializeField] private SesGrubu igneAtisYeni;
         [SerializeField] private SesGrubu patlama;
+        [SerializeField] private SesGrubu kasaCatirti;
         [SerializeField] private SesGrubu seviye;
 
         // Her ses kendi kaynağında çalar: perde değişimi süren diğer sesleri bükmez.
         private const int KanalSayisi = 8;
         private const float HafifIsabetArasi = 0.06f;
+        // Aynı anda başlayan seslerin toplam düzeyi. Aşan ses kısılır: kalabalık vuruş yığılıp patlamaz.
+        private const float SesButcesi = 1.1f;
+        private const float ButcePenceresi = 0.14f;
+        private const float PatlamaOnceligi = 0.12f;
         private readonly AudioSource[] _kanal = new AudioSource[KanalSayisi];
+        private readonly AudioLowPassFilter[] _suzgec = new AudioLowPassFilter[KanalSayisi];
         private readonly float[] _kanalSes = new float[KanalSayisi];
+        private readonly float[] _kanalBas = new float[KanalSayisi];
+        private float _patlamaBitis;
         private int _siradaki;
         private float _sonHafifIsabet = -1f;
 
@@ -90,12 +102,28 @@ namespace Glowbite.Sunum
         /// <summary>Çekiç, yay bıçağı ve ağır darbe: aynı salınımda kaç düşman vurulursa vurulsun tek tok.</summary>
         public void CekicIsabetCal()
         {
-            if (!Cal(ref cekicIsabet)) IsabetCal();
+            if (!Cal(ref cekicIsabet)) { IsabetCal(); return; }
+            Cal(ref kabukCatirti);
         }
 
         public void PatlamaCal()
         {
-            if (!Cal(ref patlama)) IsabetCal();
+            // Patlama öne çıkar: süren vuruşlar kısılır, bütçe ona kalır.
+            for (int i = 0; i < KanalSayisi; i++)
+            {
+                if (_kanal[i] == null || !_kanal[i].isPlaying) continue;
+                _kanalSes[i] *= 0.35f;
+                _kanal[i].volume = _kanalSes[i] * Ayarlar.Efekt;
+            }
+            if (!Cal(ref patlama)) { IsabetCal(); return; }
+            _patlamaBitis = Time.unscaledTime + PatlamaOnceligi;
+        }
+
+        /// <summary>Kırmızı kasa: kısa tok patlama ve altında ahşap çatırtısı.</summary>
+        public void KasaPatlamaCal()
+        {
+            PatlamaCal();
+            Cal(ref kasaCatirti);
         }
 
         public void SeviyeCal() => Cal(ref seviye);
@@ -115,20 +143,35 @@ namespace Glowbite.Sunum
 
             int k = _siradaki;
             _siradaki = (_siradaki + 1) % KanalSayisi;
-            if (_kanal[k] == null)
+            KanalKur(k);
+            float suren = 0f;
+            for (int i = 0; i < KanalSayisi; i++)
             {
-                _kanal[k] = gameObject.AddComponent<AudioSource>();
-                _kanal[k].playOnAwake = false;
-                _kanal[k].spatialBlend = 0f;
+                if (i != k && _kanal[i] != null && _kanal[i].isPlaying && simdi - _kanalBas[i] < ButcePenceresi) suren += _kanalSes[i];
             }
-            _kanalSes[k] = g.ses;
+            _kanalSes[k] = Mathf.Min(g.ses, Mathf.Max(g.ses * 0.3f, SesButcesi - suren));
+            _kanalBas[k] = simdi + g.gecikme;
             _kanal[k].Stop();
             _kanal[k].clip = g.klipler[no];
-            _kanal[k].volume = g.ses * Ayarlar.Efekt;
+            _kanal[k].volume = _kanalSes[k] * Ayarlar.Efekt;
             _kanal[k].pitch = g.perde * Random.Range(1f - g.perdeOynama, 1f + g.perdeOynama);
+            _suzgec[k].enabled = g.kesim > 0f;
+            if (g.kesim > 0f) _suzgec[k].cutoffFrequency = g.kesim;
             if (g.gecikme > 0f) _kanal[k].PlayDelayed(g.gecikme);
             else _kanal[k].Play();
             return true;
+        }
+
+        // Süzgeç aynı nesnedeki bütün kaynakları etkiler; her kanal bu yüzden ayrı çocuktur.
+        private void KanalKur(int k)
+        {
+            if (_kanal[k] != null) return;
+            var go = new GameObject("SesKanali_" + k);
+            go.transform.SetParent(transform, false);
+            _kanal[k] = go.AddComponent<AudioSource>();
+            _kanal[k].playOnAwake = false;
+            _kanal[k].spatialBlend = 0f;
+            _suzgec[k] = go.AddComponent<AudioLowPassFilter>();
         }
 
         private void EskiAtis()
@@ -139,8 +182,10 @@ namespace Glowbite.Sunum
             efektKaynak.PlayOneShot(igneAtis, 0.55f);
         }
 
+        /// <summary>Hafif isabet. Patlama anında susar: tok gövdenin üstüne tıkırtı binmez.</summary>
         public void IsabetCal()
         {
+            if (Time.unscaledTime < _patlamaBitis || Cal(ref hafifIsabet)) return;
             if (efektKaynak == null || isabetKirilma == null) return;
             if (Time.unscaledTime - _sonHafifIsabet < HafifIsabetArasi) return;
             _sonHafifIsabet = Time.unscaledTime;

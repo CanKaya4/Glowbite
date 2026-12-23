@@ -18,6 +18,10 @@ namespace Glowbite.Sunum
 
         private static readonly Color Mercan = new Color32(0xFF, 0x4F, 0x5A, 0xFF);
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
+        // Halka mesh'i köşe rengini doğrusal okur; çevrilmezse mercan soluk pembeye döner.
+        private static readonly Color SicakMercan = ((Color)new Color32(0xFF, 0x7A, 0x52, 0xFF)).linear;
+        private static readonly Color SicakSafran = Safran.linear;
+        private const float FitilAtimi = 2.5f; // son parlama patlama anına denk gelir
         private static readonly Color Koyu = new Color(0.004f, 0.012f, 0.018f, 1f);
 
         private sealed class KasaGorseli
@@ -25,7 +29,7 @@ namespace Glowbite.Sunum
             public Transform Kok;
             public Transform Model;
             public VfxHalka Alan;
-            public VfxHalka Dolgu;
+            public VfxHalka Sayac;
         }
 
         private sealed class YuvaGorseli
@@ -56,11 +60,9 @@ namespace Glowbite.Sunum
                 g.Kok.rotation = Quaternion.Euler(0f, k.Id * 53f, 0f);
                 // Dinlenmede halka yok: kasa kırmızı gövdesiyle ayrılır, alan yalnız fitil yanarken görünür.
                 g.Alan = Halka("PatlamaAlani", g.Kok, 0.05f);
-                g.Dolgu = Halka("PatlamaDolgu", g.Kok, 0.06f);
-                float r = sim.Sabitler.KasaYaricap;
-                g.Alan.Ciz(r * 0.86f, r, 360f, Renk(Mercan, 0.1f), Renk(Mercan, 0.95f), Renk(Mercan, 0.5f));
+                g.Sayac = Halka("PatlamaSayaci", g.Kok, 0.06f);
                 g.Alan.gameObject.SetActive(false);
-                g.Dolgu.gameObject.SetActive(false);
+                g.Sayac.gameObject.SetActive(false);
                 _kasalar.Add(g);
             }
 
@@ -102,13 +104,19 @@ namespace Glowbite.Sunum
             if (g.Alan.gameObject.activeSelf != fitil)
             {
                 g.Alan.gameObject.SetActive(fitil);
-                g.Dolgu.gameObject.SetActive(fitil);
+                g.Sayac.gameObject.SetActive(fitil);
             }
             if (!fitil) return;
 
             float oran = 1f - Mathf.Clamp01(k.FitilKalan / s.KasaFitil);
-            float r = s.KasaYaricap * oran;
-            g.Dolgu.Ciz(0f, r, 360f, Renk(Safran, 0.35f), Renk(Mercan, 0.4f), Renk(Safran, 0.9f));
+            float r = s.KasaYaricap;
+            // Zemin açık kalır: hasar sınırında ince halka fitil boyunca üç kez atar, içerideki tel sınıra yürür.
+            float atim = Mathf.Sin(oran * FitilAtimi * Mathf.PI);
+            atim *= atim;
+            float kalinlik = Mathf.Lerp(0.09f, 0.17f, atim);
+            g.Alan.Ciz(r - kalinlik, r, 360f, Renk(SicakMercan, 0f), Renk(SicakMercan, Mathf.Lerp(0.55f, 1f, atim)), Renk(SicakSafran, 0.25f * atim));
+            float ic = Mathf.Lerp(0.7f, r - 0.1f, oran);
+            g.Sayac.Ciz(ic - 0.05f, ic, 360f, Renk(SicakSafran, 0f), Renk(SicakSafran, 0.6f), Renk(SicakSafran, 0f));
             // Şişip titreyen kasa: gerilim patlamaya doğru artar.
             float nabiz = Mathf.Sin(Time.time * Mathf.Lerp(18f, 46f, oran));
             g.Model.localScale = Vector3.one * (1f + 0.22f * oran + 0.05f * nabiz);
@@ -155,8 +163,8 @@ namespace Glowbite.Sunum
 
         public void KasaPatladi(Vector3 yer, float yaricap)
         {
-            Dalga(yer, yaricap, Color.white, 0.28f, 0f);
-            Dalga(yer, yaricap * 1.25f, Mercan, 0.45f, 0.55f);
+            Dalga(yer, yaricap, Color.white, 0.2f, 0.9f);
+            Dalga(yer, yaricap * 1.15f, SicakMercan, 0.36f, 0.93f);
         }
 
         public void YuvadanCikti(Vector3 yer) => Dalga(yer, 1.7f, Mercan, 0.3f, 0.4f);

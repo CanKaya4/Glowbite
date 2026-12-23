@@ -581,9 +581,9 @@ namespace Glowbite.Editor
             for (int i = 0; i < IsikliFenerler.Length; i++)
             {
                 FenerKoy(kok, $"Lamba_{i}", IsikliFenerler[i], i * 35f, 1.55f);
-                NoktaIsik(kok, $"LambaIsik_{i}", new Vector3(IsikliFenerler[i].x, 1.9f, IsikliFenerler[i].y), 2.1f, 7f);
+                NoktaIsik(kok, $"LambaIsik_{i}", new Vector3(IsikliFenerler[i].x, 1.9f, IsikliFenerler[i].y), Savas06AtmosferKurucu.FenerSiddet, 7f);
             }
-            NoktaIsik(kok, "JeneratorIsik", new Vector3(h.Jenerator.X, 1.7f, h.Jenerator.Y), 3.4f, 7f);
+            NoktaIsik(kok, "JeneratorIsik", new Vector3(h.Jenerator.X, 1.7f, h.Jenerator.Y), Savas06AtmosferKurucu.JeneratorSiddet, 7f);
 
             // Kamera tarafında havuz küçüktür: ışık alçak eteğin dışına taşmaz.
             for (int i = 0; i < h.Girisler.Length; i++)

@@ -122,8 +122,8 @@ namespace Glowbite.Sunum
 
         private void Sisir(bool acik, float carpan)
         {
-            if (acik) transform.localScale = _k.temelOlcek * carpan;
-            else if (_sisti) transform.localScale = _k.temelOlcek;
+            // Ölçeği Dusman3DKontrolcu yazar: şişme ile vuruş ezilmesi çarpışmaz, birleşir.
+            if (acik || _sisti) _k.SismeAyarla(acik ? carpan : 1f);
             _sisti = acik;
         }
 

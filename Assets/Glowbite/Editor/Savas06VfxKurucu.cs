@@ -26,7 +26,6 @@ namespace Glowbite.Editor
         private const string Quick = "Assets/GabrielAguiarProductions/FreeQuickEffectsVol1/Prefabs/";
         private const string Cfxr = "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Explosions/";
         private const string Zap = "Assets/Vefects/Zap VFX URP/VFX/Zap/Particles/";
-        private const string Ses = "Assets/Bow and Hammer Sound Effects/";
         private const string Ikon = "Assets/Blink/Art/Icons/Classes/";
         // Uyarı çizgileri 0 ve üstündedir: efekt hiçbir zaman tehlike işaretinin üstüne çizilmez.
         private const int Sira = -1;
@@ -63,7 +62,7 @@ namespace Glowbite.Editor
             Bagla(so, "kivilcimBuzFx", Uret("Vfx_KivilcimBuz", Zap + "VFX_Zap_02_Blue.prefab", ZapAyarla));
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            SesBagla(new SerializedObject(ses));
+            Savas06SesKurucu.Bagla(new SerializedObject(ses));
             IkonBagla(new SerializedObject(kart));
 
             AssetDatabase.SaveAssets();
@@ -294,40 +293,6 @@ namespace Glowbite.Editor
         }
 
         private static void Bagla(SerializedObject so, string alan, Object deger) => so.FindProperty(alan).objectReferenceValue = deger;
-
-        // ---- Ses ----
-
-        private static void SesBagla(SerializedObject so)
-        {
-            // Balta klibinin tepesi 100 ms'dedir; 80 ms gecikme onu 180 ms'deki temasa oturtur.
-            Grup(so, "savurma", 0.34f, 1.12f, 0.06f, 0.12f, 0.08f, "Hammer/Battleaxe", 1, 2, 3, 5);
-            Grup(so, "cekicIsabet", 0.62f, 0.96f, 0.07f, 0.10f, 0f, "Hammer/HammerFlesh", 1, 2, 4);
-            Grup(so, "yayAtis", 0.42f, 1f, 0.05f, 0.08f, 0f, "Bow/Bow", 3, 4, 5, 7);
-            Grup(so, "igneAtisYeni", 0.32f, 1.34f, 0.05f, 0.08f, 0f, "Bow/Bow", 3, 5, 7);
-            Grup(so, "patlama", 0.8f, 0.72f, 0.05f, 0.16f, 0f, "Hammer/HammerImpact", 2, 3, 12);
-            Grup(so, "seviye", 0.5f, 1.12f, 0f, 0.4f, 0f, "Bow/BowIce", 2);
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void Grup(SerializedObject so, string ad, float ses, float perde, float oynama, float ara, float gecikme, string yol, params int[] no)
-        {
-            SerializedProperty g = so.FindProperty(ad);
-            var klipler = new List<AudioClip>();
-            foreach (int n in no)
-            {
-                var c = AssetDatabase.LoadAssetAtPath<AudioClip>(Ses + yol + n + ".wav");
-                if (c != null) klipler.Add(c);
-                else Debug.LogWarning("Ses klibi yok: " + yol + n);
-            }
-            SerializedProperty dizi = g.FindPropertyRelative("klipler");
-            dizi.arraySize = klipler.Count;
-            for (int i = 0; i < klipler.Count; i++) dizi.GetArrayElementAtIndex(i).objectReferenceValue = klipler[i];
-            g.FindPropertyRelative("ses").floatValue = ses;
-            g.FindPropertyRelative("perde").floatValue = perde;
-            g.FindPropertyRelative("perdeOynama").floatValue = oynama;
-            g.FindPropertyRelative("ara").floatValue = ara;
-            g.FindPropertyRelative("gecikme").floatValue = gecikme;
-        }
 
         // ---- Kart ikonları ----
 

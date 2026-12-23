@@ -11,6 +11,9 @@ namespace Glowbite.Sunum
         [SerializeField] private LineRenderer igneIzi;
         [SerializeField] private LineRenderer petIzi;
         [SerializeField] private Material xpKristalMat;
+        [Tooltip("Menü 18: kristalin zemindeki ışıltısı ve Mira'ya akarken bıraktığı iz.")]
+        [SerializeField] private Material xpIsiltiMat;
+        [SerializeField] private Material xpIzMat;
         [SerializeField] private TMP_FontAsset hasarFont;
 
         private static readonly Color HilalNane = new Color32(0x35, 0xE8, 0xAE, 0xFF);  // #35E8AE
@@ -339,28 +342,15 @@ namespace Glowbite.Sunum
             DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.3f).SetDelay(0.2f).SetTarget(tmp).OnComplete(() => EfektKaldir(go));
         }
 
-        public GameObject XpKristaliOlustur(Vector3 konum)
+        public XpKristalGorunumu XpKristaliOlustur(Vector3 konum)
         {
-            GameObject go = new GameObject("XP_Kristal");
-            MeshFilter mf = go.AddComponent<MeshFilter>();
-            mf.sharedMesh = ElmasMesh();
-            MeshRenderer mr = go.AddComponent<MeshRenderer>();
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-            if (xpKristalMat != null)
-            {
-                mr.sharedMaterial = xpKristalMat;
-            }
-            else
+            Material mat = xpKristalMat;
+            if (mat == null)
             {
                 if (_elmasVarsayilanMat == null) _elmasVarsayilanMat = UnlitOpakMateryal(NaneRenk);
-                mr.sharedMaterial = _elmasVarsayilanMat;
+                mat = _elmasVarsayilanMat;
             }
-
-            go.transform.position = konum + Vector3.up * 0.42f;
-            go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            go.transform.localScale = new Vector3(0.18f, 0.28f, 0.18f);
-            return go;
+            return XpKristalGorunumu.Olustur(konum, ElmasMesh(), mat, xpIsiltiMat, xpIzMat != null ? xpIzMat : UnlitSaydamMateryal());
         }
 
         private void Update()

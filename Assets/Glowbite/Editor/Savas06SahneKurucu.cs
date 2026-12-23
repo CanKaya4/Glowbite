@@ -57,10 +57,10 @@ namespace Glowbite.Editor
             Material matPirincKanal = ToonMat("MatSavas06_PirincKanal", null, Hex("#9C7B47"),
                 new Color(0.45f, 0.38f, 0.28f, 1f), 0.28f, 0.38f, Hex("#FCE7BE"), 3.0f, 0.12f, null, Color.black, 0.0f);
             Material matTemasGolge = UnlitSaydamMat("MatSavas06_TemasGolge", texGolge, new Color(0.03f, 0.07f, 0.11f, 0.56f));
-            Material matZeminIsikHavuzu = SoftDiscMat("MatSavas06_ZeminIsikHavuzu", new Color(0.99f, 0.74f, 0.28f, 0.26f), 0.02f, 0.50f, 2985);
-            Material matZeminIsikMerkez = SoftDiscMat("MatSavas06_ZeminIsikMerkez", new Color(1.00f, 0.86f, 0.46f, 0.36f), 0.00f, 0.46f, 2988);
+            Material matZeminIsikHavuzu = SoftDiscMat("MatSavas06_ZeminIsikHavuzu", Savas06AtmosferKurucu.HavuzRenk, 0.02f, 0.50f, 2985);
+            Material matZeminIsikMerkez = SoftDiscMat("MatSavas06_ZeminIsikMerkez", Savas06AtmosferKurucu.MerkezRenk, 0.00f, 0.46f, 2988);
             Material matMercanUyari = UnlitSaydamMat("MatSavas06_TehlikeMercan", null, new Color(0.95f, 0.50f, 0.37f, 0.92f));
-            Material matXpElmas = UnlitMat("MatSavas06_XpElmas", Hex("#67E5C8"));
+            Material matXpElmas = UnlitMat("MatSavas06_XpElmas", Savas06AtmosferKurucu.XpRenk);
             Material matIgneIz = UnlitMat("MatSavas06_IgneIz", Hex("#FCE7BE"));
 
             // 2. FBX Import + Materyal Remap + Klip ayarları
@@ -621,8 +621,8 @@ namespace Glowbite.Editor
 
             ColorAdjustments ca = profile.Add<ColorAdjustments>(true);
             ca.postExposure.Override(0.0f);
-            ca.contrast.Override(4f);
-            ca.saturation.Override(4f);
+            ca.contrast.Override(Savas06AtmosferKurucu.Kontrast);
+            ca.saturation.Override(Savas06AtmosferKurucu.Doygunluk);
             AssetDatabase.AddObjectToAsset(ca, profile);
 
             EditorUtility.SetDirty(profile);

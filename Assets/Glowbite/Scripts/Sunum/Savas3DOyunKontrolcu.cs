@@ -74,7 +74,7 @@ namespace Glowbite.Sunum
         private YetenekGorunumu _yetenek;
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
-        private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
+        private readonly Dictionary<int, XpKristalGorunumu> _xpObjeleri = new Dictionary<int, XpKristalGorunumu>();
         private int _sonOynananDalga;
         private Camera _kameraBileseni;
         private string _acilanBolum;
@@ -177,7 +177,7 @@ namespace Glowbite.Sunum
             _damlalar.Temizle();
             _yetenek.Temizle();
             _yetenek.KuleModeli(yuvalar != null ? yuvalar.CepKulesiPrefab : null, geciciKule, geciciKuleMat);
-            foreach (var kv in _xpObjeleri) if (kv.Value != null) Destroy(kv.Value);
+            foreach (var kv in _xpObjeleri) if (kv.Value != null) Destroy(kv.Value.gameObject);
             _xpObjeleri.Clear();
 
             if (kartGorunumu != null) kartGorunumu.Gizle();
@@ -547,7 +547,7 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.DusmanVuruldu:
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu dk) && dk != null)
                     {
-                        dk.VurusTepkisi();
+                        dk.VurusTepkisi(o.Kritik);
                         // Kritik = çekiç/yay isabeti.
                         if (o.Kritik) dk.Tut();
                     }
@@ -613,7 +613,7 @@ namespace Glowbite.Sunum
                     vfx?.Patlama(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), _sim.Sabitler.KasaYaricap);
                     vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
                     kamera?.Sars(0.34f, 0.24f);
-                    ses?.PatlamaCal();
+                    ses?.KasaPatlamaCal();
                     Ayarlar.Titret(40);
                     break;
 
@@ -740,24 +740,21 @@ namespace Glowbite.Sunum
                 XpKristali x = _sim.Kristaller[i];
                 if (x.Toplandi)
                 {
-                    if (_xpObjeleri.TryGetValue(x.Id, out GameObject eski) && eski != null)
+                    if (_xpObjeleri.TryGetValue(x.Id, out XpKristalGorunumu eski) && eski != null)
                     {
-                        Destroy(eski);
+                        eski.Topla();
                         _xpObjeleri.Remove(x.Id);
                     }
                     continue;
                 }
 
-                if (!_xpObjeleri.TryGetValue(x.Id, out GameObject go) || go == null)
+                var yer = new Vector3(x.Konum.X, 0f, x.Konum.Y);
+                if (!_xpObjeleri.TryGetValue(x.Id, out XpKristalGorunumu kristal) || kristal == null)
                 {
-                    go = vfx != null ? vfx.XpKristaliOlustur(new Vector3(x.Konum.X, 0f, x.Konum.Y)) : null;
-                    if (go != null) _xpObjeleri[x.Id] = go;
+                    kristal = vfx != null ? vfx.XpKristaliOlustur(yer) : null;
+                    if (kristal != null) _xpObjeleri[x.Id] = kristal;
                 }
-                else
-                {
-                    go.transform.position = new Vector3(x.Konum.X, 0.45f + Mathf.Sin(Time.time * 4f + x.Id) * 0.1f, x.Konum.Y);
-                    go.transform.Rotate(0f, 110f * dt, 0f, Space.World);
-                }
+                else kristal.Guncelle(yer, x.Miknatisli, dt);
             }
         }
 
