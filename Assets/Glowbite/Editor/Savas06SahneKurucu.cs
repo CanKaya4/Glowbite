@@ -116,14 +116,8 @@ namespace Glowbite.Editor
             dolguIsik.shadows = LightShadows.None;
             dolguIsikGo.transform.rotation = Quaternion.Euler(26f, 145f, 0f);
 
-            // 6. Modüler 3B Cam Sera Zemini (Zemin4x4.fbx, 4x4 aralık, sektörü ve kamera payını kaplar)
-            GameObject katmanZemin = new GameObject("Katman_Zemin");
-            Savas06DekorKurucu.ZeminTamamla(katmanZemin.transform, matIslakTas);
-
-            // Savaş sınırı: yapay düz sarı dikdörtgen kaldırıldı; saksı/lamba/sandık dekorları doğal sınır oluşturur.
-
-            // 7. Dekor grupları ve ışık havuzları (Savas06DekorKurucu)
-            Savas06DekorKurucu.DekorKur();
+            // 6-7. Zemin, sera duvarları, bitki adaları, ışık havuzları ve atmosfer
+            Savas06CamSeraKurucu.Kur();
 
             // 8. Gerçek 3B Mira + Pırpır + Kök Çekici (Mira.fbx, 24 kemik, 9 animasyon)
             GameObject miraKok = new GameObject("MiraKok");
