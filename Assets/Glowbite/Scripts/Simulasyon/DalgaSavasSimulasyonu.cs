@@ -208,6 +208,20 @@ namespace Glowbite.Simulasyon
         public int KazanilanPolen { get; private set; }
         public int OldurulenSayisi { get; private set; }
 
+        /// <summary>Kalıcı yükseltme ve Sera artışı; Baslat'tan önce verilir. Derecelide uygulanmaz.</summary>
+        public KosuBonusu Bonus { get; set; }
+        private KosuBonusu _bonus;
+        /// <summary>Zafer veya yenilgide hesaplanan Polen dökümü.</summary>
+        public KosuOdulu Odul { get; private set; }
+
+        public int IgneHasari => (int)Math.Round(Sabitler.IgneHasar * (1f + _bonus.HasarArtisi));
+        public int CekicHasari => (int)Math.Round(Sabitler.CekicHasar * (1f + _bonus.HasarArtisi));
+        public float IgneMenzili => Sabitler.IgneMenzil * (1f + _bonus.MenzilArtisi);
+        public float CekicMenzili => Sabitler.CekicMenzil * (1f + _bonus.MenzilArtisi);
+        public float IgnePeriyodu => Sabitler.IgnePeriyot * (1f - _bonus.PeriyotAzalisi);
+        public float CekicPeriyodu => Sabitler.CekicPeriyot * (1f - _bonus.PeriyotAzalisi);
+        public float MiknatisMenzili => Sabitler.XpMiknatisMenzili + _bonus.EkMiknatis;
+
         public bool PirpirAktif { get; private set; } = true;
         public float SaldiriHizCarpani { get; private set; } = 1f;
         public bool YayBicagiAktif { get; private set; }
@@ -319,7 +333,9 @@ namespace Glowbite.Simulasyon
             OyuncuKonum = new SimVektor2(0f, -2.2f);
             OyuncuHiz = SimVektor2.Sifir;
             OyuncuYon = SimVektor2.Ileri;
-            OyuncuMaxCan = Sabitler.OyuncuCan;
+            _bonus = DereceliMod ? default : Bonus;
+            Odul = default;
+            OyuncuMaxCan = Sabitler.OyuncuCan + _bonus.EkCan;
             OyuncuCan = OyuncuMaxCan;
             HasarKorumaKalan = 0f;
 
@@ -344,7 +360,7 @@ namespace Glowbite.Simulasyon
             _cekicCiftYay = false;
             _cekicHedefId = 0;
             _cekicHedefKonum = SimVektor2.Sifir;
-            _cekicMenzil = Sabitler.CekicMenzil;
+            _cekicMenzil = CekicMenzili;
             _yankiBekliyor = false;
             _yankiKalan = 0f;
             _yankiHedefId = 0;
@@ -736,7 +752,7 @@ namespace Glowbite.Simulasyon
                     }
                     if (yankiHedef != null)
                     {
-                        int yankiHasar = (int)Math.Round(Sabitler.CekicHasar * IkizDarbeGucCarpani);
+                        int yankiHasar = (int)Math.Round(CekicHasari * IkizDarbeGucCarpani);
                         olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.IkizDarbeYankisi, yankiHedef.Id, OyuncuKonum, yankiHedef.Konum, yankiHasar, false));
                         DusmanaHasarVer(yankiHedef, yankiHasar, OyuncuKonum, false, olaylar);
                     }
@@ -768,7 +784,7 @@ namespace Glowbite.Simulasyon
                             (uzaklik <= Sabitler.CekicYakinTemas || SimVektor2.Nokta(ara / uzaklik, _nisanYon) >= yayEsik))
                         {
                             isabetSayisi++;
-                            DusmanaHasarVer(d, Sabitler.CekicHasar, OyuncuKonum, true, olaylar, Sabitler.CekicItme);
+                            DusmanaHasarVer(d, CekicHasari, OyuncuKonum, true, olaylar, Sabitler.CekicItme);
                         }
                     }
                     olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.CekicSavruldu, _cekicHedefId, OyuncuKonum, guncelHedefKonum, isabetSayisi, _cekicCiftYay));
@@ -788,16 +804,16 @@ namespace Glowbite.Simulasyon
 
             if (canliSayisi > 0 && _atesSoguma <= 0f && !_cekicBekliyor)
             {
-                float menzil = Silah == SilahTuru.IgneTufegi ? Sabitler.IgneMenzil : Sabitler.CekicMenzil;
+                float menzil = Silah == SilahTuru.IgneTufegi ? IgneMenzili : CekicMenzili;
                 DusmanVarligi hedef = EnYakinDusman(menzil);
                 if (hedef != null)
                 {
                     NisanAl(hedef.Konum);
                     if (Silah == SilahTuru.IgneTufegi)
                     {
-                        _atesSoguma = Sabitler.IgnePeriyot / SaldiriHizCarpani;
-                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, Sabitler.IgneHasar));
-                        DusmanaHasarVer(hedef, Sabitler.IgneHasar, OyuncuKonum, false, olaylar);
+                        _atesSoguma = IgnePeriyodu / SaldiriHizCarpani;
+                        olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, IgneHasari));
+                        DusmanaHasarVer(hedef, IgneHasari, OyuncuKonum, false, olaylar);
                         if (CifteIgneAktif && hedef.Hayatta)
                         {
                             DusmanaHasarVer(hedef, 10, OyuncuKonum, true, olaylar);
@@ -805,7 +821,7 @@ namespace Glowbite.Simulasyon
                     }
                     else
                     {
-                        _atesSoguma = Sabitler.CekicPeriyot / SaldiriHizCarpani;
+                        _atesSoguma = CekicPeriyodu / SaldiriHizCarpani;
                         CekicYaySayaci++;
                         if (CifteIgneAktif)
                         {
@@ -897,6 +913,7 @@ namespace Glowbite.Simulasyon
                 {
                     KazanilanPolen = ZaferPolenOdulu;
                     Durum = SavasDurumu.Zafer;
+                    OduluHesapla(ToplamDalga, KazanilanPolen);
                     olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.ZaferKazanildi, 0, OyuncuKonum, OyuncuKonum, KazanilanPolen));
                 }
                 else
@@ -1066,7 +1083,7 @@ namespace Glowbite.Simulasyon
                 XpKristali k = Kristaller[i];
                 if (k.Toplandi) continue;
                 float mesafe = SimVektor2.Mesafe(OyuncuKonum, k.Konum);
-                if (mesafe < Sabitler.XpMiknatisMenzili) k.Miknatisli = true;
+                if (mesafe < MiknatisMenzili) k.Miknatisli = true;
                 if (k.Miknatisli && mesafe > 0.05f)
                 {
                     SimVektor2 yon = (OyuncuKonum - k.Konum) / mesafe;
@@ -1274,8 +1291,14 @@ namespace Glowbite.Simulasyon
             if (OyuncuCan <= 0)
             {
                 Durum = SavasDurumu.Yenilgi;
+                OduluHesapla(DalgaNo - 1, 0);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YenilgiOldu, 0, OyuncuKonum, OyuncuKonum, 0));
             }
+        }
+
+        private void OduluHesapla(int tamamlananDalga, int zaferPoleni)
+        {
+            Odul = KaliciKurallar.OdulHesapla(tamamlananDalga, OldurulenSayisi, JeneratorTamamlandi, zaferPoleni, _bonus.PolenArtisi);
         }
 
         private DusmanVarligi EnYakinDusman(float maxMenzil, DusmanVarligi haric = null)

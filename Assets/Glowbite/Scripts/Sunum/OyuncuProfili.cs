@@ -1,13 +1,26 @@
 using Glowbite.Simulasyon;
+using UnityEngine;
 
 namespace Glowbite.Sunum
 {
     public static class OyuncuProfili
     {
         public static SilahTuru SeciliSilah = SilahTuru.IgneTufegi;
-        public static int Polen = 240;
-        public static int Seviye = 1;
-        public static bool KazanilanCicek = false;
+        private const string KayitAnahtari = "glowbite.kalici";
+        private static KaliciKayit _kayit;
+
+        /// <summary>Kalıcı kayıt; değiştiren taraf Kaydet() çağırır.</summary>
+        public static KaliciKayit Kayit => _kayit ?? (_kayit = KaliciKayit.Oku(PlayerPrefs.GetString(KayitAnahtari, "")));
+
+        public static void Kaydet()
+        {
+            PlayerPrefs.SetString(KayitAnahtari, Kayit.Yaz());
+            PlayerPrefs.Save();
+        }
+
+        public static int Polen { get => Kayit.Polen; set => Kayit.Polen = value; }
+        public static int Seviye { get => Kayit.Seviye; set => Kayit.Seviye = value; }
+        public static bool KazanilanCicek => Kayit.ZaferSayisi > 0;
         public static string OyuncuAdi = "Ali";
         public static int MevcutDalga = 1;
         public static bool AzHareket = false;

@@ -193,6 +193,7 @@ namespace Glowbite.Sunum
 
             _olaylar.Clear();
             ArenaEngelleriniUygula();
+            _sim.Bonus = OyuncuProfili.Kayit.Bonus();
             _sim.Baslat(OyuncuProfili.SeciliSilah, _olaylar);
             _sim.IkizDarbeAyarla(ikizDarbeBaslangicAcik);
             _sim.Duraklatildi = false;
@@ -494,14 +495,13 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.ZaferKazanildi:
-                    OyuncuProfili.Polen += _sim.KazanilanPolen;
-                    OyuncuProfili.Seviye = Mathf.Max(OyuncuProfili.Seviye, _sim.Seviye);
-                    OyuncuProfili.KazanilanCicek = true;
+                    KosuyuKaydet();
                     mira3D?.ZaferTepkisi();
                     SonucAc(true);
                     break;
 
                 case DalgaOlayTuru.YenilgiOldu:
+                    KosuyuKaydet();
                     mira3D?.DusmeTepkisi();
                     SonucAc(false);
                     break;
@@ -644,6 +644,12 @@ namespace Glowbite.Sunum
             if (_sim.KartlariYenile()) KartSeciminiAc();
         }
 
+        private void KosuyuKaydet()
+        {
+            OyuncuProfili.Kayit.KosuIsle(_sim);
+            OyuncuProfili.Kaydet();
+        }
+
         private void SonucAc(bool zafer)
         {
             // Koşu kapanışı: giriş, uyarı halkaları ve yürüyen düşmanlar sonuç ekranının altında durur.
@@ -660,9 +666,17 @@ namespace Glowbite.Sunum
             if (sonucBaslik != null) sonucBaslik.text = zafer ? "ZAFER!" : "DÜŞTÜ";
             if (sonucDetay != null)
             {
-                sonucDetay.text = zafer
-                    ? $"+{_sim.KazanilanPolen} Polen kazanıldı!\nAltın çiçek Serana eklendi."
-                    : $"Dalga {_sim.DalgaNo}/5 • {_sim.OldurulenSayisi} düşman temizlendi.";
+                KosuOdulu odul = _sim.Odul;
+                string dokum = $"Dalga +{odul.Dalga}  •  Düşman +{odul.Dusman}";
+                if (odul.Jenerator > 0) dokum += $"  •  Jeneratör +{odul.Jenerator}";
+                if (odul.Zafer > 0) dokum += $"  •  Zafer +{odul.Zafer}";
+                if (odul.SeraEki > 0) dokum += $"  •  Sera +{odul.SeraEki}";
+                sonucDetay.enableAutoSizing = true;
+                sonucDetay.fontSizeMin = 22f;
+                sonucDetay.fontSizeMax = 34f;
+                sonucDetay.text =
+                    $"<size=130%><color=#FCB82D>+{odul.Toplam} Polen</color></size>\n{dokum}\n" +
+                    $"Dalga {_sim.DalgaNo}/5 • {_sim.OldurulenSayisi} düşman  •  Toplam {OyuncuProfili.Polen} Polen";
             }
             if (zafer && vfx != null) vfx.OlumEfekti(new Vector3(_sim.OyuncuKonum.X, 0.5f, _sim.OyuncuKonum.Y), true);
         }

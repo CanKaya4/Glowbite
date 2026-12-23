@@ -1,0 +1,176 @@
+using System;
+using System.Globalization;
+
+namespace Glowbite.Simulasyon
+{
+    public enum YukseltmeTuru
+    {
+        Hasar = 0,
+        MenzilHiz = 1,
+        Can = 2
+    }
+
+    /// <summary>Koşu başında uygulanan kalıcı artışlar. default = hiçbir etki yok.</summary>
+    public struct KosuBonusu
+    {
+        public float HasarArtisi;
+        public float MenzilArtisi;
+        public float PeriyotAzalisi;
+        public int EkCan;
+        public float EkMiknatis;
+        public float PolenArtisi;
+    }
+
+    /// <summary>Koşu sonunda kazanılan Polen dökümü.</summary>
+    public struct KosuOdulu
+    {
+        public int Dalga;
+        public int Dusman;
+        public int Jenerator;
+        public int Zafer;
+        public int SeraEki;
+        public int Toplam => Dalga + Dusman + Jenerator + Zafer + SeraEki;
+    }
+
+    /// <summary>
+    /// Kalıcı ödül, yükseltme ve Sera kuralları. Değerler kurallar.json "meta" (test kilitler).
+    /// Polen yalnız oynayarak kazanılır; dereceli koşuda hiçbir artış uygulanmaz.
+    /// </summary>
+    public static class KaliciKurallar
+    {
+        public const int DalgaPoleni = 8;
+        public const int PolenBasinaDusman = 2;
+        public const int JeneratorPoleni = 20;
+
+        public const int AzamiSeviye = 5;
+        public static readonly int[] Fiyatlar = { 60, 120, 200, 300, 420 };
+        public const float HasarAdimi = 0.08f;
+        public const float MenzilAdimi = 0.04f;
+        public const float PeriyotAdimi = 0.04f;
+        public const int CanAdimi = 10;
+
+        public const int SeraYuvaSayisi = 3;
+        public const int SeraYuva1Dalga = 2;
+        public const int SeraYuva2Dalga = 3;
+        public const int SeraCan = 10;
+        public const float SeraMiknatis = 0.6f;
+        public const float SeraPolenArtisi = 0.10f;
+
+        public static KosuOdulu OdulHesapla(int tamamlananDalga, int oldurulen, bool jenerator, int zaferPoleni, float polenArtisi)
+        {
+            var odul = new KosuOdulu
+            {
+                Dalga = Math.Max(0, tamamlananDalga) * DalgaPoleni,
+                Dusman = Math.Max(0, oldurulen) / PolenBasinaDusman,
+                Jenerator = jenerator ? JeneratorPoleni : 0,
+                Zafer = Math.Max(0, zaferPoleni)
+            };
+            odul.SeraEki = (int)Math.Round(odul.Toplam * polenArtisi);
+            return odul;
+        }
+    }
+
+    /// <summary>Kalıcı oyuncu kaydı. Depolama (PlayerPrefs) sunum katmanındadır.</summary>
+    public sealed class KaliciKayit
+    {
+        public int Polen;
+        public int Seviye = 1;
+        public int EnIyiDalga;
+        public int ZaferSayisi;
+        /// <summary>0 = seçili yuva yok, 1..3 = aktif Sera yuvası.</summary>
+        public int AktifSeraYuvasi;
+
+        private readonly int[] _seviyeler = new int[3];
+
+        public int YukseltmeSeviyesi(YukseltmeTuru tur) => _seviyeler[(int)tur];
+
+        /// <summary>Sonraki seviyenin fiyatı; azami seviyede -1.</summary>
+        public int Fiyat(YukseltmeTuru tur)
+        {
+            int seviye = _seviyeler[(int)tur];
+            return seviye >= KaliciKurallar.AzamiSeviye ? -1 : KaliciKurallar.Fiyatlar[seviye];
+        }
+
+        public bool AlinabilirMi(YukseltmeTuru tur)
+        {
+            int fiyat = Fiyat(tur);
+            return fiyat >= 0 && Polen >= fiyat;
+        }
+
+        public bool SatinAl(YukseltmeTuru tur)
+        {
+            if (!AlinabilirMi(tur)) return false;
+            Polen -= Fiyat(tur);
+            _seviyeler[(int)tur]++;
+            return true;
+        }
+
+        public bool SeraYuvasiAcikMi(int yuva)
+        {
+            switch (yuva)
+            {
+                case 1: return EnIyiDalga >= KaliciKurallar.SeraYuva1Dalga;
+                case 2: return EnIyiDalga >= KaliciKurallar.SeraYuva2Dalga;
+                case 3: return ZaferSayisi > 0;
+                default: return false;
+            }
+        }
+
+        /// <summary>Açık yuvayı aktif eder; aktif yuvaya yeniden basmak kapatır. Aynı anda tek bonus.</summary>
+        public bool SeraSec(int yuva)
+        {
+            if (!SeraYuvasiAcikMi(yuva)) return false;
+            AktifSeraYuvasi = AktifSeraYuvasi == yuva ? 0 : yuva;
+            return true;
+        }
+
+        public KosuBonusu Bonus()
+        {
+            var bonus = new KosuBonusu
+            {
+                HasarArtisi = _seviyeler[0] * KaliciKurallar.HasarAdimi,
+                MenzilArtisi = _seviyeler[1] * KaliciKurallar.MenzilAdimi,
+                PeriyotAzalisi = _seviyeler[1] * KaliciKurallar.PeriyotAdimi,
+                EkCan = _seviyeler[2] * KaliciKurallar.CanAdimi
+            };
+            if (SeraYuvasiAcikMi(AktifSeraYuvasi))
+            {
+                if (AktifSeraYuvasi == 1) bonus.EkCan += KaliciKurallar.SeraCan;
+                else if (AktifSeraYuvasi == 2) bonus.EkMiknatis = KaliciKurallar.SeraMiknatis;
+                else bonus.PolenArtisi = KaliciKurallar.SeraPolenArtisi;
+            }
+            return bonus;
+        }
+
+        /// <summary>Biten koşunun ödülünü ve ilerlemesini kayda işler. Koşu sürüyorsa bir şey yapmaz.</summary>
+        public void KosuIsle(DalgaSavasSimulasyonu sim)
+        {
+            if (sim.Durum != SavasDurumu.Zafer && sim.Durum != SavasDurumu.Yenilgi) return;
+            Polen += sim.Odul.Toplam;
+            Seviye = Math.Max(Seviye, sim.Seviye);
+            EnIyiDalga = Math.Max(EnIyiDalga, sim.DalgaNo);
+            if (sim.Durum == SavasDurumu.Zafer) ZaferSayisi++;
+        }
+
+        public string Yaz()
+        {
+            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2] });
+        }
+
+        /// <summary>Boş veya bozuk alanlar varsayılana döner; değerler geçerli aralığa kırpılır.</summary>
+        public static KaliciKayit Oku(string metin)
+        {
+            var kayit = new KaliciKayit();
+            string[] p = (metin ?? "").Split(';');
+            int Al(int i) => i < p.Length && int.TryParse(p[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? Math.Max(0, v) : 0;
+
+            kayit.Polen = Al(0);
+            kayit.Seviye = Math.Max(1, Al(1));
+            kayit.EnIyiDalga = Al(2);
+            kayit.ZaferSayisi = Al(3);
+            kayit.AktifSeraYuvasi = Math.Min(Al(4), KaliciKurallar.SeraYuvaSayisi);
+            for (int i = 0; i < 3; i++) kayit._seviyeler[i] = Math.Min(Al(5 + i), KaliciKurallar.AzamiSeviye);
+            return kayit;
+        }
+    }
+}

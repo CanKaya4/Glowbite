@@ -4,9 +4,10 @@
 Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 
 ## Son Commit
-`Arayuz paketi: acilis, ayarlar, Sera ve Atolye` (hash: `git log -1`)
+`Paket B: kalici kaynak, Atolye yukseltme, Sera bonusu` (hash: `git log -1`)
 
 ## Tamamlananlar
+- **Paket B:** zafer ve yenilgide Polen (dalga 8, 2 düşman 1, jeneratör 20, zafer 100), `PlayerPrefs` kaydı `glowbite.kalici` (başlangıç 0), sonuç ekranında döküm. Atölye: Hasar / Menzil+vuruş hızı / Can, 5 seviye (60-420). Sera: 3 yuva, tek etkin bonus (+10 can / mıknatıs / Polen %10). Derecelide uygulanmaz. Veri: `kurallar.json` → `meta`; kod: `KaliciIlerleme.cs`, `KaliciPaneller.cs`.
 - **Arayüz paketi:** oturumda bir kez açılış ekranı (dokunuş veya 2,4 sn); ana menü + duraklatma için ortak Ayarlar (müzik/ortam, efekt, titreşim, az hareket, grafik; `PlayerPrefs`); Atölye üç ölçü; Sera boş yuvada yalnız artı. Kod: `Scripts/Sunum/ArayuzV2/` (çalışma anında kurulur).
 - **Milestone 01** `AnaMenu.unity`; **Milestone 02** `CamSera_Savas.unity` (3B Mira/Bit, V2 HUD, Kök Çekici).
 - **Sahne:** kodla kurulan duvar/bordür/yol/kemer/dış fidelik kaldırıldı. Kenarlarda saksı, fener, sandık grupları; orta alan boş. Kuzey ışık tonu duruyor.
@@ -18,12 +19,13 @@ Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 - Sahne menüleri: `Glowbite/GorselV2/09` (kart), `10` (jeneratör), `11` (ışık/Boss materyali), `12` (dekor, kamera, yuvalar).
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **50/50 geçti** (`dotnet`). Unity içi test paketi çalıştırılmadı.
+- `SimulasyonDogrulama`: **55/55 geçti** (`dotnet` ve Unity içinde).
+- Play modunda Paket B: satın alma, yuva seçimi, koşu başı can/hasar, zafer ve yenilgi kaydı (düşmanlar kodla elendi, elle oynanmadı).
 - Play modunda: açılış, Sera/Atölye metinleri, ses düzeyi, render ölçeği, duraklatmadan Ayarlar denendi; `Unity_GetConsoleLogs` 0 hata.
 - Görsel kare (9:16/9:20), dokunarak gezinme ve cihazda titreşim **denenmedi**.
 
 ## Gerçek Eksikler
-- Müzik parçası yok; "Müzik ve ortam" sürgüsü yağmur sesini ayarlıyor. Sera ve Atölye içerikleri iskelet.
+- Müzik parçası yok; "Müzik ve ortam" sürgüsü yağmur sesini ayarlıyor. Paket B fiyat/ödül dengesi elle oynanarak ayarlanmadı.
 - Jeneratörde 6'lı ödül seçimi (vizyon §2) yok; tek jeneratör. Denge elle oynanarak ayarlanmadı.
 - `Docs/08_Boss.md` Tokmak çift halkası (14+14) kodda yok; tek daire (32) korunuyor.
 - Jeneratör, kapı, ödül ve tehlike efektleri hâlâ ilkel mesh; model yuvaları boş. Kapının model yuvası yok.

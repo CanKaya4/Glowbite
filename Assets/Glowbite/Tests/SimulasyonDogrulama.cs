@@ -67,7 +67,142 @@ namespace Glowbite.Tests
             Calistir("DalgaAkisiBossYalnizBesinciDalgadaTesti", DalgaAkisiBossYalnizBesinciDalgadaTesti, ref gecen);
             Calistir("BossDarbeUyaridanSonraIsabetTesti", BossDarbeUyaridanSonraIsabetTesti, ref gecen);
 
+            Calistir("KaliciVerisiUyumTesti", () => KaliciVerisiUyumTesti(kurallarJsonYolu), ref gecen);
+            Calistir("KosuOduluZaferVeYenilgideKaydaIslenirTesti", KosuOduluZaferVeYenilgideKaydaIslenirTesti, ref gecen);
+            Calistir("YukseltmeSatinAlmaVeKayitTesti", YukseltmeSatinAlmaVeKayitTesti, ref gecen);
+            Calistir("YukseltmeKosuBasinaAktarilirTesti", YukseltmeKosuBasinaAktarilirTesti, ref gecen);
+            Calistir("SeraYuvaKilidiVeBonusTesti", SeraYuvaKilidiVeBonusTesti, ref gecen);
+
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
+        }
+
+        private static void KaliciVerisiUyumTesti(string kurallarJsonYolu)
+        {
+            string yol = string.IsNullOrEmpty(kurallarJsonYolu) ? Path.Combine("TasarimVerisi", "kurallar.json") : kurallarJsonYolu;
+            string json = File.ReadAllText(yol);
+            string[] adlar = { "wavePolen", "killsPerPolen", "generatorPolen", "upgradeMaxLevel", "damageStep", "rangeStep", "periodStep", "hpStep", "seraSlot1Wave", "seraSlot2Wave", "seraHp", "seraMagnet", "seraPolenBonus" };
+            float[] degerler = { KaliciKurallar.DalgaPoleni, KaliciKurallar.PolenBasinaDusman, KaliciKurallar.JeneratorPoleni, KaliciKurallar.AzamiSeviye, KaliciKurallar.HasarAdimi, KaliciKurallar.MenzilAdimi, KaliciKurallar.PeriyotAdimi, KaliciKurallar.CanAdimi, KaliciKurallar.SeraYuva1Dalga, KaliciKurallar.SeraYuva2Dalga, KaliciKurallar.SeraCan, KaliciKurallar.SeraMiknatis, KaliciKurallar.SeraPolenArtisi };
+            for (int i = 0; i < adlar.Length; i++)
+            {
+                float veri = JsonSayiOku(json, "\"meta\"\\s*:\\s*\\{[^}]*\"" + adlar[i] + "\"\\s*:\\s*([0-9.]+)", adlar[i]);
+                Yakin(veri, degerler[i], 0.001f, "meta." + adlar[i]);
+            }
+            Match fiyatlar = Regex.Match(json, "\"upgradePrices\"\\s*:\\s*\\[([^\\]]*)\\]");
+            Dogrula(fiyatlar.Success && fiyatlar.Groups[1].Value.Replace(" ", "") == string.Join(",", KaliciKurallar.Fiyatlar), "meta.upgradePrices koddaki fiyatlarla ayni olmali");
+            Dogrula(KaliciKurallar.Fiyatlar.Length == KaliciKurallar.AzamiSeviye, "Her seviyenin fiyati olmali");
+        }
+
+        private static void YenilgiyeZorla(DalgaSavasSimulasyonu sim)
+        {
+            for (int i = 0; i < 20000 && sim.Durum != SavasDurumu.Yenilgi; i++)
+            {
+                DusmanVarligi d = sim.Dusmanlar.Find(x => x.Hayatta);
+                if (d != null) { d.Konum = sim.OyuncuKonum; d.MaxCan = d.Can = 100000; }
+                sim.Adim(0.05f, HareketNiyeti.Bos);
+                if (sim.Durum == SavasDurumu.KartSecimi) sim.KartSec(sim.SunulanKartlar[0].Id);
+            }
+            Dogrula(sim.Durum == SavasDurumu.Yenilgi, "Yenilgiye ulasilmali");
+        }
+
+        private static void KosuOduluZaferVeYenilgideKaydaIslenirTesti()
+        {
+            var kayit = new KaliciKayit();
+            var sim = new DalgaSavasSimulasyonu();
+            sim.Baslat(SilahTuru.KokCekici);
+            kayit.KosuIsle(sim);
+            Dogrula(kayit.Polen == 0, "Suren kosu odul vermemeli");
+
+            BosaIlerle(sim, null);
+            for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            sim.Adim(0.02f, HareketNiyeti.Bos);
+            Dogrula(sim.Durum == SavasDurumu.Zafer, "Zafer beklenir");
+            Dogrula(sim.Odul.Dalga == 5 * 8 && sim.Odul.Zafer == 100, "Zaferde 5 dalga ve zafer odulu");
+            kayit.KosuIsle(sim);
+            Dogrula(kayit.Polen == sim.Odul.Toplam && kayit.ZaferSayisi == 1 && kayit.EnIyiDalga == 5, "Zafer kayda islenmeli");
+
+            int onceki = kayit.Polen;
+            sim.Baslat(SilahTuru.KokCekici);
+            Dogrula(sim.Odul.Toplam == 0, "Yeni kosu odul dokumunu sifirlar");
+            for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            sim.Adim(0.02f, HareketNiyeti.Bos);
+            YenilgiyeZorla(sim);
+            Dogrula(sim.Odul.Dalga >= 8 && sim.Odul.Zafer == 0, "Yenilgide tamamlanan dalga odenir, zafer odulu yok");
+            kayit.KosuIsle(sim);
+            Dogrula(kayit.Polen == onceki + sim.Odul.Toplam && kayit.ZaferSayisi == 1, "Yenilgi odulu kayda eklenmeli");
+
+            KosuOdulu o = KaliciKurallar.OdulHesapla(2, 9, true, 0, 0.10f);
+            Dogrula(o.Dalga == 16 && o.Dusman == 4 && o.Jenerator == 20 && o.SeraEki == 4 && o.Toplam == 44, "Odul dokumu");
+        }
+
+        private static void YukseltmeSatinAlmaVeKayitTesti()
+        {
+            var kayit = new KaliciKayit { Polen = 59 };
+            Dogrula(!kayit.SatinAl(YukseltmeTuru.Hasar) && kayit.Polen == 59, "Yetersiz Polen ile alinmaz");
+            kayit.Polen = 2000;
+            for (int i = 0; i < KaliciKurallar.AzamiSeviye; i++) Dogrula(kayit.SatinAl(YukseltmeTuru.Hasar), "Seviye alinmali");
+            Dogrula(kayit.Polen == 2000 - 1100, "Fiyatlar toplami dusmeli");
+            Dogrula(kayit.Fiyat(YukseltmeTuru.Hasar) == -1 && !kayit.SatinAl(YukseltmeTuru.Hasar), "Azami seviye asilmaz");
+            Dogrula(kayit.SatinAl(YukseltmeTuru.Can), "Can alinmali");
+
+            kayit.Seviye = 3; kayit.EnIyiDalga = 4; kayit.ZaferSayisi = 2; kayit.SeraSec(2);
+            KaliciKayit okunan = KaliciKayit.Oku(kayit.Yaz());
+            Dogrula(okunan.Yaz() == kayit.Yaz(), "Kayit yaz-oku ayni kalmali");
+            Dogrula(okunan.YukseltmeSeviyesi(YukseltmeTuru.Hasar) == 5 && okunan.YukseltmeSeviyesi(YukseltmeTuru.Can) == 1, "Seviyeler korunmali");
+
+            KaliciKayit bos = KaliciKayit.Oku("");
+            Dogrula(bos.Polen == 0 && bos.Seviye == 1, "Bos kayit varsayilan");
+            KaliciKayit bozuk = KaliciKayit.Oku("-5;x;1;0;9;99");
+            Dogrula(bozuk.Polen == 0 && bozuk.AktifSeraYuvasi == 3 && bozuk.YukseltmeSeviyesi(YukseltmeTuru.Hasar) == 5, "Bozuk kayit kirpilmali");
+        }
+
+        private static void YukseltmeKosuBasinaAktarilirTesti()
+        {
+            var kayit = new KaliciKayit { Polen = 5000 };
+            kayit.SatinAl(YukseltmeTuru.Hasar);
+            kayit.SatinAl(YukseltmeTuru.Hasar);
+            kayit.SatinAl(YukseltmeTuru.MenzilHiz);
+            kayit.SatinAl(YukseltmeTuru.Can);
+
+            var sim = new DalgaSavasSimulasyonu { Bonus = kayit.Bonus() };
+            var olaylar = new List<DalgaOlayi>();
+            for (int tekrar = 0; tekrar < 2; tekrar++)
+            {
+                sim.Baslat(SilahTuru.IgneTufegi);
+                Dogrula(sim.OyuncuMaxCan == 110 && sim.OyuncuCan == 110, "Can yukseltmesi birikmeden uygulanmali");
+                Dogrula(sim.IgneHasari == 14 && sim.CekicHasari == 30, "Hasar yukseltmesi");
+                Yakin(sim.IgneMenzili, 6.24f, 0.001f, "igne menzili");
+                Yakin(sim.CekicPeriyodu, 0.816f, 0.001f, "cekic araligi");
+            }
+
+            // Ates gercekten artirilmis hasar ve menzille cikar.
+            DusmanVarligi hedef = sim.Dusmanlar[0];
+            for (int i = 1; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+            hedef.MaxCan = hedef.Can = 500;
+            hedef.Konum = sim.OyuncuKonum + new SimVektor2(0f, 6.15f);
+            sim.Adim(0.001f, HareketNiyeti.Bos, olaylar);
+            Dogrula(olaylar.Exists(e => e.Tur == DalgaOlayTuru.AtesEdildi && e.Deger == 14), "6.15 m hedefe 14 hasarla ates edilmeli");
+
+            sim.DereceliMod = true;
+            sim.Baslat(SilahTuru.IgneTufegi);
+            Dogrula(sim.OyuncuMaxCan == 100 && sim.IgneHasari == 12, "Derecelide kalici yukseltme uygulanmaz");
+        }
+
+        private static void SeraYuvaKilidiVeBonusTesti()
+        {
+            var kayit = new KaliciKayit();
+            Dogrula(!kayit.SeraSec(1) && !kayit.SeraSec(2) && !kayit.SeraSec(3), "Ilerleme yokken yuvalar kilitli");
+            kayit.EnIyiDalga = 2;
+            Dogrula(kayit.SeraSec(1) && !kayit.SeraSec(2), "2. dalga yalniz ilk yuvayi acar");
+            Dogrula(kayit.Bonus().EkCan == 10, "1. yuva +10 can");
+            kayit.EnIyiDalga = 3;
+            Dogrula(kayit.SeraSec(2) && kayit.Bonus().EkCan == 0, "Tek yuva etkin");
+            var sim = new DalgaSavasSimulasyonu { Bonus = kayit.Bonus() };
+            sim.Baslat(SilahTuru.IgneTufegi);
+            Yakin(sim.MiknatisMenzili, 3.4f, 0.001f, "miknatis");
+            kayit.ZaferSayisi = 1;
+            Dogrula(kayit.SeraSec(3), "Zafer 3. yuvayi acar");
+            Yakin(kayit.Bonus().PolenArtisi, 0.10f, 0.001f, "polen artisi");
+            Dogrula(kayit.SeraSec(3) && kayit.AktifSeraYuvasi == 0, "Ayni yuvaya basmak kapatir");
         }
 
         private static void BossVerisiUyumTesti(string kurallarJsonYolu)

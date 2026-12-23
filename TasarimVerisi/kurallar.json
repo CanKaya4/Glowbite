@@ -123,6 +123,22 @@
       }
     }
   },
+  "meta": {
+    "wavePolen": 8,
+    "killsPerPolen": 2,
+    "generatorPolen": 20,
+    "upgradeMaxLevel": 5,
+    "upgradePrices": [60, 120, 200, 300, 420],
+    "damageStep": 0.08,
+    "rangeStep": 0.04,
+    "periodStep": 0.04,
+    "hpStep": 10,
+    "seraSlot1Wave": 2,
+    "seraSlot2Wave": 3,
+    "seraHp": 10,
+    "seraMagnet": 0.6,
+    "seraPolenBonus": 0.1
+  },
   "boss": {
     "id": "Tokmak",
     "slamRadius": 2.6,

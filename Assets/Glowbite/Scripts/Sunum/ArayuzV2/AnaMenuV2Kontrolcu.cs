@@ -79,6 +79,7 @@ namespace Glowbite.Sunum
         private bool _ayarlarAcik;
         private Tween _cekmeceTween;
         private AyarlarPaneli _ayarlarKatmani;
+        private KaliciPaneller _kalici;
         private readonly TextMeshProUGUI[] _olcuMetinleri = new TextMeshProUGUI[3];
 
         public event Action<bool> AzHareketDegisti;
@@ -205,6 +206,7 @@ namespace Glowbite.Sunum
             ProfiliYenile();
             SekmeSec(OynaSekmeIndeks, true);
             AtolyeOlculeriniKur();
+            KaliciPanelleriKur();
         }
 
         private void Start()
@@ -240,21 +242,43 @@ namespace Glowbite.Sunum
             return null;
         }
 
+        private void KaliciPanelleriKur()
+        {
+            if (atolyePanel == null || seraPanel == null || _kalici != null) return;
+
+            Sprite kart = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
+            _kalici = new KaliciPaneller(() => { SesCal(); ProfiliYenile(); });
+            _kalici.AtolyeKur(atolyePanel.transform, MenuFont(), kart);
+            _kalici.SeraKur(seraPanel.transform, MenuFont(), kart);
+            _kalici.Yenile();
+        }
+
         /// <summary>Atölye: silahı denemeden önce üç ölçü birlikte okunur (değerler simülasyondan).</summary>
         private void AtolyeOlculeriniKur()
         {
             if (atolyePanel == null || _olcuMetinleri[0] != null) return;
+
+            // Yükseltme satırlarına yer açmak için silah kartları kısalır, alt not kalkar.
+            foreach (Button b in new[] { igneTufegiButon, kokCekiciButon })
+            {
+                if (b == null) continue;
+                var rt = (RectTransform)b.transform;
+                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -200f);
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, 110f);
+            }
+            Transform not = atolyePanel.transform.Find("Not");
+            if (not != null) not.gameObject.SetActive(false);
 
             string[] adlar = { "Hasar", "Menzil", "Vuruş aralığı" };
             Sprite zeminSprite = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
             for (int i = 0; i < 3; i++)
             {
                 Image kutu = ArayuzKurucu.Resim("Olcu" + i, atolyePanel.transform, zeminSprite, ArayuzKurucu.KartIc);
-                ArayuzKurucu.Ust(kutu.rectTransform, (i - 1) * 296f, 460f, 280f, 150f);
+                ArayuzKurucu.Ust(kutu.rectTransform, (i - 1) * 296f, 322f, 280f, 96f);
                 ArayuzKurucu.Ust(ArayuzKurucu.Yazi("Ad", kutu.transform, MenuFont(), adlar[i], 26f, ArayuzKurucu.Krem).rectTransform,
-                    0f, 18f, 260f, 40f);
-                _olcuMetinleri[i] = ArayuzKurucu.Yazi("Deger", kutu.transform, MenuFont(), "", 48f, ArayuzKurucu.Safran);
-                ArayuzKurucu.Ust(_olcuMetinleri[i].rectTransform, 0f, 68f, 260f, 64f);
+                    0f, 6f, 260f, 34f);
+                _olcuMetinleri[i] = ArayuzKurucu.Yazi("Deger", kutu.transform, MenuFont(), "", 42f, ArayuzKurucu.Safran);
+                ArayuzKurucu.Ust(_olcuMetinleri[i].rectTransform, 0f, 40f, 260f, 50f);
             }
             AtolyeDurumunuYenile();
         }
@@ -345,6 +369,7 @@ namespace Glowbite.Sunum
             }
 
             AtolyeDurumunuYenile();
+            _kalici?.Yenile();
 
             if (biletButon != null)
             {
@@ -613,9 +638,13 @@ namespace Glowbite.Sunum
             if (_olcuMetinleri[0] != null)
             {
                 SavasSabitleri s = SavasSabitleri.Varsayilan();
-                _olcuMetinleri[0].text = (cekic ? s.CekicHasar : s.IgneHasar).ToString(TrKultur);
-                _olcuMetinleri[1].text = (cekic ? s.CekicMenzil : s.IgneMenzil).ToString("0.0", TrKultur) + " m";
-                _olcuMetinleri[2].text = (cekic ? s.CekicPeriyot : s.IgnePeriyot).ToString("0.00", TrKultur) + " sn";
+                KosuBonusu b = OyuncuProfili.Kayit.Bonus();
+                int hasar = (int)Math.Round((cekic ? s.CekicHasar : s.IgneHasar) * (1f + b.HasarArtisi));
+                float menzil = (cekic ? s.CekicMenzil : s.IgneMenzil) * (1f + b.MenzilArtisi);
+                float periyot = (cekic ? s.CekicPeriyot : s.IgnePeriyot) * (1f - b.PeriyotAzalisi);
+                _olcuMetinleri[0].text = hasar.ToString(TrKultur);
+                _olcuMetinleri[1].text = menzil.ToString("0.0", TrKultur) + " m";
+                _olcuMetinleri[2].text = periyot.ToString("0.00", TrKultur) + " sn";
             }
             if (igneTufegiZemin != null) igneTufegiZemin.color = cekic ? PasifCerceve : SeciliCerceve;
             if (kokCekiciZemin != null) kokCekiciZemin.color = cekic ? SeciliCerceve : PasifCerceve;
