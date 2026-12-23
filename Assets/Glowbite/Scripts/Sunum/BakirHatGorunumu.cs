@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Glowbite.Sunum
 {
     /// <summary>
-    /// Zemindeki bakır elektrik hatları ve geç kalan oyuncuya jeneratör yön oku. Yalnız çizgi efektidir;
-    /// parlama genişliği simülasyonun vurduğu genişliktir.
+    /// Bakır hattın kuşatma sonundaki parlaması ve geç kalan oyuncuya jeneratör yön oku. Yalnız çizgi
+    /// efektidir; parlama genişliği simülasyonun vurduğu genişliktir. Sönük tel zemin mesh'idir (menü 12).
     /// </summary>
     public sealed class BakirHatGorunumu : MonoBehaviour
     {
@@ -15,7 +15,6 @@ namespace Glowbite.Sunum
         private const int OkSayisi = 3;
         private const float Yukseklik = 0.045f;
 
-        private static readonly Color Bakir = new Color32(0xB8, 0x71, 0x3A, 0xFF);
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
         private static readonly Color Kor = new Color32(0xFF, 0xF1, 0xC9, 0xFF);
 
@@ -25,8 +24,7 @@ namespace Glowbite.Sunum
         private LineRenderer[] _ok;
         private float _genislik;
         private float _bosalmaKalan;
-        private float _uyari;
-        private bool _yandi;
+        private float _uyari = -1f;
 
         public static BakirHatGorunumu Olustur(DalgaSavasSimulasyonu sim, Transform ebeveyn)
         {
@@ -41,7 +39,6 @@ namespace Glowbite.Sunum
         {
             SimVektor2[][] kaynak = sim.Harita != null ? sim.Harita.BakirHatlar : new SimVektor2[0][];
             _genislik = sim.Sabitler.HatYariGenislik * 2f;
-            _yandi = sim.JeneratorTamamlandi;
             int n = kaynak.Length;
             _hatlar = new Vector3[n][];
             _boylar = new float[n];
@@ -90,12 +87,11 @@ namespace Glowbite.Sunum
             OkCiz(sim);
         }
 
-        /// <summary>Süre doldu: enerji jeneratörden uçlara akar, hat yanık kalır.</summary>
+        /// <summary>Süre doldu: enerji jeneratörden uçlara akar, sonra hat söner.</summary>
         public void Bosalt()
         {
             _bosalmaKalan = BosalmaSuresi;
             _uyari = -1f;
-            _yandi = true;
             for (int i = 0; i < _ok.Length; i++) _ok[i].enabled = false;
         }
 
@@ -117,6 +113,7 @@ namespace Glowbite.Sunum
             for (int i = 0; i < _hatlar.Length; i++)
             {
                 _isima[i].enabled = uyari || bosalma;
+                _tel[i].enabled = uyari || bosalma;
                 if (uyari)
                 {
                     _isima[i].widthMultiplier = _genislik;
@@ -130,12 +127,6 @@ namespace Glowbite.Sunum
                     Boya(_isima[i], Kor, 0.75f * sonme);
                     _tel[i].widthMultiplier = 0.16f + 0.2f * sonme;
                     Boya(_tel[i], Kor, 1f);
-                }
-                else
-                {
-                    // Dinlenmede ince: tehlike çizgileriyle yarışmaz.
-                    _tel[i].widthMultiplier = 0.08f;
-                    Boya(_tel[i], _yandi ? Safran : Bakir, _yandi ? 0.55f : 0.6f);
                 }
 
                 float t = (BosalmaSuresi - _bosalmaKalan) / AkisSuresi;

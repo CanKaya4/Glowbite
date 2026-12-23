@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Maske_MiraUstGovde
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+  m_Elements:
+  - m_Path: 
+    m_Weight: 0
+  - m_Path: KokCekici
+    m_Weight: 0
+  - m_Path: Mira
+    m_Weight: 0
+  - m_Path: MiraRig
+    m_Weight: 0
+  - m_Path: MiraRig/Root
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Hips
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Hips/Spine
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.L
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.L/Fore.L
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.L/Fore.L/Hand.L
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.L/Fore.L/Hand.L/Grip.L
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.R
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.R/Fore.R
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.R/Fore.R/Hand.R
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.R/Fore.R/Hand.R/Grip.R
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Arm.R/Fore.R/Hand.R/Grip.R/Hammer
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/Head
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/ScarfA
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Spine/ScarfA/ScarfB
+    m_Weight: 1
+  - m_Path: MiraRig/Root/Hips/Thigh.L
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Hips/Thigh.L/Shin.L
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Hips/Thigh.L/Shin.L/Foot.L
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Hips/Thigh.R
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Hips/Thigh.R/Shin.R
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Hips/Thigh.R/Shin.R/Foot.R
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Pirpir
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Pirpir/Wing.L
+    m_Weight: 0
+  - m_Path: MiraRig/Root/Pirpir/Wing.R
+    m_Weight: 0
+  - m_Path: Pirpir
+    m_Weight: 0

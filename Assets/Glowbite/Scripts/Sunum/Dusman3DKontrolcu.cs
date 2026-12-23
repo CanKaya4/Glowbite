@@ -11,6 +11,8 @@ namespace Glowbite.Sunum
         public GameObject uyariHalkasi;
         public Vector3 temelOlcek = Vector3.one;
         public Transform temasGolgesi;
+        [Tooltip("Yürüme klibinin 1x hızda aldığı yol (birim/sn, ölçek 1). 0: eski böcek oranı.")]
+        public float yuruyusHizi;
         [System.NonSerialized] public BossBocekGorunumu boss;
         /// <summary>Tüküren, Kazıcı ve Anaç kendi uyarılarını çizer.</summary>
         [System.NonSerialized] public OzelDusmanGorunumu ozel;
@@ -25,13 +27,19 @@ namespace Glowbite.Sunum
         private static readonly int WalkHash = Animator.StringToHash("Walk");
         private static readonly int WarnHash = Animator.StringToHash("Warn");
         private static readonly int HitHash = Animator.StringToHash("Hit");
+        private static readonly int AttackHash = Animator.StringToHash("Attack");
+        private static readonly int WarnSpeedHash = Animator.StringToHash("WarnSpeed");
+        private bool _hizVar, _yurumeHiziVar, _uyariHiziVar, _saldiriVar, _parametreHazir;
         private Vector3 _oncekiKonum;
         private bool _oncekiKonumHazir;
         private bool _uyariAktifti;
         private float _faz;
 
         private const float ParlamaSuresi = 0.08f;
-        private const float TutmaSuresi = 0.03f;
+        // Mira'nın saldırı pozundaki tutmayla aynı süre (DECISIONS.md madde 6).
+        private const float TutmaSuresi = 0.035f;
+        private const float YetismeHizi = 26f;
+        private const float GeriEgim = 17f, HucumEgim = 11f;
         private const float OlumSuresi = 0.18f;
         private static Material _parlamaMat;
         private Renderer[] _parlayan;
@@ -41,9 +49,32 @@ namespace Glowbite.Sunum
         private float _olumKalan;
         private Vector3 _olumItme;
 
+        private Vector3 _tutmaFarki;
+        private Transform _model;
+        private Quaternion _modelDonus = Quaternion.identity;
+        private Vector3 _itmeYon = Vector3.forward;
+        private float _geri, _geriHiz, _hucum;
+        private bool _gomuluydu;
+
         private void Awake()
         {
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
+            if (animator != null && animator.transform != transform)
+            {
+                _model = animator.transform;
+                _modelDonus = _model.localRotation;
+            }
+        }
+
+        // animator.parameters her çağrıda dizi ayırır; bir kez okunur.
+        private void ParametreleriOku()
+        {
+            if (_parametreHazir || animator == null || !animator.isActiveAndEnabled) return;
+            _parametreHazir = true;
+            _hizVar = ParametreVar(SpeedHash);
+            _yurumeHiziVar = ParametreVar(WalkSpeedHash);
+            _uyariHiziVar = ParametreVar(WarnSpeedHash);
+            _saldiriVar = animator.HasState(0, AttackHash);
         }
 
         private void OnDestroy()
@@ -118,7 +149,7 @@ namespace Glowbite.Sunum
             _tutmaKalan = 0f;
             Parlama(false);
             if (animator != null) animator.speed = 1f;
-            if (animator != null && animator.isActiveAndEnabled && ParametreVar(SpeedHash))
+            if (animator != null && animator.isActiveAndEnabled && _hizVar)
             {
                 animator.SetFloat(SpeedHash, 0f);
             }
@@ -152,8 +183,13 @@ namespace Glowbite.Sunum
             _oncekiKonum = yeniKonum;
             _oncekiKonumHazir = true;
 
-            // Hitstop yereldir: vurulan böcek 30 ms olduğu yerde kalır, sonra itilmiş konumuna geçer.
-            if (_tutmaKalan <= 0f) transform.position = yeniKonum;
+            // Hitstop yereldir: vurulan böcek 35 ms olduğu yerde kalır, sonra itilmiş konumuna savrularak yetişir.
+            if (_tutmaKalan > 0f) _tutmaFarki = transform.position - yeniKonum;
+            else
+            {
+                _tutmaFarki = _tutmaFarki.sqrMagnitude > 4f ? Vector3.zero : _tutmaFarki * Mathf.Exp(-YetismeHizi * dt);
+                transform.position = yeniKonum + _tutmaFarki;
+            }
             if (d.BakinisYon.UzunlukKare > 1e-4f)
             {
                 Vector3 y = new Vector3(d.BakinisYon.X, 0f, d.BakinisYon.Y).normalized;
@@ -171,22 +207,29 @@ namespace Glowbite.Sunum
 
             if (animator != null && animator.isActiveAndEnabled)
             {
-                float walkSpeed = gercekHiz / (0.448f * Mathf.Max(0.25f, temelOlcek.x) / 0.60f);
-                if (ParametreVar(WalkSpeedHash))
-                {
-                    animator.SetFloat(WalkSpeedHash, Mathf.Clamp(walkSpeed, 0.15f, 3.5f));
-                }
-                if (ParametreVar(SpeedHash))
-                {
-                    animator.SetFloat(SpeedHash, d.SaldiriHazirliyor ? 0f : Mathf.Clamp01(gercekHiz / 2.2f));
-                }
+                ParametreleriOku();
+                float adim = yuruyusHizi > 0f ? yuruyusHizi * temelOlcek.x : 0.448f * Mathf.Max(0.25f, temelOlcek.x) / 0.60f;
+                if (_yurumeHiziVar) animator.SetFloat(WalkSpeedHash, Mathf.Clamp(gercekHiz / adim, 0.15f, 3.5f));
+                if (_hizVar) animator.SetFloat(SpeedHash, d.SaldiriHazirliyor ? 0f : Mathf.Clamp01(gercekHiz / 2.2f));
 
                 if (d.SaldiriHazirliyor && !_uyariAktifti && animator.HasState(0, WarnHash))
                 {
+                    // Uyarı klibi 1 sn'dir; pozun bitişi kuralın uyarı süresine oturur.
+                    if (_uyariHiziVar) animator.SetFloat(WarnSpeedHash, 1f / Mathf.Max(0.1f, d.UyariSuresi));
                     animator.Play(WarnHash, 0, 0f);
                 }
+                else if (_uyariAktifti && !d.SaldiriHazirliyor && d.SersemKalan <= 0f) SaldiriOyna();
             }
             _uyariAktifti = d.SaldiriHazirliyor;
+
+            // Topraktan çıkan Kazıcı büyüyerek fırlar.
+            if (_gomuluydu && !d.Gomulu)
+            {
+                DogusTepkisi();
+                SaldiriOyna();
+            }
+            _gomuluydu = d.Gomulu;
+            GovdeEgimi(d, dt);
 
             if (ozel != null)
             {
@@ -215,9 +258,31 @@ namespace Glowbite.Sunum
             }
         }
 
+        private void SaldiriOyna()
+        {
+            if (_saldiriVar && animator.isActiveAndEnabled) animator.Play(AttackHash, 0, 0f);
+        }
+
+        // İtilen gövde vuruş yönünde geriye yatar ve yaylanarak doğrulur; hücumda başını öne eğer.
+        private void GovdeEgimi(DusmanVarligi d, float dt)
+        {
+            if (_model == null || boss != null) return;
+            bool itiliyor = d.ItmeKalan > 0f && d.ItmeHizi.UzunlukKare > 0.01f;
+            if (itiliyor) _itmeYon = new Vector3(d.ItmeHizi.X, 0f, d.ItmeHizi.Y).normalized;
+            float hedef = itiliyor ? Mathf.Clamp01(d.ItmeHizi.Uzunluk / 3f) : 0f;
+            float adim = Mathf.Min(dt, 0.033f);
+            _geriHiz += ((hedef - _geri) * 520f - _geriHiz * 24f) * adim;
+            _geri += _geriHiz * adim;
+            _hucum = Mathf.MoveTowards(_hucum, d.Hucumda ? 1f : 0f, dt * 9f);
+
+            Quaternion yatma = Quaternion.AngleAxis(_geri * GeriEgim, Vector3.Cross(Vector3.up, _itmeYon));
+            _model.rotation = yatma * transform.rotation * Quaternion.Euler(_hucum * HucumEgim, 0f, 0f) * _modelDonus;
+        }
+
         public void VurusTepkisi()
         {
-            if (animator != null && animator.isActiveAndEnabled && animator.HasState(0, HitHash))
+            // Uyarı pozu darbeyle bölünmez: tehlike okunur kalır, isabeti parlama ve ezilme gösterir.
+            if (!_uyariAktifti && animator != null && animator.isActiveAndEnabled && animator.HasState(0, HitHash))
             {
                 animator.Play(HitHash, 0, 0f);
             }

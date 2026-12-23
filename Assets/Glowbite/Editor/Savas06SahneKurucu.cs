@@ -269,6 +269,8 @@ namespace Glowbite.Editor
 
             // 13. Kaydet ve pembe/Built-in shader kontrolü
             EditorSceneManager.SaveScene(sahne, SavasSahneYolu);
+            // Mira üst gövde katmanı ve animasyonlu düşmanlar kayıtlı sahneye bağlanır.
+            Savas06DusmanKurucu.Uygula();
             AssetDatabase.SaveAssets();
             PembeMateryalKontrol();
             Debug.Log("SAVAS06_SAHNE_KURULDU");

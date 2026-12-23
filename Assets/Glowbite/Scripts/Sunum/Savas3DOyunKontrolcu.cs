@@ -448,7 +448,7 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.AtesEdildi:
-                    mira3D?.SaldiriTetikle();
+                    mira3D?.AtesTepkisi();
                     vfx?.IgneIziGoster(mira3D != null ? mira3D.NamluKonumu() : new Vector3(o.Baslangic.X, 0.9f, o.Baslangic.Y), new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
                     ses?.AtesCal();
                     break;
@@ -667,15 +667,15 @@ namespace Glowbite.Sunum
 
                 if (!_dusmanObjeleri.TryGetValue(d.Id, out Dusman3DKontrolcu k) || k == null)
                 {
-                    // Yeni türlerde yuva boşsa mevcut böcek farklı ölçekle yer tutar.
+                    // Yuva boşsa mevcut böcek (yeni türlerde farklı ölçekle) yer tutar.
                     GameObject yuvaModeli = null;
                     GameObject pref;
                     float olcek = 1f;
                     switch (d.Tur)
                     {
                         case DusmanTuru.Tokmak: pref = tokmakPrefab; break;
-                        case DusmanTuru.Kabuk: pref = kabukPrefab; break;
-                        case DusmanTuru.Kosucu: pref = kosucuPrefab; break;
+                        case DusmanTuru.Kabuk: yuvaModeli = yuvalar != null ? yuvalar.KabukPrefab : null; pref = kabukPrefab; break;
+                        case DusmanTuru.Kosucu: yuvaModeli = yuvalar != null ? yuvalar.KosucuPrefab : null; pref = kosucuPrefab; break;
                         case DusmanTuru.Tukuren: yuvaModeli = yuvalar != null ? yuvalar.TukurenPrefab : null; pref = kosucuPrefab; olcek = 0.85f; break;
                         case DusmanTuru.Kazici: yuvaModeli = yuvalar != null ? yuvalar.KaziciPrefab : null; pref = bitPrefab; olcek = 1.35f; break;
                         case DusmanTuru.Anac: yuvaModeli = yuvalar != null ? yuvalar.AnacPrefab : null; pref = kabukPrefab; olcek = 1.2f; break;

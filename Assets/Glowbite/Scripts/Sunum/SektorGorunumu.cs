@@ -19,7 +19,7 @@ namespace Glowbite.Sunum
 
         private static readonly Color Mercan = new Color32(0xFF, 0x4F, 0x5A, 0xFF);
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
-        private static readonly Color Koyu = new Color(0.05f, 0.02f, 0.07f, 1f);
+        private static readonly Color Koyu = new Color(0.004f, 0.012f, 0.018f, 1f);
 
         private sealed class KasaGorseli
         {
@@ -55,9 +55,7 @@ namespace Glowbite.Sunum
                 var g = new KasaGorseli { Kok = Kok("KirmiziKasa_" + k.Id, k.Konum) };
                 g.Model = Model(g.Kok, kasaModel, geciciKasa, geciciKasaMat, Vector3.one);
                 g.Kok.rotation = Quaternion.Euler(0f, k.Id * 53f, 0f);
-                // Sessiz mercan halka: sıradan sandıktan ayırt edilsin.
-                VfxHalka iz = Halka("Iz", g.Kok, 0.03f);
-                iz.Ciz(0.55f, 0.95f, 360f, Renk(Mercan, 0f), Renk(Mercan, 0.55f), Renk(Mercan, 0f));
+                // Dinlenmede halka yok: kasa kırmızı gövdesiyle ayrılır, alan yalnız fitil yanarken görünür.
                 g.Alan = Halka("PatlamaAlani", g.Kok, 0.05f);
                 g.Dolgu = Halka("PatlamaDolgu", g.Kok, 0.06f);
                 float r = sim.Sabitler.KasaYaricap;
@@ -71,7 +69,7 @@ namespace Glowbite.Sunum
             {
                 var g = new YuvaGorseli { Kok = Kok("BocekYuvasi_" + y.Id, y.Konum) };
                 VfxHalka cukur = Halka("Cukur", g.Kok, 0.025f);
-                cukur.Ciz(0f, 1.5f, 360f, Renk(Koyu, 0.95f), Renk(Koyu, 0.7f), Renk(Koyu, 0f));
+                cukur.Ciz(0f, 1.05f, 360f, Renk(Koyu, 0.9f), Renk(Koyu, 0.6f), Renk(Koyu, 0f));
                 g.Model = Model(g.Kok, yuvaModel, geciciYuva, geciciYuvaMat, new Vector3(1.35f, 1.35f, 0.42f));
                 g.Uyari = Halka("YuvaUyari", g.Kok, 0.05f);
                 g.Uyari.gameObject.SetActive(false);

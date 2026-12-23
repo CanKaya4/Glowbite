@@ -10,8 +10,8 @@ namespace Glowbite.Editor
 {
     /// <summary>
     /// CamSera_Savas çevresi: el boyaması zemin, sera duvarları, bitki adaları, ışık ve sis.
-    /// Engel konumu ve yarıçapı SektorHaritasi.FideTezgahi() verisinden gelir; her engelin tabanı
-    /// çarpışma dairesiyle aynı boydadır. Paket dosyalarına dokunmaz, URP kopya materyal kullanır.
+    /// Engel konumu ve yarıçapı SektorHaritasi.FideTezgahi() verisinden gelir; saksı kümesi çarpışma
+    /// dairesini doldurur. Paket dosyalarına dokunmaz, URP kopya materyal kullanır.
     /// </summary>
     public static class Savas06CamSeraKurucu
     {
@@ -32,7 +32,8 @@ namespace Glowbite.Editor
         private const float YuksekOlcek = 1.2f, AlcakOlcek = 0.4f;
         private const float ZeminParca = 5f, TasDoseme = 5f, BakirDoseme = 3.4f;
         private const float KenarPayi = 0.75f;
-        private const float JeneratorTaban = 2.3f;
+        // Dinlenen bakır hat: ince tel ve onu zemine gömen, zeminden az koyu oluk (yarı genişlik).
+        private const float TelYari = 0.045f, OlukYari = 0.085f, JeneratorBilezik = 0.92f;
 
         private static readonly Color Amber = new Color32(0xFF, 0xB6, 0x45, 0xFF);
 
@@ -69,11 +70,11 @@ namespace Glowbite.Editor
 
         private static void MateryalleriHazirla()
         {
-            // Sabit petrol ışıma dokunun koyu derzlerini yükseltir: kontrast düşer, uyarı çizgisi öne çıkar.
-            Lit("Mat_CamSera_TapinakTasi", Boyama + "free_templeStone_diff.png", new Color(0.92f, 1.00f, 0.98f), new Color(0.050f, 0.085f, 0.092f));
+            // Sakin arduvaz: doku ortalamasına çekilir, karakterler ve uyarı çizgileri öne çıkar.
+            SakinZemin("Mat_CamSera_TapinakTasi", Boyama + "free_templeStone_diff.png", new Color(0.27f, 0.39f, 0.46f), 0.2f);
             Lit("Mat_CamSera_GeceTasi", Boyama + "free_templeStone_diff.png", new Color(0.24f, 0.36f, 0.42f), new Color(0.008f, 0.022f, 0.030f));
-            Lit("Mat_CamSera_BakirPlaka", Boyama + "free_copperPlates_diff.png", new Color(0.78f, 0.74f, 0.62f), new Color(0.040f, 0.030f, 0.018f));
-            Lit("Mat_CamSera_BakirCerceve", Boyama + "free_copperPlates_diff.png", new Color(0.22f, 0.27f, 0.28f), Color.black);
+            Lit("Mat_CamSera_BakirPlaka", Boyama + "free_copperPlates_diff.png", new Color(0.86f, 0.66f, 0.48f), Color.black);
+            SakinZemin("Mat_CamSera_BakirCerceve", Boyama + "free_templeStone_diff.png", new Color(0.20f, 0.30f, 0.35f), 0.2f);
 
             Material metal = Lit("Mat_CamSera_SeraMetal", SeraDoku, new Color(0.78f, 1.00f, 1.00f), Color.black);
             Material cam = Lit("Mat_CamSera_SeraCam", SeraDoku, new Color(0.70f, 1.00f, 1.00f, 0.46f), new Color(0.05f, 0.16f, 0.18f));
@@ -118,6 +119,16 @@ namespace Glowbite.Editor
             return m;
         }
 
+        private static void SakinZemin(string ad, string doku, Color renk, float kontrast)
+        {
+            Material m = Lit(ad, doku, renk, Color.black);
+            m.shader = Shader.Find("Glowbite/SakinZemin");
+            m.shaderKeywords = System.Array.Empty<string>();
+            m.SetColor("_BaseColor", renk);
+            m.SetFloat("_Kontrast", kontrast);
+            EditorUtility.SetDirty(m);
+        }
+
         private static void Kesim(Material m)
         {
             m.SetFloat("_AlphaClip", 1f);
@@ -157,15 +168,14 @@ namespace Glowbite.Editor
                 for (int x = -4; x <= 4; x++)
                     Yuzey(kok, $"Dis_{x}_{z}", new Vector3(x * 10f, -0.06f, z * 10f), disParca, "Mat_CamSera_GeceTasi");
 
-            // Plaka genişliği hattın vurduğu genişliktir (SavasSabitleri.HatYariGenislik).
-            float yari = SavasSabitleri.Varsayilan().HatYariGenislik;
+            // Sönük ince tel. Vurulan genişliği yalnız kuşatmanın son saniyelerinde BakirHatGorunumu çizer.
             for (int i = 0; i < h.BakirHatlar.Length; i++)
             {
-                Yuzey(kok, $"BakirCerceve_{i}", Vector3.up * 0.004f, MeshKaydet($"CamSera_BakirCerceve_{i}", SeritMesh(h.BakirHatlar[i], yari + 0.13f)), "Mat_CamSera_BakirCerceve");
-                Yuzey(kok, $"BakirPlaka_{i}", Vector3.up * 0.008f, MeshKaydet($"CamSera_BakirPlaka_{i}", SeritMesh(h.BakirHatlar[i], yari)), "Mat_CamSera_BakirPlaka");
+                Yuzey(kok, $"BakirCerceve_{i}", Vector3.up * 0.004f, MeshKaydet($"CamSera_BakirCerceve_{i}", SeritMesh(h.BakirHatlar[i], OlukYari)), "Mat_CamSera_BakirCerceve");
+                Yuzey(kok, $"BakirPlaka_{i}", Vector3.up * 0.008f, MeshKaydet($"CamSera_BakirPlaka_{i}", SeritMesh(h.BakirHatlar[i], TelYari)), "Mat_CamSera_BakirPlaka");
             }
-            Yuzey(kok, "JeneratorCerceve", Vector3.up * 0.005f, MeshKaydet("CamSera_JeneratorCerceve", DaireMesh(h.Jenerator, JeneratorTaban + 0.18f)), "Mat_CamSera_BakirCerceve");
-            Yuzey(kok, "JeneratorPlaka", Vector3.up * 0.010f, MeshKaydet("CamSera_JeneratorPlaka", DaireMesh(h.Jenerator, JeneratorTaban)), "Mat_CamSera_BakirPlaka");
+            Yuzey(kok, "JeneratorCerceve", Vector3.up * 0.005f, MeshKaydet("CamSera_JeneratorCerceve", BilezikMesh(h.Jenerator, JeneratorBilezik, OlukYari)), "Mat_CamSera_BakirCerceve");
+            Yuzey(kok, "JeneratorPlaka", Vector3.up * 0.010f, MeshKaydet("CamSera_JeneratorPlaka", BilezikMesh(h.Jenerator, JeneratorBilezik, TelYari)), "Mat_CamSera_BakirPlaka");
         }
 
         private static void Yuzey(Transform kok, string ad, Vector3 konum, Mesh mesh, string mat)
@@ -212,16 +222,19 @@ namespace Glowbite.Editor
             return MeshYap(v.ToArray(), DuzlemUv(v), t.ToArray());
         }
 
-        private static Mesh DaireMesh(SimVektor2 merkez, float r)
+        private static Mesh BilezikMesh(SimVektor2 merkez, float r, float yari)
         {
-            const int N = 32;
-            var v = new List<Vector3> { new Vector3(merkez.X, 0f, merkez.Y) };
+            const int N = 48;
+            var v = new List<Vector3>();
             var t = new List<int>();
             for (int i = 0; i < N; i++)
             {
                 float a = i * Mathf.PI * 2f / N;
-                v.Add(new Vector3(merkez.X + Mathf.Sin(a) * r, 0f, merkez.Y + Mathf.Cos(a) * r));
-                t.AddRange(new[] { 0, i + 1, (i + 1) % N + 1 });
+                Vector3 yon = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)), m = new Vector3(merkez.X, 0f, merkez.Y);
+                v.Add(m + yon * (r + yari));
+                v.Add(m + yon * (r - yari));
+                int k = i * 2, s = (i + 1) % N * 2;
+                t.AddRange(new[] { k, s, k + 1, s, s + 1, k + 1 });
             }
             return MeshYap(v.ToArray(), DuzlemUv(v), t.ToArray());
         }
@@ -247,7 +260,15 @@ namespace Glowbite.Editor
             var m = AssetDatabase.LoadAssetAtPath<Mesh>(yol);
             yeni.name = ad;
             if (m == null) { AssetDatabase.CreateAsset(yeni, yol); return yeni; }
-            EditorUtility.CopySerialized(yeni, m);
+            // CopySerialized ekran kartındaki eski köşeleri bırakır; içerik yeniden yazılır.
+            m.Clear();
+            m.vertices = yeni.vertices;
+            m.uv = yeni.uv;
+            m.triangles = yeni.triangles;
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            m.UploadMeshData(false);
+            EditorUtility.SetDirty(m);
             Object.DestroyImmediate(yeni);
             return m;
         }
@@ -370,8 +391,8 @@ namespace Glowbite.Editor
                 return;
             }
 
-            // Toprak taban çarpışma dairesinin tamamını kaplar: oyuncu görünmeyen bir şeye çarpmaz.
-            Tumsek(ada, Vector3.zero, r, 0.16f);
+            // Tepsi yok: saksılar doğrudan taşta durur. Aralarını dolduran yapraklar kümeyi çarpışma
+            // dairesi kadar dolu gösterir; oyuncu görünmeyen bir şeye çarpmaz.
             float k = r / 1.35f;
             switch (tur)
             {
@@ -382,19 +403,26 @@ namespace Glowbite.Editor
                     SaksiKoy(ada, "PotBig", Yon(20f, 0.62f * k), 1.95f * k, i % 2 == 0 ? "TulipRed" : "Fern", i);
                     SaksiKoy(ada, "PotBig", Yon(150f, 0.66f * k), 1.55f * k, "Mint", i + 1);
                     SaksiKoy(ada, "PotSmall", Yon(262f, 0.74f * k), 1.9f * k, "TulipYellow", i + 2);
-                    Bitki(ada, "Fern_1", Yon(205f, 0.55f * k) + Vector3.up * 0.1f, 70f, 0.12f * k);
+                    Dolgu(ada, 205f, 0.72f * k, 0.13f * k);
+                    Dolgu(ada, 85f, 0.80f * k, 0.10f * k);
+                    Dolgu(ada, 318f, 0.82f * k, 0.10f * k);
                     break;
                 case Ada.MaviSaksi:
                     SaksiKoy(ada, "PotSmall", Yon(75f, 0.60f * k), 2.7f * k, "Fern", i);
                     SaksiKoy(ada, "PotSmall", Yon(195f, 0.72f * k), 2.0f * k, "Mint", i + 1);
-                    Bitki(ada, "Flower_3_Group", Yon(310f, 0.55f * k) + Vector3.up * 0.08f, 30f, 0.46f * k);
-                    Bitki(ada, "Fern_1", Yon(250f, 0.45f * k) + Vector3.up * 0.1f, 10f, 0.10f * k);
+                    SaksiKoy(ada, "PotBig", Yon(318f, 0.62f * k), 1.6f * k, "TulipYellow", i + 2);
+                    Dolgu(ada, 255f, 0.72f * k, 0.12f * k);
+                    Dolgu(ada, 135f, 0.82f * k, 0.11f * k);
+                    Dolgu(ada, 15f, 0.86f * k, 0.09f * k);
                     break;
                 case Ada.Tekne:
                     TekneKoy(ada, Vector3.zero, 0f, r / 0.75f * 2.05f, i);
                     break;
             }
         }
+
+        private static void Dolgu(Transform ada, float derece, float uzaklik, float olcek) =>
+            Koy(Yukle(Doga + "FBX/Fern_1.fbx"), ada, "Dolgu", Yon(derece, uzaklik), derece * 1.7f, Vector3.one * olcek, true);
 
         private static void FideTezgahi(Transform ebeveyn, Vector3 yer, float yon, float s, int cesit)
         {
@@ -484,9 +512,8 @@ namespace Glowbite.Editor
                     TekneKoy(t, Vector3.zero, (n % 3 - 1) * 9f, arka ? 2.4f : 2.05f, n);
                     break;
                 case 3:
-                    Tumsek(t, Vector3.zero, 0.8f, 0.2f);
-                    Bitki(t, "Flower_3_Group", new Vector3(0f, 0.08f, 0.2f), n * 50f, 0.55f);
-                    Bitki(t, "Fern_1", new Vector3(-0.1f, 0.12f, -0.4f), n * 31f, 0.12f);
+                    Bitki(t, "Flower_3_Group", new Vector3(0f, 0f, 0.2f), n * 50f, 0.55f);
+                    Bitki(t, "Fern_1", new Vector3(-0.1f, 0.02f, -0.4f), n * 31f, 0.12f);
                     break;
                 case 4:
                     YerelKoy("Sandik", t, Vector3.zero, n * 67f, Vector3.one * 1.1f);
@@ -499,16 +526,14 @@ namespace Glowbite.Editor
                     Bitki(t, "Fern_1", new Vector3(0f, 0.02f, -0.45f), n * 31f, 0.13f);
                     break;
                 case 7:
-                    Tumsek(t, Vector3.zero, 0.75f, 0.14f);
-                    Bitki(t, "Fern_1", new Vector3(0f, 0.08f, 0f), n * 31f, 0.15f);
+                    Bitki(t, "Fern_1", new Vector3(0f, 0.02f, 0f), n * 31f, 0.15f);
                     break;
                 case 9:
                     SaksiKoy(t, "PotSmall", new Vector3(0f, 0f, 0.35f), 1.4f, "Mint", n);
                     SaksiKoy(t, "PotSmall", new Vector3(0.05f, 0f, -0.4f), 1.35f, "TulipYellow", n + 1);
                     break;
                 case 10:
-                    Tumsek(t, Vector3.zero, 0.7f, 0.12f);
-                    Bitki(t, "Flower_3_Group", new Vector3(0f, 0.04f, 0f), n * 50f, 0.4f);
+                    Bitki(t, "Flower_3_Group", Vector3.zero, n * 50f, 0.4f);
                     break;
             }
         }
@@ -619,8 +644,9 @@ namespace Glowbite.Editor
             RenderSettings.fogStartDistance = 34f;
             RenderSettings.fogEndDistance = 80f;
 
-            Isik("SeraAnaIsik", new Color32(0xFF, 0xE6, 0xC4, 0xFF), 1.18f, 0.45f);
-            Isik("SeraDolguIsik", new Color32(0x5F, 0xA6, 0xBE, 0xFF), 0.42f, 0f);
+            // Eğik sıcak ışık: gölge ekranda sola ve yukarı düşer, gövdenin altında gizlenmez.
+            Isik("SeraAnaIsik", new Color32(0xFF, 0xDC, 0xAE, 0xFF), 1.45f, 0.85f, new Vector3(43f, 328f, 0f));
+            Isik("SeraDolguIsik", new Color32(0x5F, 0xA6, 0xBE, 0xFF), 0.20f, 0f, new Vector3(26f, 145f, 0f));
 
             var vol = Object.FindAnyObjectByType<Volume>();
             VolumeProfile p = vol != null ? vol.sharedProfile : null;
@@ -643,14 +669,16 @@ namespace Glowbite.Editor
             EditorUtility.SetDirty(p);
         }
 
-        private static void Isik(string ad, Color renk, float siddet, float golge)
+        private static void Isik(string ad, Color renk, float siddet, float golge, Vector3 aci)
         {
             GameObject go = GameObject.Find(ad);
             if (go == null) return;
             Light l = go.GetComponent<Light>();
             l.color = renk;
             l.intensity = siddet;
+            l.shadows = golge > 0f ? LightShadows.Soft : LightShadows.None;
             if (golge > 0f) l.shadowStrength = golge;
+            l.transform.rotation = Quaternion.Euler(aci);
         }
 
         // ---------------------------------------------------------------- Yerleştirme yardımcıları

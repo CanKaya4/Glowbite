@@ -27,7 +27,9 @@ namespace Glowbite.Sunum
         [SerializeField] private GameObject kasaPrefab;
         [SerializeField] private GameObject yuvaPrefab;
 
-        [Header("Tüküren, Kazıcı, Anaç: pivot tabanda, ön yüz +Z. Boşsa mevcut böcek modeli yer tutucudur")]
+        [Header("Düşmanlar: pivot tabanda, ön yüz +Z. Boşsa mevcut böcek modeli yer tutucudur")]
+        [SerializeField] private GameObject kosucuPrefab;
+        [SerializeField] private GameObject kabukPrefab;
         [SerializeField] private GameObject tukurenPrefab;
         [SerializeField] private GameObject kaziciPrefab;
         [SerializeField] private GameObject anacPrefab;
@@ -57,11 +59,24 @@ namespace Glowbite.Sunum
         public GameObject BossPrefab => bossPrefab;
         public GameObject KasaPrefab => kasaPrefab;
         public GameObject YuvaPrefab => yuvaPrefab;
-        public GameObject TukurenPrefab => tukurenPrefab;
-        public GameObject KaziciPrefab => kaziciPrefab;
-        public GameObject AnacPrefab => anacPrefab;
+        public GameObject KosucuPrefab => Dolu(kosucuPrefab);
+        public GameObject KabukPrefab => Dolu(kabukPrefab);
+        public GameObject TukurenPrefab => Dolu(tukurenPrefab);
+        public GameObject KaziciPrefab => Dolu(kaziciPrefab);
+        public GameObject AnacPrefab => Dolu(anacPrefab);
         public GameObject TohumYayiPrefab => tohumYayiPrefab;
         public GameObject CepKulesiPrefab => cepKulesiPrefab;
+
+        // Asset Store paketi bu PC'de yoksa prefab boş kabuk olarak yüklenir: görünmez düşman yerine yer tutucu kullanılır.
+        private static GameObject Dolu(GameObject prefab)
+        {
+            if (prefab == null) return null;
+            foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is SkinnedMeshRenderer s ? s.sharedMesh != null : r is MeshRenderer) return prefab;
+            }
+            return null;
+        }
 
         /// <summary>CevreKur'dan önce çağrılır. Bölüm sahne açılışında sabittir.</summary>
         public void TemaSec(string bolumId)
