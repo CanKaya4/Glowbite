@@ -55,12 +55,21 @@ namespace Glowbite.Sunum
         };
 
         private float _acilisZamani;
+        private Image[] _pinZemin;
+        private TMP_Text[] _pinYazi;
+
+        private static readonly Color32 PinBosZemin = new Color32(0x2B, 0x22, 0x33, 0x2E);
+        private static readonly Color32 PinBosYazi = new Color32(0x2B, 0x22, 0x33, 0xE0);
+        private static readonly Color32 PinDoluZemin = new Color32(0x2F, 0x5C, 0x4C, 0xFF);
+        private static readonly Color32 PinDoluYazi = new Color32(0xF4, 0xEA, 0xD5, 0xFF);
 
         public event Action<int> KartTiklandi;
+        public event Action<int> PinTiklandi;
         public event Action YenileTiklandi;
 
         private void Awake()
         {
+            PinleriKur();
             for (int i = 0; i < kartlar.Length; i++)
             {
                 int idx = i;
@@ -97,11 +106,14 @@ namespace Glowbite.Sunum
 
                 KartVerisi veri = sim.SunulanKartlar[i];
                 int dal = Mathf.Max(0, Array.IndexOf(DalKodlari, veri.Dal));
-                bool birlesim = sim.IkizDarbeAcar(veri.Id);
+                string ipucu = sim.EvrimIpucu(veri.Id);
+                bool birlesim = ipucu != null;
+                if (birlesim) k.birlesimEtiketi.GetComponentInChildren<TMP_Text>(true).text = ipucu;
 
                 k.baslik.text = veri.Ad;
                 k.etki.text = veri.Etki;
-                k.dalYazi.text = $"{DalAdlari[dal]} · Sv. {sim.DalSeviyesi(veri.Dal) + 1}";
+                string yol = sim.KurtarmaKartiMi(veri.Id) ? "HİLAL YOLU" : DalAdlari[dal];
+                k.dalYazi.text = $"{yol} · Sv. {sim.DalSeviyesi(veri.Dal) + 1}";
                 k.dalYazi.color = DalYaziRengi[dal];
                 k.dalYazi.gameObject.SetActive(!birlesim);
                 k.birlesimEtiketi.SetActive(birlesim);
@@ -117,7 +129,68 @@ namespace Glowbite.Sunum
                 k.grup.DOFade(1f, 0.11f).SetDelay(gecikme).SetUpdate(true);
             }
 
+            PinleriGuncelle(sim);
             YenileGuncelle(sim);
+        }
+
+        /// <summary>Sabit yolun kartları dolu rozet taşır; ilk karttan önce rozet görünmez.</summary>
+        public void PinleriGuncelle(DalgaSavasSimulasyonu sim)
+        {
+            for (int i = 0; i < kartlar.Length && i < sim.SunulanKartlar.Count; i++)
+            {
+                _pinZemin[i].transform.parent.gameObject.SetActive(sim.SabitlenebilirMi);
+                bool sabit = sim.SabitDal == sim.SunulanKartlar[i].Dal;
+                _pinZemin[i].color = sabit ? PinDoluZemin : PinBosZemin;
+                _pinYazi[i].color = sabit ? PinDoluYazi : PinBosYazi;
+                _pinYazi[i].text = sabit ? "SABİT" : "SABİTLE";
+            }
+        }
+
+        // Rozet kayıtlı panele çalışma anında eklenir; kendi tıklaması kartı seçmez.
+        private void PinleriKur()
+        {
+            _pinZemin = new Image[kartlar.Length];
+            _pinYazi = new TMP_Text[kartlar.Length];
+            for (int i = 0; i < kartlar.Length; i++)
+            {
+                int idx = i;
+                ParsomenKart k = kartlar[i];
+                RectTransform alan = PinKutusu("Pin", k.buton.transform, new Vector2(1f, 1f), new Vector2(-10f, -4f), new Vector2(190f, 118f));
+                alan.gameObject.AddComponent<Image>().color = Color.clear;
+                alan.gameObject.AddComponent<ModernButonEfekti>().Tiklandi += () =>
+                {
+                    if (Hazir) PinTiklandi?.Invoke(idx);
+                };
+
+                RectTransform rozet = PinKutusu("Rozet", alan, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170f, 58f));
+                _pinZemin[i] = rozet.gameObject.AddComponent<Image>();
+                _pinZemin[i].sprite = k.birlesimEtiketi.GetComponent<Image>().sprite;
+                _pinZemin[i].type = Image.Type.Sliced;
+                _pinZemin[i].raycastTarget = false;
+
+                TextMeshProUGUI yazi = PinKutusu("Metin", rozet, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(160f, 50f))
+                    .gameObject.AddComponent<TextMeshProUGUI>();
+                yazi.font = k.dalYazi.font;
+                yazi.fontSize = 30f;
+                yazi.alignment = TextAlignmentOptions.Center;
+                yazi.raycastTarget = false;
+                _pinYazi[i] = yazi;
+
+                // Başlık rozetin altına girmesin.
+                RectTransform baslik = k.baslik.rectTransform;
+                baslik.offsetMax = new Vector2(baslik.offsetMax.x - 150f, baslik.offsetMax.y);
+            }
+        }
+
+        private static RectTransform PinKutusu(string ad, Transform ebeveyn, Vector2 capa, Vector2 konum, Vector2 boyut)
+        {
+            var rt = (RectTransform)new GameObject(ad, typeof(RectTransform)).transform;
+            rt.gameObject.layer = ebeveyn.gameObject.layer;
+            rt.SetParent(ebeveyn, false);
+            rt.anchorMin = rt.anchorMax = rt.pivot = capa;
+            rt.anchoredPosition = konum;
+            rt.sizeDelta = boyut;
+            return rt;
         }
 
         public void Gizle()

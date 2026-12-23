@@ -15,6 +15,24 @@ namespace Glowbite.Sunum
         private Vector3 _dolanmaKonum;
         private bool _dolaniyor;
         private float _dolanmaAgirlik;
+        private Vector3 _olcek;
+        private bool _sahada = true;
+        private bool _sahaBilindi;
+        private float _belirme = 1f;
+
+        private Transform Govde => pirpirBone != null ? pirpirBone : transform;
+
+        private void Awake() => _olcek = Govde.localScale;
+
+        /// <summary>P1 alınana kadar Pırpır sahada görünmez; ilk bildirim animasyonsuz uygulanır.</summary>
+        public void SahadaAyarla(bool sahada)
+        {
+            _sahada = sahada;
+            if (_sahaBilindi) return;
+            _sahaBilindi = true;
+            _belirme = sahada ? 1f : 0f;
+            Govde.localScale = _olcek * _belirme;
+        }
 
         /// <summary>Simülasyondaki yer: Kabuk'un arkasına geçerken kemik yörüngesinden buraya uçar.</summary>
         public void DolanmaAyarla(bool dolaniyor, Vector3 konum)
@@ -26,6 +44,13 @@ namespace Glowbite.Sunum
         // Animator kemiği her kare yazar; dolanma onun üstüne LateUpdate'te karıştırılır.
         private void LateUpdate()
         {
+            float hedef = _sahada ? 1f : 0f;
+            // Animator ölçeği de yazabilir: gizliyken her kare, belirirken değiştikçe uygulanır.
+            if (_belirme != hedef || !_sahada)
+            {
+                _belirme = Mathf.MoveTowards(_belirme, hedef, Time.unscaledDeltaTime * 4f);
+                Govde.localScale = _olcek * _belirme;
+            }
             _dolanmaAgirlik = Mathf.MoveTowards(_dolanmaAgirlik, _dolaniyor ? 1f : 0f, Time.deltaTime * 5f);
             if (_dolanmaAgirlik <= 0f) return;
             Transform t = pirpirBone != null ? pirpirBone : transform;

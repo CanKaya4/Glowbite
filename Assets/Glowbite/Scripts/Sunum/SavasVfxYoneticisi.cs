@@ -15,8 +15,10 @@ namespace Glowbite.Sunum
         [SerializeField] private Material xpKristalMat;
         [SerializeField] private TMP_FontAsset hasarFont;
 
+        private static readonly Color HilalNane = new Color32(0x35, 0xE8, 0xAE, 0xFF);  // #35E8AE
         private static readonly Color NaneRenk = new Color32(0x67, 0xE5, 0xC8, 0xFF);   // #67E5C8
         private static readonly Color SafranRenk = new Color32(0xFC, 0xB8, 0x2D, 0xFF); // #FCB82D
+        private static readonly Color BakirRenk = new Color32(0xE0, 0x78, 0x32, 0xFF);  // #E07832
         private static readonly Color KabukMurdum = new Color32(0x5B, 0x3A, 0x5E, 0xFF);
         private static readonly Color KabukKrem = new Color32(0xE8, 0xDC, 0xC4, 0xFF);
 
@@ -68,6 +70,43 @@ namespace Glowbite.Sunum
             _aktifEfektler.RemoveAll(o => o == null);
             _aktifEfektler.Add(yay.gameObject);
             if (sureSn > 0.001f) yay.Oynat(sureSn, 0.9f, 0.45f);
+        }
+
+        /// <summary>Yay Bıçağı: bakır yay; Hilal turunda nane ve bakır iki halka tam çember süpürür.</summary>
+        public void YayBicagiGoster(Vector3 merkez, Vector3 yon, float yaricap, float aci, bool tamTur)
+        {
+            if (efektKatmani != null && !efektKatmani.activeSelf) return;
+            if (!tamTur)
+            {
+                HalkaCiz("VFX_YayBicagi", merkez, yon, 0.48f, yaricap * 0.62f, yaricap, aci, BakirRenk, 0.16f, 0.5f);
+                return;
+            }
+            HalkaCiz("VFX_HilalDis", merkez, yon, 0.52f, yaricap * 0.72f, yaricap, 360f, HilalNane, 0.34f, 0.55f);
+            HalkaCiz("VFX_HilalIc", merkez, -yon, 0.5f, yaricap * 0.46f, yaricap * 0.7f, 360f, BakirRenk, 0.3f, 0.6f);
+        }
+
+        /// <summary>İkiz Darbe: ilk yayın izi ile karşıdan gelen yankı kısa an birlikte parlar.</summary>
+        public void IkizDarbeBirlesmesi(Vector3 merkez, Vector3 yon, float yaricap, float aci)
+        {
+            if (efektKatmani != null && !efektKatmani.activeSelf) return;
+            HalkaCiz("VFX_IkizIz", merkez, yon, 0.56f, yaricap * 0.78f, yaricap, aci, BakirRenk, 0.26f, 0f);
+            HalkaCiz("VFX_IkizYanki", merkez + yon * yaricap, -yon, 0.6f, yaricap * 0.78f, yaricap, aci, SafranRenk, 0.26f, 0.45f);
+        }
+
+        private void HalkaCiz(string ad, Vector3 merkez, Vector3 yon, float yukseklik, float ic, float dis, float aci, Color renk, float sure, float supurme)
+        {
+            yon.y = 0f;
+            if (yon.sqrMagnitude < 0.0001f) yon = Vector3.forward;
+            VfxHalka yay = VfxHalka.Olustur(ad, EfektEbeveyni());
+            yay.transform.position = new Vector3(merkez.x, yukseklik, merkez.z);
+            yay.transform.rotation = Quaternion.LookRotation(yon.normalized);
+            Color icRenk = renk; icRenk.a = 0f;
+            Color disRenk = renk; disRenk.a = 0.8f;
+            Color orta = Color.Lerp(renk, Color.white, 0.12f); orta.a = 1f;
+            yay.Ciz(ic, dis, aci, icRenk, orta, disRenk);
+            _aktifEfektler.RemoveAll(o => o == null);
+            _aktifEfektler.Add(yay.gameObject);
+            yay.Oynat(sure, 0.9f, supurme);
         }
 
         public void PirpirYankiYayiGoster(Vector3 pirpirKonum, Vector3 hedefKonum, float sureSn = 0.19f)

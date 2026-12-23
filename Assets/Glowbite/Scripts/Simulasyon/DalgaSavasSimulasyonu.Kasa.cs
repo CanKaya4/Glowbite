@@ -121,7 +121,7 @@ namespace Glowbite.Simulasyon
 
         public static bool ElitMi(DusmanTuru tur) => tur == DusmanTuru.Kabuk || tur == DusmanTuru.Tokmak;
 
-        private bool PetSaldirabilir => PirpirAktif && !(Silah == SilahTuru.KokCekici && IkizDarbeAktif && !_secilenKartlar.Contains("P1"));
+        private bool PetSaldirabilir => PirpirAktif;
 
         private float SilahMenzili => Silah == SilahTuru.IgneTufegi ? IgneMenzili : CekicMenzili;
 
@@ -210,13 +210,12 @@ namespace Glowbite.Simulasyon
 
         private void PetIlerlet(float dt)
         {
-            DusmanVarligi hedef = PirpirAktif && KasaHedefi(PetMenzil) == null ? HedefSec(PetMenzil) : null;
+            DusmanVarligi hedef = PirpirAktif && KasaHedefi(PetMenzil) == null ? PetHedefi() : null;
             SimVektor2 varis = OyuncuKonum;
             PetDolaniyor = false;
             if (hedef != null && hedef.Tur == DusmanTuru.Kabuk && hedef.ZirhKirikKalan <= 0f)
             {
-                SimVektor2 arka = hedef.Konum - hedef.BakinisYon * (hedef.Yaricap + 0.7f);
-                if (NoktaBos(arka, 0.1f)) { varis = arka; PetDolaniyor = true; }
+                if (ArkaNoktaBul(hedef, out SimVektor2 arka)) { varis = arka; PetDolaniyor = true; }
             }
             SimVektor2 fark = varis - PetKonum;
             float adim = Sabitler.PetHiz * dt;

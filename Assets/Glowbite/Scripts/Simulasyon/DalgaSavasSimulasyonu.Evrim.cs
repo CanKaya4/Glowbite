@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+
+namespace Glowbite.Simulasyon
+{
+    // Yay Bıçağı, ana evrim (Hilal) ve karma imza (İkiz Darbe): Docs/10_Kartlar_A.md, 12_Evrim.md, 14_Birlesimler.md.
+    // Sayılar kurallar.json "blade" ve "evolution" (test kilitler).
+    public sealed partial class DalgaSavasSimulasyonu
+    {
+        public const int YayHasari = 30;
+        public const float YayPeriyodu = 1.25f;
+        public const float YayHizliPeriyot = 1.0f;
+        public const float YayTemelMenzil = 2.4f;
+        public const float YayUzunSapEki = 0.7f;
+        public const float YayTemelAci = 120f;
+        public const float YayUzunSapAci = 150f;
+        public const float YayUcBandi = 0.8f;
+        public const float YayUcCarpani = 1.35f;
+        public const int HilalHerKacYay = 3;
+        public const int IkizDarbeHerKacYay = 2;
+        public const float IkizDarbeGecikmeSn = 0.250f;
+        public const float IkizDarbeGucCarpani = 0.55f;
+
+        public float YayMenzili => YayTemelMenzil + (KartSecildiMi("M2") ? YayUzunSapEki : 0f);
+        public float YayAcisi => KartSecildiMi("M2") ? YayUzunSapAci : YayTemelAci;
+        /// <summary>Bu koşuda atılan Yay Bıçağı sayısı.</summary>
+        public int YaySayaci => _yaySayaci;
+
+        /// <summary>İlk 3 karta ulaşan dal; koşuda tek ana evrim vardır.</summary>
+        public string AnaDal => AnaDalBul(_secimSirasi);
+        /// <summary>İlk açılan birleşim ("MP") veya saf son biçim ("MM"); koşuda tek imza vardır.</summary>
+        public string Imza => ImzaBul(_secimSirasi);
+        public bool HilalAktif => AnaDal == "M";
+
+        private int _yaySayaci;
+        private float _yaySoguma;
+
+        private bool _yankiBekliyor;
+        private float _yankiKalan;
+        private SimVektor2 _yankiMerkez;
+        private SimVektor2 _yankiYon;
+        private float _yankiMenzil;
+        private float _yankiAci;
+        private bool _yankiAgirlik;
+
+        private void EvrimSifirla()
+        {
+            IkizDarbeAktif = false;
+            _yaySayaci = 0;
+            _yaySoguma = 0.8f;
+            _yankiBekliyor = false;
+            _yankiKalan = 0f;
+        }
+
+        /// <summary>Kanıt ve deneme anahtarı: İkiz Darbe için gereken Pırpır ve Yay Bıçağı da açılır.</summary>
+        public void IkizDarbeAyarla(bool aktif)
+        {
+            IkizDarbeAktif = aktif;
+            if (!aktif) return;
+            PirpirAktif = true;
+            YayBicagiAktif = true;
+        }
+
+        /// <summary>Bu kart seçilirse Hilal ilk kez açılır mı?</summary>
+        public bool HilalAcar(string kartId) => AnaDal == null && YasalMi(kartId) && AnaDalBul(Deneme(kartId)) == "M";
+
+        /// <summary>Bu kart seçilirse İkiz Darbe (MP) ilk kez açılır mı?</summary>
+        public bool IkizDarbeAcar(string kartId) => !IkizDarbeAktif && YasalMi(kartId) && ImzaBul(Deneme(kartId)) == "MP";
+
+        /// <summary>Kartın üstündeki "1 kart kaldı" ipucu; hiçbir evrim açmıyorsa null.</summary>
+        public string EvrimIpucu(string kartId)
+        {
+            bool hilal = HilalAcar(kartId), ikiz = IkizDarbeAcar(kartId);
+            if (hilal && ikiz) return "Hilal + İkiz Darbe açılır";
+            if (hilal) return "Hilal açılır";
+            return ikiz ? "İkiz Darbe açılır" : null;
+        }
+
+        private List<string> Deneme(string kartId) => new List<string>(_secimSirasi) { kartId };
+
+        public static string AnaDalBul(IReadOnlyList<string> sira)
+        {
+            var adet = new Dictionary<char, int>();
+            for (int i = 0; i < sira.Count; i++)
+            {
+                char dal = sira[i][0];
+                adet.TryGetValue(dal, out int n);
+                adet[dal] = ++n;
+                if (n == 3) return dal.ToString();
+            }
+            return null;
+        }
+
+        /// <summary>Ana dal 3 + başka dal 2: birleşim. Birleşim açılmadan ana dal 5 olursa saf biçim.</summary>
+        public static string ImzaBul(IReadOnlyList<string> sira)
+        {
+            var adet = new Dictionary<char, int>();
+            var ikiyeUlasan = new List<char>(4);
+            char ana = '\0';
+
+            for (int i = 0; i < sira.Count; i++)
+            {
+                char dal = sira[i][0];
+                adet.TryGetValue(dal, out int n);
+                adet[dal] = ++n;
+                if (n == 2) ikiyeUlasan.Add(dal);
+                if (n == 3 && ana == '\0') ana = dal;
+                if (ana == '\0') continue;
+
+                for (int j = 0; j < ikiyeUlasan.Count; j++)
+                {
+                    char yan = ikiyeUlasan[j];
+                    if (yan == ana) continue;
+                    bool mp = (ana == 'M' && yan == 'P') || (ana == 'P' && yan == 'M');
+                    return mp ? "MP" : ana.ToString() + yan;
+                }
+                if (adet[ana] >= 5) return new string(ana, 2);
+            }
+            return null;
+        }
+
+        private void YayBicagiIlerlet(int canliSayisi, List<DalgaOlayi> olaylar)
+        {
+            if (!YayBicagiAktif || canliSayisi <= 0 || _yaySoguma > 0f) return;
+            float menzil = YayMenzili;
+            if (!KalabalikYonu(menzil, YayAcisi, 0f, out SimVektor2 yon, out _)) return;
+
+            _yaySoguma = KartSecildiMi("M5") ? YayHizliPeriyot : YayPeriyodu;
+            _yaySayaci++;
+            bool tamTur = HilalAktif && _yaySayaci % HilalHerKacYay == 0;
+            float aci = tamTur ? 360f : YayAcisi;
+            bool geriSavur = KartSecildiMi("M4") && _yaySayaci % 2 == 0;
+            bool agirlik = KartSecildiMi("M3");
+            float esik = YayEsigi(aci);
+            SimVektor2 merkez = OyuncuKonum;
+
+            YaydakiKasalariAtesle(menzil, yon, esik, olaylar);
+            int isabet = 0;
+            for (int i = 0; i < Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = Dusmanlar[i];
+                if (!d.Hayatta || !YayIcinde(d.Konum, merkez, yon, menzil, esik)) continue;
+                isabet++;
+
+                float mesafe = SimVektor2.Mesafe(merkez, d.Konum);
+                int hasar = YayDarbesi(mesafe, menzil, agirlik);
+                bool kucuk = !ElitMi(d.Tur);
+                if (geriSavur && !kucuk) hasar += 8;
+                DusmanaHasarVer(d, hasar, merkez, true, olaylar, Sabitler.CekicItme);
+                if (geriSavur && kucuk && d.Hayatta && mesafe > 1e-4f)
+                {
+                    SimVektor2 itme = (d.Konum - merkez) / mesafe;
+                    SimVektor2 yeni = SimVektor2.Kisitla(d.Konum + itme * 0.8f,
+                        -ArenaYariGenislik + d.Yaricap, ArenaYariGenislik - d.Yaricap,
+                        -ArenaYariDerinlik + d.Yaricap, ArenaYariDerinlik - d.Yaricap);
+                    d.Konum = EngellerdenCikar(yeni, d.Yaricap);
+                }
+            }
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YayBicagiSavruldu, (int)aci, merkez, merkez + yon * menzil, isabet, tamTur));
+
+            // Yankı yalnız Yay Bıçağı'ndan doğar; çekiç ve yankının kendisi yenisini kurmaz.
+            if (IkizDarbeAktif && PirpirAktif && isabet > 0 && _yaySayaci % IkizDarbeHerKacYay == 0)
+            {
+                _yankiBekliyor = true;
+                _yankiKalan = IkizDarbeGecikmeSn;
+                _yankiMerkez = merkez;
+                _yankiYon = yon;
+                _yankiMenzil = menzil;
+                _yankiAci = aci;
+                _yankiAgirlik = agirlik;
+            }
+        }
+
+        // Pırpır aynı yayı öte taraftan yineler: alan aynı, hasar yönü yayın ucundan (Kabuk zırhı arkada kalır).
+        private void YankiIlerlet(float dt, List<DalgaOlayi> olaylar)
+        {
+            if (!_yankiBekliyor) return;
+            _yankiKalan -= dt;
+            if (_yankiKalan > 0.0001f) return;
+            _yankiBekliyor = false;
+
+            SimVektor2 karsi = _yankiMerkez + _yankiYon * _yankiMenzil;
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.IkizDarbeYankisi, (int)_yankiAci, karsi, _yankiMerkez,
+                YankiHasari(YayHasari)));
+
+            float esik = YayEsigi(_yankiAci);
+            for (int i = 0; i < Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = Dusmanlar[i];
+                if (!d.Hayatta || !YayIcinde(d.Konum, _yankiMerkez, _yankiYon, _yankiMenzil, esik)) continue;
+                float mesafe = SimVektor2.Mesafe(_yankiMerkez, d.Konum);
+                int hasar = YankiHasari(YayDarbesi(mesafe, _yankiMenzil, _yankiAgirlik));
+                DusmanaHasarVer(d, hasar, karsi, false, olaylar, 0f);
+            }
+        }
+
+        // Tamsayı hesabı: 16,5 gibi sınır değerleri Mono, .NET ve cihazda aynı yuvarlanır (yukarı).
+        private static int YankiHasari(int hasar) => (hasar * (int)Math.Round(IkizDarbeGucCarpani * 100f) + 50) / 100;
+
+        private static int YayDarbesi(float mesafe, float menzil, bool agirlik) =>
+            agirlik && mesafe >= menzil - YayUcBandi ? (int)Math.Round(YayHasari * YayUcCarpani) : YayHasari;
+
+        // Tam turda eşik -1'in altında: yuvarlama hatası kimseyi dışarıda bırakmaz.
+        private static float YayEsigi(float aciDerece) =>
+            aciDerece >= 360f ? -2f : (float)Math.Cos(aciDerece * 0.5f * Math.PI / 180.0);
+
+        private static bool YayIcinde(SimVektor2 p, SimVektor2 merkez, SimVektor2 yon, float menzil, float esik)
+        {
+            SimVektor2 ara = p - merkez;
+            float uzaklik = ara.Uzunluk;
+            return uzaklik <= menzil && (uzaklik <= 1e-4f || SimVektor2.Nokta(ara / uzaklik, yon) >= esik);
+        }
+    }
+}

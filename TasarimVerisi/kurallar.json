@@ -51,6 +51,10 @@
     ],
     "maxRerollsPerRun": 1
   },
+  "blade": { "damage": 30, "period": 1.25, "fastPeriod": 1.0, "range": 2.4, "reach": 0.7, "arc": 120, "reachArc": 150, "tipBand": 0.8, "tipFactor": 1.35 },
+  "evolution": { "crescentEvery": 3, "twinEvery": 2, "twinDelaySeconds": 0.25, "twinPower": 0.55 },
+  "draft": { "needBelowHpRatio": 0.35, "catchupAfterPicks": 3 },
+  "targeting": { "needleLoyaltySeconds": 0.25, "needleSwitchMargin": 0.75 },
   "combat": {
     "baseHp": 100,
     "speed": 4.6,

@@ -31,9 +31,8 @@ namespace Glowbite.Tests
             Calistir("KartEtkileriUygulanirTesti", KartEtkileriUygulanirTesti, ref gecen);
             Calistir("BossUyariEnAz850MsTesti", BossUyariEnAz850MsTesti, ref gecen);
             Calistir("ZaferOduluYuzPolenTesti", ZaferOduluYuzPolenTesti, ref gecen);
-            Calistir("KokCekiciTemas180MsVeIkizDarbeCiftYayTesti", KokCekiciTemas180MsVeIkizDarbeCiftYayTesti, ref gecen);
-            Calistir("KokCekiciBosSavurusYankiUretmezTesti", KokCekiciBosSavurusYankiUretmezTesti, ref gecen);
-            Calistir("IkizDarbeKapaliykenYankiCikmazTesti", IkizDarbeKapaliykenYankiCikmazTesti, ref gecen);
+            Calistir("KokCekiciTemas180MsVeCekicYankiUretmezTesti", KokCekiciTemas180MsVeCekicYankiUretmezTesti, ref gecen);
+            Calistir("KokCekiciBosSavurusIsabetSayisiSifirTesti", KokCekiciBosSavurusIsabetSayisiSifirTesti, ref gecen);
             Calistir("DekorEngelCarpismaTesti", DekorEngelCarpismaTesti, ref gecen);
 
             Calistir("KartVerisiTasarimUyumTesti", () => KartVerisiTasarimUyumTesti(kurallarJsonYolu), ref gecen);
@@ -79,6 +78,7 @@ namespace Glowbite.Tests
 
             SektorTestleri(kurallarJsonYolu, ref gecen);
             KusatmaTestleri(kurallarJsonYolu, ref gecen);
+            EvrimTestleri(kurallarJsonYolu, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }
@@ -1256,178 +1256,46 @@ namespace Glowbite.Tests
             return hedef;
         }
 
-        private static void KokCekiciTemas180MsVeIkizDarbeCiftYayTesti()
+        // İkiz Darbe açıkken bile temel çekiç yankı doğurmaz; yankı yalnız Yay Bıçağı'nındır.
+        private static void KokCekiciTemas180MsVeCekicYankiUretmezTesti()
         {
             DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
             sim.Silah = SilahTuru.KokCekici;
+            Sec(sim, "P1", "M1", "M2", "M3", "P2");
+            // Menzil çekiç içinde kalsın, yay atılmasın.
+            var s = Sahne(sim, (DusmanTuru.Bit, 0f, 1.8f));
+            var olaylar = new List<DalgaOlayi>();
+            float t = 0f, hazir = -1f;
+            int savrulma = 0;
             sim.IkizDarbeAyarla(true);
-            TekDayanikliDusmanHazirla(sim, 1.8f);
-
-            const float dt = 0.01f;
-            float t = 0f;
-            int aktifYay = 0;
-            int[] yankiSayisi = new int[5];
-            float[] hazirZamani = new float[5];
-            float[] savrulmaZamani = new float[5];
-            float[] yankiZamani = new float[5];
-            int[] yankiDeger = new int[5];
-            bool[] yankiKritik = new bool[5];
-            bool[] hazirKritik = new bool[5];
-            int[] yankiAnindaSayac = new int[5];
-            float dorduncuYaySonrasiSure = 0f;
-            bool dorduncuSavruldu = false;
-
-            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
-            while (t < 6.0f && !(dorduncuSavruldu && dorduncuYaySonrasiSure >= 0.55f))
+            while (t < 4f && savrulma < 4)
             {
-                olaylar.Clear();
-                t += dt;
-                sim.Adim(dt, HareketNiyeti.Bos, olaylar);
-
-                for (int i = 0; i < olaylar.Count; i++)
+                t += 0.01f;
+                Ilerlet(sim, s, olaylar, 0.01f);
+                foreach (DalgaOlayi o in olaylar)
                 {
-                    DalgaOlayi o = olaylar[i];
-                    if (o.Tur == DalgaOlayTuru.CekicHazirlandi)
-                    {
-                        aktifYay = o.Deger;
-                        if (aktifYay >= 1 && aktifYay <= 4)
-                        {
-                            hazirZamani[aktifYay] = t;
-                            hazirKritik[aktifYay] = o.Kritik;
-                        }
-                    }
+                    if (o.Tur == DalgaOlayTuru.CekicHazirlandi) { hazir = t; Dogrula(!o.Kritik, "Cekic cift yay degil"); }
                     else if (o.Tur == DalgaOlayTuru.CekicSavruldu)
                     {
-                        if (aktifYay >= 1 && aktifYay <= 4)
-                        {
-                            savrulmaZamani[aktifYay] = t;
-                        }
-                        if (aktifYay == 4)
-                        {
-                            dorduncuSavruldu = true;
-                        }
-                    }
-                    else if (o.Tur == DalgaOlayTuru.IkizDarbeYankisi)
-                    {
-                        if (aktifYay >= 1 && aktifYay <= 4)
-                        {
-                            yankiSayisi[aktifYay]++;
-                            yankiZamani[aktifYay] = t;
-                            yankiDeger[aktifYay] = o.Deger;
-                            yankiKritik[aktifYay] = o.Kritik;
-                            yankiAnindaSayac[aktifYay] = sim.CekicYaySayaci;
-                        }
+                        savrulma++;
+                        Yakin(t - hazir, 0.180f, 0.025f, "Temas ~180 ms olmali");
                     }
                 }
-
-                if (dorduncuSavruldu)
-                {
-                    dorduncuYaySonrasiSure += dt;
-                }
+                if (sim.YaySayaci < 2) Dogrula(!olaylar.Exists(o => o.Tur == DalgaOlayTuru.IkizDarbeYankisi), "Cekic yanki uretmemeli");
             }
-
-            Dogrula(dorduncuSavruldu, "4 cekic yayi tamamlanmali");
-            Dogrula(yankiSayisi[1] == 0 && !hazirKritik[1], "1. yayda yanki uretilmemeli");
-            Dogrula(yankiSayisi[2] == 1 && hazirKritik[2], "2. yayda tek yanki uretilmeli");
-            Yakin(savrulmaZamani[2] - hazirZamani[2], 0.180f, 0.025f, "2. yayda temas ~180 ms olmali");
-            Yakin(yankiZamani[2] - savrulmaZamani[2], 0.250f, 0.025f, "2. yayda yanki temastan ~250 ms sonra olmali");
-            Yakin(yankiZamani[2] - hazirZamani[2], 0.430f, 0.030f, "2. yayda yanki hazirliktan ~430 ms sonra olmali");
-            Dogrula(yankiDeger[2] == 14, "Ikiz Darbe yankisi degeri 14 olmali");
-            Dogrula(!yankiKritik[2], "Ikiz Darbe yankisi kritik olmamali");
-            Dogrula(yankiAnindaSayac[2] == 2, "CekicYaySayaci yankida artmamali");
-            Dogrula(yankiSayisi[3] == 0, "3. yayda yanki uretilmemeli");
-            Dogrula(yankiSayisi[4] == 1 && yankiDeger[4] == 14, "4. yayda tek 14 hasarli yanki uretilmeli");
+            Dogrula(savrulma == 4, "4 cekic yayi tamamlanmali");
         }
 
-        private static void KokCekiciBosSavurusYankiUretmezTesti()
+        private static void KokCekiciBosSavurusIsabetSayisiSifirTesti()
         {
             DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
             sim.Silah = SilahTuru.KokCekici;
-            sim.IkizDarbeAyarla(true);
-            DusmanVarligi hedef = TekDayanikliDusmanHazirla(sim, 1.8f);
-
-            const float dt = 0.01f;
-            float t = 0f;
-            bool ikinciYayBasladi = false;
-            bool ikinciSavrulmaGeldi = false;
-            int ikinciSavrulmaDeger = -1;
-            int yankiSayisi = 0;
-            float takipSuresi = 0f;
-
-            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
-            while (t < 4.0f && takipSuresi < 0.6f)
-            {
-                olaylar.Clear();
-                t += dt;
-                sim.Adim(dt, HareketNiyeti.Bos, olaylar);
-
-                for (int i = 0; i < olaylar.Count; i++)
-                {
-                    DalgaOlayi o = olaylar[i];
-                    if (o.Tur == DalgaOlayTuru.CekicHazirlandi && o.Deger == 2)
-                    {
-                        ikinciYayBasladi = true;
-                        hedef.Konum = new SimVektor2(50f, 50f);
-                    }
-                    else if (ikinciYayBasladi && o.Tur == DalgaOlayTuru.CekicSavruldu && !ikinciSavrulmaGeldi)
-                    {
-                        ikinciSavrulmaGeldi = true;
-                        ikinciSavrulmaDeger = o.Deger;
-                    }
-                    else if (o.Tur == DalgaOlayTuru.IkizDarbeYankisi)
-                    {
-                        yankiSayisi++;
-                    }
-                }
-
-                if (ikinciYayBasladi)
-                {
-                    takipSuresi += dt;
-                }
-            }
-
-            Dogrula(ikinciYayBasladi && ikinciSavrulmaGeldi, "2. yay hazirlanip savrulmali");
-            Dogrula(ikinciSavrulmaDeger == 0, "Bos savurusta CekicSavruldu degeri 0 olmali");
-            Dogrula(yankiSayisi == 0, "Bos savurustan sonraki 0.6 sn boyunca yanki uretilmemeli");
-        }
-
-        private static void IkizDarbeKapaliykenYankiCikmazTesti()
-        {
-            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
-            sim.Silah = SilahTuru.KokCekici;
-            sim.IkizDarbeAyarla(false);
-            TekDayanikliDusmanHazirla(sim, 1.8f);
-
-            const float dt = 0.01f;
-            float t = 0f;
-            int hazirSayisi = 0;
-            int savrulmaSayisi = 0;
-            int yankiSayisi = 0;
-            float ekSure = 0f;
-
-            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
-            while (t < 4.0f && !(savrulmaSayisi >= 2 && ekSure >= 0.6f))
-            {
-                olaylar.Clear();
-                t += dt;
-                sim.Adim(dt, HareketNiyeti.Bos, olaylar);
-
-                for (int i = 0; i < olaylar.Count; i++)
-                {
-                    DalgaOlayi o = olaylar[i];
-                    if (o.Tur == DalgaOlayTuru.CekicHazirlandi) hazirSayisi++;
-                    else if (o.Tur == DalgaOlayTuru.CekicSavruldu) savrulmaSayisi++;
-                    else if (o.Tur == DalgaOlayTuru.IkizDarbeYankisi) yankiSayisi++;
-                }
-
-                if (savrulmaSayisi >= 2)
-                {
-                    ekSure += dt;
-                }
-            }
-
-            Dogrula(hazirSayisi >= 2 && savrulmaSayisi >= 2, "En az 2 ardisik cekic yayi tamamlanmali");
-            Dogrula(yankiSayisi == 0, "Ikiz Darbe kapaliyken hic yanki uretilmemeli");
+            var s = Sahne(sim, (DusmanTuru.Bit, 0f, 1.8f));
+            var olaylar = new List<DalgaOlayi>();
+            for (int i = 0; i < 100 && !olaylar.Exists(o => o.Tur == DalgaOlayTuru.CekicHazirlandi); i++) Ilerlet(sim, s, olaylar);
+            s[0].Konum = new SimVektor2(50f, 50f);
+            for (int i = 0; i < 20 && !olaylar.Exists(o => o.Tur == DalgaOlayTuru.CekicSavruldu); i++) Ilerlet(sim, s, olaylar);
+            Dogrula(olaylar.Exists(o => o.Tur == DalgaOlayTuru.CekicSavruldu && o.Deger == 0), "Bos savurusta isabet 0 olmali");
         }
 
         private static void DekorEngelCarpismaTesti()

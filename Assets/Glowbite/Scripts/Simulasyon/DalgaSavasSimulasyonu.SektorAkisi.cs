@@ -271,6 +271,7 @@ namespace Glowbite.Simulasyon
             public int DalgaNo, Seviye, Xp, SonrakiSeviyeXp, MaxCan, Olduren, TeklifSayisi;
             public uint KartRng;
             public bool IkizDarbe;
+            public string SabitKart;
             public string[] Kartlar;
         }
 
@@ -288,6 +289,7 @@ namespace Glowbite.Simulasyon
             {
                 DalgaNo = DalgaNo, Seviye = Seviye, Xp = Xp, SonrakiSeviyeXp = SonrakiSeviyeXp, MaxCan = OyuncuMaxCan,
                 Olduren = OldurulenSayisi, TeklifSayisi = _kartTeklifSayisi, KartRng = _kartRng, IkizDarbe = IkizDarbeAktif,
+                SabitKart = SabitKartId,
                 Kartlar = _secimSirasi.ToArray()
             };
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KayitAlindi, 0, OyuncuKonum, OyuncuKonum, DalgaNo));
@@ -315,6 +317,7 @@ namespace Glowbite.Simulasyon
                 KartEtkisiUygula(k.Kartlar[i]);
             }
             IkizDarbeAktif = k.IkizDarbe;
+            SabitKartId = k.SabitKart;
             DalgaNo = k.DalgaNo;
             Seviye = k.Seviye;
             Xp = k.Xp;

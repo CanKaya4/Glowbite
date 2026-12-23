@@ -102,6 +102,7 @@ namespace Glowbite.Sunum
             if (kartGorunumu != null)
             {
                 kartGorunumu.KartTiklandi += KartSecildi;
+                kartGorunumu.PinTiklandi += KartSabitle;
                 kartGorunumu.YenileTiklandi += KartlariYenile;
             }
 
@@ -342,7 +343,11 @@ namespace Glowbite.Sunum
             XpEsitle(dt);
             if (jenerator != null) jenerator.Guncelle(_sim);
             if (sektor != null) sektor.Guncelle(_sim);
-            if (pirpir3D != null) pirpir3D.DolanmaAyarla(_sim.PetDolaniyor, new Vector3(_sim.PetKonum.X, 1.15f, _sim.PetKonum.Y));
+            if (pirpir3D != null)
+            {
+                pirpir3D.SahadaAyarla(_sim.PirpirAktif);
+                pirpir3D.DolanmaAyarla(_sim.PetDolaniyor, new Vector3(_sim.PetKonum.X, 1.15f, _sim.PetKonum.Y));
+            }
             if (mimari != null) mimari.Guncelle(_sim, dt);
             HudGuncelle();
         }
@@ -444,15 +449,26 @@ namespace Glowbite.Sunum
                         break;
                     }
 
+                case DalgaOlayTuru.YayBicagiSavruldu:
+                    {
+                        // Hedef yayın ucudur; HedefId açı, Kritik Hilal turu.
+                        Vector3 merkez = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
+                        Vector3 uc = new Vector3(o.Hedef.X, 0f, o.Hedef.Y) - merkez;
+                        vfx?.YayBicagiGoster(merkez, uc, uc.magnitude, o.HedefId, o.Kritik);
+                        if (o.Kritik) kamera?.Sars(0.07f, 0.1f);
+                        break;
+                    }
+
                 case DalgaOlayTuru.IkizDarbeYankisi:
                     {
-                        Vector3 bas = pirpir3D != null
-                            ? pirpir3D.Konum()
-                            : new Vector3(o.Baslangic.X, 1.4f, o.Baslangic.Y);
-                        Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
-                        pirpir3D?.AtesTepkisi(hedef + Vector3.up * 0.5f);
-                        vfx?.PirpirYankiYayiGoster(bas, hedef, 0.19f);
-                        vfx?.KabukSicramaEfekti(hedef);
+                        // Baslangic yankının çıktığı karşı uç, Hedef ilk yayın merkezi, HedefId açı.
+                        Vector3 karsi = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
+                        Vector3 merkez = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                        Vector3 uc = karsi - merkez;
+                        Vector3 bas = pirpir3D != null ? pirpir3D.Konum() : karsi + Vector3.up * 1.4f;
+                        pirpir3D?.AtesTepkisi(merkez + Vector3.up * 0.5f);
+                        vfx?.PirpirYankiYayiGoster(bas, karsi, 0.19f);
+                        vfx?.IkizDarbeBirlesmesi(merkez, uc.normalized, uc.magnitude, o.HedefId);
                         ses?.IsabetCal();
                         break;
                     }
@@ -702,6 +718,12 @@ namespace Glowbite.Sunum
             _sim.KartSec(_sim.SunulanKartlar[index].Id);
             if (_sim.Durum == SavasDurumu.DevamEdiyor && kartGorunumu != null) kartGorunumu.Gizle();
             HudGuncelle();
+        }
+
+        private void KartSabitle(int index)
+        {
+            if (_sim.Durum != SavasDurumu.KartSecimi || index < 0 || index >= _sim.SunulanKartlar.Count) return;
+            if (_sim.YolSabitle(_sim.SunulanKartlar[index].Id) && kartGorunumu != null) kartGorunumu.PinleriGuncelle(_sim);
         }
 
         private void KartlariYenile()

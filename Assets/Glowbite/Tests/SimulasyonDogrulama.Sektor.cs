@@ -468,6 +468,7 @@ namespace Glowbite.Tests
         {
             var sim = new DalgaSavasSimulasyonu();
             DusmanVarligi k = TekDusman(sim, AcikHarita(), DusmanTuru.Kabuk, new SimVektor2(0f, 6f));
+            Sec(sim, "P1");
             var olaylar = new List<DalgaOlayi>();
             for (int i = 0; i < 180; i++) { Yalniz(sim, k); sim.Adim(Adimlik, HareketNiyeti.Bos, olaylar); }
             List<DalgaOlayi> vuruslar = olaylar.FindAll(o => o.Tur == DalgaOlayTuru.DusmanVuruldu && !o.Kritik);
@@ -480,6 +481,7 @@ namespace Glowbite.Tests
             h.Engeller = new[] { ArenaEngeli.Kutu(new SimVektor2(0f, 7.7f), 3f, 1f) };
             sim = new DalgaSavasSimulasyonu();
             k = TekDusman(sim, h, DusmanTuru.Kabuk, new SimVektor2(0f, 6f));
+            Sec(sim, "P1");
             k.Hiz = 0f;
             olaylar.Clear();
             for (int i = 0; i < 90; i++) { Yalniz(sim, k); k.BakinisYon = new SimVektor2(0f, -1f); sim.Adim(Adimlik, HareketNiyeti.Bos, olaylar); }
