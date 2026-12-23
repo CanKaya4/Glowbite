@@ -14,13 +14,32 @@ namespace Glowbite.Sunum
         private int _atisSayac;
         private static readonly float[] PitchSerisi = { 0.96f, 1.04f, 1.0f };
 
+        private const float OrtamTabanSesi = 0.28f;
+
+        private void OnEnable()
+        {
+            Ayarlar.Degisti += SesDuzeyiUygula;
+            SesDuzeyiUygula();
+        }
+
+        private void OnDisable()
+        {
+            Ayarlar.Degisti -= SesDuzeyiUygula;
+        }
+
+        private void SesDuzeyiUygula()
+        {
+            if (ortamKaynak != null) ortamKaynak.volume = OrtamTabanSesi * Ayarlar.Muzik;
+            if (efektKaynak != null) efektKaynak.volume = Ayarlar.Efekt;
+        }
+
         private void Start()
         {
             if (ortamKaynak != null && yagmurOrtam != null)
             {
                 ortamKaynak.clip = yagmurOrtam;
                 ortamKaynak.loop = true;
-                ortamKaynak.volume = 0.28f;
+                ortamKaynak.volume = OrtamTabanSesi * Ayarlar.Muzik;
                 ortamKaynak.Play();
             }
         }

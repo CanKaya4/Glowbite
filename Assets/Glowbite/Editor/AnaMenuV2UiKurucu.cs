@@ -566,11 +566,11 @@ namespace Glowbite.Editor
 
             SaksiKartOlustur(panel.transform, layer, kartSprite, fontBold, fontExtra,
                 "SaksiKart_2", -298f, spSera, Mint, "2. Saksı  •  Nane Yaprağı", "Cam Sera Dalga 2 hedefi",
-                "BEKLEMEDE", Slate, Cream, null);
+                null, Slate, Cream, null);
 
             SaksiKartOlustur(panel.transform, layer, kartSprite, fontBold, fontExtra,
                 "SaksiKart_3", -446f, null, Sun, "3. Saksı  •  Boş Yuva", "Yeni tohum için hazır",
-                "BOŞ", SlateDark, Sun, "+");
+                null, SlateDark, Sun, "+");
 
             TextMeshProUGUI altNot = TmpOlustur("AltNot", panel.transform, layer, fontBold,
                 "Sera çiçekleri koşu ödülleriyle burada açılır.", 26f, CreamSoft, FontStyles.Normal, TextAlignmentOptions.BottomLeft);
@@ -656,7 +656,9 @@ namespace Glowbite.Editor
             AnchorUstSol(aTmp.rectTransform, 126f, -68f, 520f, 38f);
             aTmp.textWrappingMode = TextWrappingModes.NoWrap;
 
-            // Sağ durum rozeti
+            // Sağ durum rozeti: yalnız kullanılabilir yuvada
+            if (rozetYazi == null) return;
+
             GameObject rozet = YeniUi("DurumRozet", ic.transform, layer);
             var rRt = rozet.GetComponent<RectTransform>();
             rRt.anchorMin = new Vector2(1f, 0.5f);

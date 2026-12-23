@@ -78,6 +78,8 @@ namespace Glowbite.Sunum
         private int _aktifSekme = OynaSekmeIndeks;
         private bool _ayarlarAcik;
         private Tween _cekmeceTween;
+        private AyarlarPaneli _ayarlarKatmani;
+        private readonly TextMeshProUGUI[] _olcuMetinleri = new TextMeshProUGUI[3];
 
         public event Action<bool> AzHareketDegisti;
 
@@ -202,6 +204,59 @@ namespace Glowbite.Sunum
             OlaylariBagla();
             ProfiliYenile();
             SekmeSec(OynaSekmeIndeks, true);
+            AtolyeOlculeriniKur();
+        }
+
+        private void Start()
+        {
+            if (!TestKipi)
+            {
+                AcilisEkrani.Goster(GuvenliKok(), MenuFont(), LogoBul());
+            }
+        }
+
+        public AyarlarPaneli AyarlarKatmani => _ayarlarKatmani;
+
+        private Transform GuvenliKok()
+        {
+            return cekmeceKok != null ? cekmeceKok.parent : null;
+        }
+
+        private TMP_FontAsset MenuFont()
+        {
+            return oyuncuAdiMetin != null ? oyuncuAdiMetin.font : null;
+        }
+
+        private Sprite LogoBul()
+        {
+            if (anaCanvas == null) return null;
+            foreach (Image img in anaCanvas.GetComponentsInChildren<Image>(true))
+            {
+                if (img.sprite != null && img.sprite.name.StartsWith("GlowbiteLogo", StringComparison.Ordinal))
+                {
+                    return img.sprite;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Atölye: silahı denemeden önce üç ölçü birlikte okunur (değerler simülasyondan).</summary>
+        private void AtolyeOlculeriniKur()
+        {
+            if (atolyePanel == null || _olcuMetinleri[0] != null) return;
+
+            string[] adlar = { "Hasar", "Menzil", "Vuruş aralığı" };
+            Sprite zeminSprite = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
+            for (int i = 0; i < 3; i++)
+            {
+                Image kutu = ArayuzKurucu.Resim("Olcu" + i, atolyePanel.transform, zeminSprite, ArayuzKurucu.KartIc);
+                ArayuzKurucu.Ust(kutu.rectTransform, (i - 1) * 296f, 460f, 280f, 150f);
+                ArayuzKurucu.Ust(ArayuzKurucu.Yazi("Ad", kutu.transform, MenuFont(), adlar[i], 26f, ArayuzKurucu.Krem).rectTransform,
+                    0f, 18f, 260f, 40f);
+                _olcuMetinleri[i] = ArayuzKurucu.Yazi("Deger", kutu.transform, MenuFont(), "", 48f, ArayuzKurucu.Safran);
+                ArayuzKurucu.Ust(_olcuMetinleri[i].rectTransform, 0f, 68f, 260f, 64f);
+            }
+            AtolyeDurumunuYenile();
         }
 
         private void OnEnable()
@@ -290,7 +345,6 @@ namespace Glowbite.Sunum
             }
 
             AtolyeDurumunuYenile();
-            AyarlarDurumunuYenile();
 
             if (biletButon != null)
             {
@@ -325,21 +379,40 @@ namespace Glowbite.Sunum
                 return;
             }
 
-            CekmeceGoster(indeks, false, aninda);
+            CekmeceGoster(indeks, aninda);
         }
 
         public void AyarlarPaneliAc(bool acik)
         {
-            _ayarlarAcik = acik;
             if (!acik)
             {
-                SekmeSec(OynaSekmeIndeks, false);
+                _ayarlarAcik = false;
+                _ayarlarKatmani?.Kapat();
                 return;
             }
 
             SesCal();
-            AyarlarDurumunuYenile();
-            CekmeceGoster(-1, true, false);
+            SekmeSec(OynaSekmeIndeks, false);
+            if (_ayarlarKatmani == null)
+            {
+                Transform kok = GuvenliKok();
+                if (kok == null) return;
+                Sprite kart = igneTufegiZemin != null ? igneTufegiZemin.sprite : null;
+                _ayarlarKatmani = AyarlarPaneli.Kur(kok, MenuFont(), kart, SesCal);
+                _ayarlarKatmani.Kapandi += AyarlarKapandi;
+            }
+            _ayarlarAcik = true;
+            _ayarlarKatmani.Ac();
+        }
+
+        private void AyarlarKapandi()
+        {
+            _ayarlarAcik = false;
+            if (biletButon != null)
+            {
+                biletButon.AzHareketUygula(OyuncuProfili.AzHareket);
+            }
+            AzHareketDegisti?.Invoke(OyuncuProfili.AzHareket);
         }
 
         public void PanelleriKapat()
@@ -453,7 +526,7 @@ namespace Glowbite.Sunum
             return sonuc;
         }
 
-        private void CekmeceGoster(int sekmeIndeks, bool ayarlarMi, bool aninda)
+        private void CekmeceGoster(int sekmeIndeks, bool aninda)
         {
             if (cekmeceKok == null)
             {
@@ -462,11 +535,11 @@ namespace Glowbite.Sunum
 
             ProfiliYenile();
 
-            if (seraPanel != null) seraPanel.SetActive(!ayarlarMi && sekmeIndeks == 0);
-            if (atolyePanel != null) atolyePanel.SetActive(!ayarlarMi && sekmeIndeks == 1);
-            if (istasyonPanel != null) istasyonPanel.SetActive(!ayarlarMi && sekmeIndeks == 3);
-            if (profilPanel != null) profilPanel.SetActive(!ayarlarMi && sekmeIndeks == 4);
-            if (ayarlarPanel != null) ayarlarPanel.SetActive(ayarlarMi);
+            if (seraPanel != null) seraPanel.SetActive(sekmeIndeks == 0);
+            if (atolyePanel != null) atolyePanel.SetActive(sekmeIndeks == 1);
+            if (istasyonPanel != null) istasyonPanel.SetActive(sekmeIndeks == 3);
+            if (profilPanel != null) profilPanel.SetActive(sekmeIndeks == 4);
+            if (ayarlarPanel != null) ayarlarPanel.SetActive(false);
 
             if (biletRect != null)
             {
@@ -534,32 +607,16 @@ namespace Glowbite.Sunum
             ProfiliYenile();
         }
 
-        private void AzHareketDegistir()
-        {
-            SesCal();
-            OyuncuProfili.AzHareket = !OyuncuProfili.AzHareket;
-            AyarlarDurumunuYenile();
-            if (biletButon != null)
-            {
-                biletButon.AzHareketUygula(OyuncuProfili.AzHareket);
-            }
-            AzHareketDegisti?.Invoke(OyuncuProfili.AzHareket);
-        }
-
-        private void SesAcikDegistir()
-        {
-            OyuncuProfili.SesAcik = !OyuncuProfili.SesAcik;
-            AudioListener.volume = OyuncuProfili.SesAcik ? 1f : 0f;
-            AyarlarDurumunuYenile();
-            if (OyuncuProfili.SesAcik)
-            {
-                SesCal();
-            }
-        }
-
         private void AtolyeDurumunuYenile()
         {
             bool cekic = OyuncuProfili.SeciliSilah == SilahTuru.KokCekici;
+            if (_olcuMetinleri[0] != null)
+            {
+                SavasSabitleri s = SavasSabitleri.Varsayilan();
+                _olcuMetinleri[0].text = (cekic ? s.CekicHasar : s.IgneHasar).ToString(TrKultur);
+                _olcuMetinleri[1].text = (cekic ? s.CekicMenzil : s.IgneMenzil).ToString("0.0", TrKultur) + " m";
+                _olcuMetinleri[2].text = (cekic ? s.CekicPeriyot : s.IgnePeriyot).ToString("0.00", TrKultur) + " sn";
+            }
             if (igneTufegiZemin != null) igneTufegiZemin.color = cekic ? PasifCerceve : SeciliCerceve;
             if (kokCekiciZemin != null) kokCekiciZemin.color = cekic ? SeciliCerceve : PasifCerceve;
             if (atolyeDurumMetin != null)
@@ -567,33 +624,6 @@ namespace Glowbite.Sunum
                 atolyeDurumMetin.text = cekic
                     ? "Seçili: Kök Çekici  •  Geniş nane yayı"
                     : "Seçili: İğne Tüfeği  •  Hızlı keskin atış";
-            }
-        }
-
-        private void AyarlarDurumunuYenile()
-        {
-            if (azHareketZemin != null)
-            {
-                azHareketZemin.color = OyuncuProfili.AzHareket ? AcikAnahtar : KapaliAnahtar;
-            }
-            if (azHareketEtiket != null)
-            {
-                azHareketEtiket.text = OyuncuProfili.AzHareket ? "AÇIK" : "KAPALI";
-                azHareketEtiket.color = OyuncuProfili.AzHareket
-                    ? new Color(0.02352941f, 0.1450980f, 0.2f, 1f)
-                    : new Color(0.9882353f, 0.9058824f, 0.7450981f, 1f);
-            }
-
-            if (sesAcikZemin != null)
-            {
-                sesAcikZemin.color = OyuncuProfili.SesAcik ? AcikAnahtar : KapaliAnahtar;
-            }
-            if (sesAcikEtiket != null)
-            {
-                sesAcikEtiket.text = OyuncuProfili.SesAcik ? "AÇIK" : "KAPALI";
-                sesAcikEtiket.color = OyuncuProfili.SesAcik
-                    ? new Color(0.02352941f, 0.1450980f, 0.2f, 1f)
-                    : new Color(0.9882353f, 0.9058824f, 0.7450981f, 1f);
             }
         }
 
@@ -652,16 +682,6 @@ namespace Glowbite.Sunum
                 kokCekiciButon.onClick.RemoveAllListeners();
                 kokCekiciButon.onClick.AddListener(() => SilahSec(SilahTuru.KokCekici));
             }
-            if (azHareketButon != null)
-            {
-                azHareketButon.onClick.RemoveListener(AzHareketDegistir);
-                azHareketButon.onClick.AddListener(AzHareketDegistir);
-            }
-            if (sesAcikButon != null)
-            {
-                sesAcikButon.onClick.RemoveListener(SesAcikDegistir);
-                sesAcikButon.onClick.AddListener(SesAcikDegistir);
-            }
         }
 
         private void OlaylariCoz()
@@ -702,14 +722,6 @@ namespace Glowbite.Sunum
             if (kokCekiciButon != null)
             {
                 kokCekiciButon.onClick.RemoveAllListeners();
-            }
-            if (azHareketButon != null)
-            {
-                azHareketButon.onClick.RemoveListener(AzHareketDegistir);
-            }
-            if (sesAcikButon != null)
-            {
-                sesAcikButon.onClick.RemoveListener(SesAcikDegistir);
             }
         }
     }

@@ -81,6 +81,7 @@ namespace Glowbite.Sunum
         [SerializeField] private ModernButonEfekti sonucMenuButon;
 
         private DalgaSavasSimulasyonu _sim;
+        private AyarlarPaneli _ayarlarKatmani;
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, GameObject> _xpObjeleri = new Dictionary<int, GameObject>();
@@ -112,6 +113,43 @@ namespace Glowbite.Sunum
                 kartGorunumu.KartTiklandi += KartSecildi;
                 kartGorunumu.YenileTiklandi += KartlariYenile;
             }
+
+            DuraklatAyarlarButonuKur();
+        }
+
+        /// <summary>Duraklatma kartına "Ana Menü"nün kopyasından bir AYARLAR butonu ekler.</summary>
+        private void DuraklatAyarlarButonuKur()
+        {
+            if (duraklatPanel == null || duraklatMenuButon == null) return;
+
+            var menuRect = (RectTransform)duraklatMenuButon.transform;
+            var kart = (RectTransform)menuRect.parent;
+            ModernButonEfekti buton = Instantiate(duraklatMenuButon, kart);
+            buton.name = "DuraklatAyarlarButon";
+            TMP_Text etiket = buton.GetComponentInChildren<TMP_Text>(true);
+            if (etiket != null) etiket.text = "AYARLAR";
+
+            // Üç butonun aralığı korunur, kart dördüncüye göre uzar.
+            const float Aralik = 164f;
+            kart.sizeDelta += new Vector2(0f, Aralik);
+            foreach (ModernButonEfekti b in new[] { devamButon, duraklatTekrarButon })
+            {
+                if (b != null) ((RectTransform)b.transform).anchoredPosition += new Vector2(0f, Aralik * 0.5f);
+            }
+            ((RectTransform)buton.transform).anchoredPosition = menuRect.anchoredPosition + new Vector2(0f, Aralik * 0.5f);
+            menuRect.anchoredPosition -= new Vector2(0f, Aralik * 0.5f);
+
+            buton.Tiklandi += () =>
+            {
+                ses?.UiTikCal();
+                if (_ayarlarKatmani == null)
+                {
+                    Image zemin = kart.GetComponent<Image>();
+                    _ayarlarKatmani = AyarlarPaneli.Kur(duraklatPanel.transform.parent, etiket != null ? etiket.font : null,
+                        zemin != null ? zemin.sprite : null, () => ses?.UiTikCal());
+                }
+                _ayarlarKatmani.Ac();
+            };
         }
 
         private void Start()
@@ -144,6 +182,7 @@ namespace Glowbite.Sunum
                 sonucPanel.SetActive(false);
             }
             if (duraklatPanel != null) duraklatPanel.SetActive(false);
+            _ayarlarKatmani?.Kapat();
             if (duraklatButon != null) duraklatButon.gameObject.SetActive(true);
             if (girisKontrolcu != null) girisKontrolcu.Sifirla();
             if (mira3D != null)
@@ -203,6 +242,7 @@ namespace Glowbite.Sunum
         {
             if (_sim == null) return;
             _sim.Duraklatildi = acik;
+            if (!acik) _ayarlarKatmani?.Kapat();
             if (duraklatPanel != null)
             {
                 duraklatPanel.SetActive(acik);
@@ -414,6 +454,7 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.OyuncuHasarAldi:
                     mira3D?.HasarTepkisi();
+                    Ayarlar.Titret(60);
                     kamera?.Sars(0.26f, 0.16f);
                     break;
 

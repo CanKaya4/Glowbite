@@ -4,9 +4,10 @@
 Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 
 ## Son Commit
-`Paket 3: diyagonal kamera, sade sahne ve model yuvalari` (hash: `git log -1`)
+`Arayuz paketi: acilis, ayarlar, Sera ve Atolye` (hash: `git log -1`)
 
 ## Tamamlananlar
+- **Arayüz paketi:** oturumda bir kez açılış ekranı (dokunuş veya 2,4 sn); ana menü + duraklatma için ortak Ayarlar (müzik/ortam, efekt, titreşim, az hareket, grafik; `PlayerPrefs`); Atölye üç ölçü; Sera boş yuvada yalnız artı. Kod: `Scripts/Sunum/ArayuzV2/` (çalışma anında kurulur).
 - **Milestone 01** `AnaMenu.unity`; **Milestone 02** `CamSera_Savas.unity` (3B Mira/Bit, V2 HUD, Kök Çekici).
 - **Sahne:** kodla kurulan duvar/bordür/yol/kemer/dış fidelik kaldırıldı. Kenarlarda saksı, fener, sandık grupları; orta alan boş. Kuzey ışık tonu duruyor.
 - **Kamera:** ortografik, 48° eğim, 40° sapma, 13 birim; joystick yönü `HareketNiyeti.Dondur` ile hizalı.
@@ -17,11 +18,12 @@ Claude Code (2026-12-23). Unity `6000.7.1f1`, URP.
 - Sahne menüleri: `Glowbite/GorselV2/09` (kart), `10` (jeneratör), `11` (ışık/Boss materyali), `12` (dekor, kamera, yuvalar).
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **50/50 geçti** (`dotnet`; 3 yeni test: joystick, dalga akışı, Boss darbesi). Unity içinde test paketi bu tur çalıştırılmadı.
-- Unity derlemesi ve Play modunda Boss dalgasına atlama: `Unity_GetConsoleLogs` 0 hata; Boss barı "420/420".
-- Kamera tek karede kontrol edildi (Play dışı, HUD'suz). Joystick yönü ve Boss hücumu elle oynanarak **doğrulanmadı**.
+- `SimulasyonDogrulama`: **50/50 geçti** (`dotnet`). Unity içi test paketi çalıştırılmadı.
+- Play modunda: açılış, Sera/Atölye metinleri, ses düzeyi, render ölçeği, duraklatmadan Ayarlar denendi; `Unity_GetConsoleLogs` 0 hata.
+- Görsel kare (9:16/9:20), dokunarak gezinme ve cihazda titreşim **denenmedi**.
 
 ## Gerçek Eksikler
+- Müzik parçası yok; "Müzik ve ortam" sürgüsü yağmur sesini ayarlıyor. Sera ve Atölye içerikleri iskelet.
 - Jeneratörde 6'lı ödül seçimi (vizyon §2) yok; tek jeneratör. Denge elle oynanarak ayarlanmadı.
 - `Docs/08_Boss.md` Tokmak çift halkası (14+14) kodda yok; tek daire (32) korunuyor.
 - Jeneratör, kapı, ödül ve tehlike efektleri hâlâ ilkel mesh; model yuvaları boş. Kapının model yuvası yok.
