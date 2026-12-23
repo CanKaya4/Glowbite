@@ -154,143 +154,8 @@ namespace Glowbite.Editor
 
             // Savaş sınırı: yapay düz sarı dikdörtgen kaldırıldı; saksı/lamba/sandık dekorları doğal sınır oluşturur.
 
-            // 7. Cam Sera Kenar Dekorları + Sıcak Zemin Işık Havuzları + Deterministik Dekor Engelleri
-            GameObject katmanDekor = new GameObject("Katman_Dekor");
-            GameObject katmanZeminIsigi = new GameObject("Katman_ZeminIsigi");
-            GameObject saksiPref = AssetDatabase.LoadAssetAtPath<GameObject>(ModelKlasor + "/Saksi.fbx");
-            GameObject lambaPref = AssetDatabase.LoadAssetAtPath<GameObject>(ModelKlasor + "/Lamba.fbx");
-            GameObject sandikPref = AssetDatabase.LoadAssetAtPath<GameObject>(ModelKlasor + "/Sandik.fbx");
-            var dekorEngelleri = new List<DekorEngelVerisi>(24);
-
-            Vector3[] saksiPos =
-            {
-                new Vector3(-5.6f, 0f, 6.2f), new Vector3(-5.8f, 0f, 1.8f), new Vector3(-5.9f, 0f, -1.6f),
-                new Vector3(5.6f, 0f, 6.0f), new Vector3(5.8f, 0f, 1.4f), new Vector3(5.7f, 0f, -4.4f),
-                new Vector3(-3.6f, 0f, 8.6f), new Vector3(3.8f, 0f, 8.5f),
-                // Alt kenar ve dış çevre sera saksıları
-                new Vector3(-5.6f, 0f, -8.2f), new Vector3(5.6f, 0f, -8.4f),
-                new Vector3(-2.6f, 0f, -9.2f), new Vector3(2.6f, 0f, -9.2f),
-                new Vector3(-8.0f, 0f, 4.5f), new Vector3(8.0f, 0f, 4.0f),
-                new Vector3(-8.0f, 0f, -3.5f), new Vector3(8.0f, 0f, -4.5f),
-                new Vector3(-6.8f, 0f, -11.4f), new Vector3(6.8f, 0f, -11.4f)
-            };
-            for (int i = 0; i < saksiPos.Length; i++)
-            {
-                GameObject sGo = StatikDekorKoy(saksiPref, katmanDekor.transform, $"Saksi_{i}", saksiPos[i], (i * 47f) % 360f, 1.15f + (i % 3) * 0.14f, matBitPalet);
-                if (sGo != null && DekorBoundsHesapla(sGo, out Bounds sb))
-                {
-                    float r = Mathf.Clamp(Mathf.Max(sb.extents.x, sb.extents.z) * 0.72f, 0.55f, 0.90f);
-                    CapsuleCollider cc = sGo.AddComponent<CapsuleCollider>();
-                    cc.radius = r / Mathf.Max(0.1f, sGo.transform.lossyScale.x);
-                    cc.height = Mathf.Max(1.0f, sb.size.y / Mathf.Max(0.1f, sGo.transform.lossyScale.y));
-                    cc.center = sGo.transform.InverseTransformPoint(new Vector3(sb.center.x, sb.center.y, sb.center.z));
-
-                    if (Mathf.Abs(sb.center.x) <= 7.0f && Mathf.Abs(sb.center.z) <= 10.0f)
-                    {
-                        dekorEngelleri.Add(new DekorEngelVerisi
-                        {
-                            merkez = new Vector2(sb.center.x, sb.center.z),
-                            yariBoyut = new Vector2(r, r),
-                            kutuMu = false
-                        });
-                    }
-                }
-            }
-
-            Vector3[] sandikPos =
-            {
-                new Vector3(-4.6f, 0f, 3.6f), new Vector3(4.9f, 0f, 4.2f)
-            };
-            for (int i = 0; i < sandikPos.Length; i++)
-            {
-                GameObject snGo = StatikDekorKoy(sandikPref, katmanDekor.transform, $"Sandik_{i}", sandikPos[i], i == 0 ? 12f : -16f, 1.05f, matBitPalet);
-                if (snGo != null && DekorBoundsHesapla(snGo, out Bounds snb))
-                {
-                    float ex = snb.extents.x + 0.08f;
-                    float ez = snb.extents.z + 0.08f;
-                    BoxCollider bc = snGo.AddComponent<BoxCollider>();
-                    bc.size = new Vector3(
-                        (ex * 2f) / Mathf.Max(0.1f, snGo.transform.lossyScale.x),
-                        snb.size.y / Mathf.Max(0.1f, snGo.transform.lossyScale.y),
-                        (ez * 2f) / Mathf.Max(0.1f, snGo.transform.lossyScale.z));
-                    bc.center = snGo.transform.InverseTransformPoint(snb.center);
-
-                    if (Mathf.Abs(snb.center.x) <= 7.0f && Mathf.Abs(snb.center.z) <= 10.0f)
-                    {
-                        dekorEngelleri.Add(new DekorEngelVerisi
-                        {
-                            merkez = new Vector2(snb.center.x, snb.center.z),
-                            yariBoyut = new Vector2(ex, ez),
-                            kutuMu = true
-                        });
-                    }
-                }
-            }
-
-            Vector3[] lambaPos =
-            {
-                new Vector3(-4.8f, 0f, 6.8f), new Vector3(4.9f, 0f, 6.6f),
-                new Vector3(5.1f, 0f, -2.0f), new Vector3(-5.2f, 0f, -4.4f),
-                new Vector3(5.0f, 0f, -7.4f)
-            };
-            for (int i = 0; i < lambaPos.Length; i++)
-            {
-                GameObject lGo = StatikDekorKoy(lambaPref, katmanDekor.transform, $"Lamba_{i}", lambaPos[i], i * 35f, 1.25f, matBitPalet);
-                if (lGo != null && DekorBoundsHesapla(lGo, out Bounds lb))
-                {
-                    float r = Mathf.Clamp(Mathf.Max(lb.extents.x, lb.extents.z) * 0.75f, 0.45f, 0.65f);
-                    CapsuleCollider cc = lGo.AddComponent<CapsuleCollider>();
-                    cc.radius = r / Mathf.Max(0.1f, lGo.transform.lossyScale.x);
-                    cc.height = Mathf.Max(1.0f, lb.size.y / Mathf.Max(0.1f, lGo.transform.lossyScale.y));
-                    cc.center = lGo.transform.InverseTransformPoint(lb.center);
-
-                    if (Mathf.Abs(lb.center.x) <= 7.0f && Mathf.Abs(lb.center.z) <= 10.0f)
-                    {
-                        dekorEngelleri.Add(new DekorEngelVerisi
-                        {
-                            merkez = new Vector2(lb.center.x, lb.center.z),
-                            yariBoyut = new Vector2(r, r),
-                            kutuMu = false
-                        });
-                    }
-                }
-
-                // Yumuşak sıcak zemin ışık havuzu (Glowbite/SoftDisc, Bloom patlatmaz)
-                GameObject havuz = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                havuz.name = $"ZeminIsikHavuzu_{i}";
-                havuz.transform.SetParent(katmanZeminIsigi.transform, false);
-                havuz.transform.position = lambaPos[i] + new Vector3(0f, 0.016f, 0f);
-                havuz.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                havuz.transform.localScale = new Vector3(6.8f, 6.8f, 1f);
-                MeshRenderer mr = havuz.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = matZeminIsikHavuzu;
-                mr.shadowCastingMode = ShadowCastingMode.Off;
-                mr.receiveShadows = false;
-                UnityEngine.Object.DestroyImmediate(havuz.GetComponent<Collider>());
-
-                GameObject merkez = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                merkez.name = $"ZeminIsikMerkez_{i}";
-                merkez.transform.SetParent(katmanZeminIsigi.transform, false);
-                merkez.transform.position = lambaPos[i] + new Vector3(0f, 0.019f, 0f);
-                merkez.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                merkez.transform.localScale = new Vector3(3.0f, 3.0f, 1f);
-                MeshRenderer mrM = merkez.GetComponent<MeshRenderer>();
-                mrM.sharedMaterial = matZeminIsikMerkez;
-                mrM.shadowCastingMode = ShadowCastingMode.Off;
-                mrM.receiveShadows = false;
-                UnityEngine.Object.DestroyImmediate(merkez.GetComponent<Collider>());
-
-                // Hafif sıcak nokta ışığı (NaN-güvenli GouacheToon + clamp=2.0)
-                GameObject lambaIsikGo = new GameObject($"LambaIsik_{i}");
-                lambaIsikGo.transform.SetParent(katmanZeminIsigi.transform, false);
-                lambaIsikGo.transform.position = lambaPos[i] + new Vector3(0f, 1.35f, 0f);
-                Light pt = lambaIsikGo.AddComponent<Light>();
-                pt.type = LightType.Point;
-                pt.color = Hex("#FFC45A");
-                pt.intensity = 1.65f;
-                pt.range = 6.0f;
-                pt.shadows = LightShadows.None;
-            }
+            // 7. Dekor grupları ve ışık havuzları (Savas06DekorKurucu)
+            List<DekorEngelVerisi> dekorEngelleri = Savas06DekorKurucu.DekorKur();
 
             // 8. Gerçek 3B Mira + Pırpır + Kök Çekici (Mira.fbx, 24 kemik, 9 animasyon)
             GameObject miraKok = new GameObject("MiraKok");
@@ -387,16 +252,13 @@ namespace Glowbite.Editor
             SerializedObject kSo = new SerializedObject(akam);
             kSo.FindProperty("takipHedefi").objectReferenceValue = miraKok.transform;
             kSo.FindProperty("ortografikKullan").boolValue = true;
-            kSo.FindProperty("hedefYatayGenislik").floatValue = 12.0f;
-            kSo.FindProperty("egimDerece").floatValue = 55f;
             kSo.FindProperty("mesafe").floatValue = 22f;
-            kSo.FindProperty("odakZOfset").floatValue = 1.4f;
             kSo.FindProperty("sinirKisitla").boolValue = true;
             kSo.FindProperty("zeminMinXZ").vector2Value = new Vector2(zeminBounds.min.x, zeminBounds.min.z);
             kSo.FindProperty("zeminMaxXZ").vector2Value = new Vector2(zeminBounds.max.x, zeminBounds.max.z);
             kSo.FindProperty("kenarGuvenlikPayi").floatValue = 0.65f;
             kSo.ApplyModifiedPropertiesWithoutUndo();
-            akam.HedefeAnindaOdaklan();
+            Savas06DekorKurucu.KameraAyarla(akam);
 
             // 10. VFX Yöneticisi (Katman_Efektler — düz sarı PetIz kaldırıldı)
             GameObject katmanEfekt = new GameObject("Katman_Efektler");
@@ -460,6 +322,7 @@ namespace Glowbite.Editor
             }
             cSo.ApplyModifiedPropertiesWithoutUndo();
             JeneratorBagla(ctrl);
+            Savas06DekorKurucu.YuvalariBagla(ctrl);
             Debug.Log($"SAVAS06_DEKOR_ENGEL_SAYISI: {dekorEngelleri.Count}");
 
             // 13. Kaydet ve pembe/Built-in shader kontrolü
@@ -772,47 +635,6 @@ namespace Glowbite.Editor
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(kok, yol);
             UnityEngine.Object.DestroyImmediate(kok);
             return prefab;
-        }
-
-        private static GameObject StatikDekorKoy(GameObject pref, Transform parent, string ad, Vector3 pos, float yRot, float scale, Material mat)
-        {
-            if (pref == null) return null;
-            GameObject go = PrefabUtility.InstantiatePrefab(pref, parent) as GameObject;
-            go.name = ad;
-            go.transform.position = pos;
-            go.transform.rotation = Quaternion.Euler(0f, yRot, 0f) * go.transform.rotation;
-            go.transform.localScale = Vector3.one * scale;
-            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
-            {
-                r.sharedMaterial = mat;
-                r.shadowCastingMode = ShadowCastingMode.On;
-                r.receiveShadows = false;
-            }
-            return go;
-        }
-
-        private static bool DekorBoundsHesapla(GameObject go, out Bounds b)
-        {
-            b = new Bounds();
-            Renderer[] rs = go.GetComponentsInChildren<Renderer>(true);
-            if (rs == null || rs.Length == 0) return false;
-            b = rs[0].bounds;
-            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
-            return true;
-        }
-
-        private static void OlusturPirincCizgi(Transform parent, string ad, Vector3 pos, Vector3 scale, Material mat)
-        {
-            GameObject k = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            k.name = ad;
-            k.transform.SetParent(parent, false);
-            k.transform.position = pos;
-            k.transform.localScale = scale;
-            MeshRenderer mr = k.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-            UnityEngine.Object.DestroyImmediate(k.GetComponent<Collider>());
         }
 
         private static GameObject YumusakGolgeQuad(Transform parent, string ad, Material mat, Vector3 scale)

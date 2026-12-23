@@ -9,7 +9,8 @@ namespace Glowbite.Sunum
         [SerializeField] private Transform takipHedefi;
         [SerializeField] private bool ortografikKullan = true;
         [SerializeField] private float hedefYatayGenislik = 12.0f;
-        [SerializeField] private float egimDerece = 55f;
+        [SerializeField] private float egimDerece = 48f;
+        [SerializeField] private float sapmaDerece = 40f;
         [SerializeField] private float mesafe = 22f;
         [SerializeField] private float odakZOfset = 1.2f;
         [SerializeField] private float takipYumusaklik = 7.5f;
@@ -25,6 +26,13 @@ namespace Glowbite.Sunum
         private Vector3 _sarsintiOfset;
         private Vector3 _yumusakOdak;
 
+        /// <summary>Y ekseni dönüşü; joystick yönü bu açıyla dünyaya çevrilir.</summary>
+        public float SapmaDerece => sapmaDerece;
+
+        private Vector3 IleriYatay => Quaternion.Euler(0f, sapmaDerece, 0f) * Vector3.forward;
+
+        private Vector3 OdakHedefi(Vector3 p) => new Vector3(p.x * 0.55f, 0.3f, p.z * 0.55f) + IleriYatay * odakZOfset;
+
         private void Awake()
         {
             _cam = GetComponent<Camera>();
@@ -35,8 +43,7 @@ namespace Glowbite.Sunum
         {
             if (takipHedefi != null)
             {
-                Vector3 hedef = new Vector3(takipHedefi.position.x * 0.55f, 0.3f, takipHedefi.position.z * 0.55f + odakZOfset);
-                hedef = OdakKisitla(hedef);
+                Vector3 hedef = OdakKisitla(OdakHedefi(takipHedefi.position));
                 _yumusakOdak = Vector3.Lerp(_yumusakOdak, hedef, 1f - Mathf.Exp(-takipYumusaklik * Time.deltaTime));
             }
             _yumusakOdak = OdakKisitla(_yumusakOdak);
@@ -46,14 +53,7 @@ namespace Glowbite.Sunum
         public void HedefeAnindaOdaklan()
         {
             if (_cam == null) _cam = GetComponent<Camera>();
-            if (takipHedefi != null)
-            {
-                _yumusakOdak = new Vector3(takipHedefi.position.x * 0.55f, 0.3f, takipHedefi.position.z * 0.55f + odakZOfset);
-            }
-            else
-            {
-                _yumusakOdak = new Vector3(0f, 0.3f, odakZOfset);
-            }
+            _yumusakOdak = OdakHedefi(takipHedefi != null ? takipHedefi.position : Vector3.zero);
             _yumusakOdak = OdakKisitla(_yumusakOdak);
             KonumUygula();
         }
@@ -66,19 +66,24 @@ namespace Glowbite.Sunum
 
             float aspect = Mathf.Max(_cam.aspect, 0.35f);
             float orthoSize = hedefYatayGenislik / (2f * aspect);
-            float yariGenislik = hedefYatayGenislik * 0.5f;
             float sinEgim = Mathf.Max(0.2f, Mathf.Sin(egimDerece * Mathf.Deg2Rad));
             float tanEgim = Mathf.Max(0.2f, Mathf.Tan(egimDerece * Mathf.Deg2Rad));
-            float yariDerinlik = orthoSize / sinEgim;
-            float zeminMerkezOfsetZ = odak.y / tanEgim;
+            float yariEn = hedefYatayGenislik * 0.5f;
+            float yariBoy = orthoSize / sinEgim;
+            // Görüş alanı zeminde dönük bir dikdörtgendir; sınır onun eksen hizalı kutusuna göre tutulur.
+            float cos = Mathf.Abs(Mathf.Cos(sapmaDerece * Mathf.Deg2Rad));
+            float sin = Mathf.Abs(Mathf.Sin(sapmaDerece * Mathf.Deg2Rad));
+            float yariX = cos * yariEn + sin * yariBoy;
+            float yariZ = sin * yariEn + cos * yariBoy;
+            Vector3 ofset = IleriYatay * (odak.y / tanEgim);
 
-            float minX = zeminMinXZ.x + yariGenislik + kenarGuvenlikPayi;
-            float maxX = zeminMaxXZ.x - yariGenislik - kenarGuvenlikPayi;
-            float minZ = zeminMinXZ.y + yariDerinlik + kenarGuvenlikPayi - zeminMerkezOfsetZ;
-            float maxZ = zeminMaxXZ.y - yariDerinlik - kenarGuvenlikPayi - zeminMerkezOfsetZ;
+            float minX = zeminMinXZ.x + yariX + kenarGuvenlikPayi - ofset.x;
+            float maxX = zeminMaxXZ.x - yariX - kenarGuvenlikPayi - ofset.x;
+            float minZ = zeminMinXZ.y + yariZ + kenarGuvenlikPayi - ofset.z;
+            float maxZ = zeminMaxXZ.y - yariZ - kenarGuvenlikPayi - ofset.z;
 
-            odak.x = minX <= maxX ? Mathf.Clamp(odak.x, minX, maxX) : (zeminMinXZ.x + zeminMaxXZ.x) * 0.5f;
-            odak.z = minZ <= maxZ ? Mathf.Clamp(odak.z, minZ, maxZ) : (zeminMinXZ.y + zeminMaxXZ.y) * 0.5f - zeminMerkezOfsetZ;
+            odak.x = minX <= maxX ? Mathf.Clamp(odak.x, minX, maxX) : (zeminMinXZ.x + zeminMaxXZ.x) * 0.5f - ofset.x;
+            odak.z = minZ <= maxZ ? Mathf.Clamp(odak.z, minZ, maxZ) : (zeminMinXZ.y + zeminMaxXZ.y) * 0.5f - ofset.z;
             return odak;
         }
 
@@ -97,7 +102,7 @@ namespace Glowbite.Sunum
             }
 
             _yumusakOdak = OdakKisitla(_yumusakOdak);
-            Quaternion donus = Quaternion.Euler(egimDerece, 0f, 0f);
+            Quaternion donus = Quaternion.Euler(egimDerece, sapmaDerece, 0f);
             transform.rotation = donus;
             transform.position = _yumusakOdak - donus * Vector3.forward * mesafe + _sarsintiOfset;
         }

@@ -23,14 +23,6 @@ namespace Glowbite.Editor
             if (mimari == null) mimari = kontrolcu.gameObject.AddComponent<SeraMimariGorunumu>();
 
             var m = new SerializedObject(mimari);
-            Ata(m, "demirMat", Kok + "Mat_SeraDemir.mat");
-            Ata(m, "pirincMat", Kok + "V2/MatV2_Pirinc.mat");
-            Ata(m, "camMat", Kok + "V2/MatV2_YagmurluCam.mat");
-            Ata(m, "isikMat", Kok + "V2/MatV2_FenerGlow.mat");
-            Ata(m, "bordurMat", Kok + "Mat_SeraBordur.mat");
-            Ata(m, "yaprakMat", Kok + "V2/MatV2_FidanYaprak.mat");
-            m.FindProperty("yolMat").objectReferenceValue =
-                Turev("MatSavas06_YuruyusYolu", "MatSavas06_IslakTas", new Color(1.45f, 1.28f, 1.08f, 1f));
             GameObject isik = GameObject.Find("SeraAnaIsik");
             m.FindProperty("anaIsik").objectReferenceValue = isik != null ? isik.GetComponent<Light>() : null;
             m.ApplyModifiedPropertiesWithoutUndo();
@@ -62,11 +54,5 @@ namespace Glowbite.Editor
             return mat;
         }
 
-        private static void Ata(SerializedObject so, string alan, string yol)
-        {
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(yol);
-            if (mat == null) Debug.LogError("Savas06: materyal yok " + yol);
-            so.FindProperty(alan).objectReferenceValue = mat;
-        }
     }
 }

@@ -36,7 +36,7 @@ namespace Glowbite.Sunum
         private int _sonYuzde = -1;
 
         /// <summary>Her koşu başında yeniden kurar.</summary>
-        public void Kur(DalgaSavasSimulasyonu sim)
+        public void Kur(DalgaSavasSimulasyonu sim, GameObject govdePrefab = null)
         {
             Temizle();
             _acik = false;
@@ -50,19 +50,15 @@ namespace Glowbite.Sunum
             _jenerator.SetParent(_kok.transform, false);
             _jenerator.position = new Vector3(sim.JeneratorKonum.X, 0f, sim.JeneratorKonum.Y);
 
-            // Siluet: basamaklı pirinç taban, cam fanus, içte sıcak çekirdek, tepede pirinç kapak.
-            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 0.07f, 0f), new Vector3(0.95f, 0.07f, 0.95f));
-            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 0.22f, 0f), new Vector3(0.66f, 0.09f, 0.66f));
-            _cekirdek = Parca(PrimitiveType.Sphere, _jenerator, isikMat, new Vector3(0f, 0.68f, 0f), Vector3.one * 0.26f);
-            Parca(PrimitiveType.Sphere, _jenerator, camMat, new Vector3(0f, 0.68f, 0f), new Vector3(0.62f, 0.72f, 0.62f));
-            for (int i = 0; i < 4; i++)
+            if (govdePrefab != null)
             {
-                float a = (i * 90f + 45f) * Mathf.Deg2Rad;
-                Parca(PrimitiveType.Cylinder, _jenerator, pirincMat,
-                    new Vector3(Mathf.Cos(a) * 0.34f, 0.68f, Mathf.Sin(a) * 0.34f), new Vector3(0.06f, 0.4f, 0.06f));
+                Instantiate(govdePrefab, _jenerator, false);
+                _cekirdek = Grup("Cekirdek", _jenerator, Vector3.zero);
             }
-            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 1.11f, 0f), new Vector3(0.5f, 0.06f, 0.5f));
-            Parca(PrimitiveType.Sphere, _jenerator, pirincMat, new Vector3(0f, 1.24f, 0f), Vector3.one * 0.18f);
+            else
+            {
+                GeciciGovde();
+            }
 
             _alanHalkasi = Cizgi("AlanHalkasi", _jenerator, 0.06f);
             YayCiz(_alanHalkasi, _yaricap, 1f, 0.05f);
@@ -88,6 +84,23 @@ namespace Glowbite.Sunum
 
             KapiKur(sim.Sabitler.BolgeSinirY, sim.ArenaYariGenislik);
             OdulKur(new Vector3(sim.OdulKonum.X, 0f, sim.OdulKonum.Y), sim.Sabitler.OdulYaricap);
+        }
+
+        // Model yuvası boşken kullanılan geçici siluet: pirinç taban, cam fanus, sıcak çekirdek, kapak.
+        private void GeciciGovde()
+        {
+            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 0.07f, 0f), new Vector3(0.95f, 0.07f, 0.95f));
+            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 0.22f, 0f), new Vector3(0.66f, 0.09f, 0.66f));
+            _cekirdek = Parca(PrimitiveType.Sphere, _jenerator, isikMat, new Vector3(0f, 0.68f, 0f), Vector3.one * 0.26f);
+            Parca(PrimitiveType.Sphere, _jenerator, camMat, new Vector3(0f, 0.68f, 0f), new Vector3(0.62f, 0.72f, 0.62f));
+            for (int i = 0; i < 4; i++)
+            {
+                float a = (i * 90f + 45f) * Mathf.Deg2Rad;
+                Parca(PrimitiveType.Cylinder, _jenerator, pirincMat,
+                    new Vector3(Mathf.Cos(a) * 0.34f, 0.68f, Mathf.Sin(a) * 0.34f), new Vector3(0.06f, 0.4f, 0.06f));
+            }
+            Parca(PrimitiveType.Cylinder, _jenerator, pirincMat, new Vector3(0f, 1.11f, 0f), new Vector3(0.5f, 0.06f, 0.5f));
+            Parca(PrimitiveType.Sphere, _jenerator, pirincMat, new Vector3(0f, 1.24f, 0f), Vector3.one * 0.18f);
         }
 
         public void OdulToplandi()

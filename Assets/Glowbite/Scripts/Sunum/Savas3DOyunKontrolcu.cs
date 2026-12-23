@@ -30,6 +30,7 @@ namespace Glowbite.Sunum
         [SerializeField] private bool sahne06KokCekiciModu = true;
         [SerializeField] private bool ikizDarbeBaslangicAcik;
         [SerializeField] private SeraMimariGorunumu mimari;
+        [SerializeField] private ModelYuvalari yuvalar;
 
         [Header("Boss Böcek")]
         [SerializeField] private Material bossKabukMat;
@@ -157,8 +158,9 @@ namespace Glowbite.Sunum
             _sim.IkizDarbeAyarla(ikizDarbeBaslangicAcik);
             _sim.Duraklatildi = false;
             _sonOynananDalga = _sim.DalgaNo;
-            if (jenerator != null) jenerator.Kur(_sim);
-            if (mimari != null) mimari.Kur(_sim.ArenaYariGenislik, _sim.ArenaYariDerinlik, _sim.Sabitler.BolgeSinirY);
+            if (jenerator != null) jenerator.Kur(_sim, yuvalar != null ? yuvalar.JeneratorPrefab : null);
+            if (mimari != null) mimari.Kur();
+            if (yuvalar != null) yuvalar.CevreKur(_sim.ArenaYariGenislik, _sim.ArenaYariDerinlik);
             _sonBossCan = -1;
             DusmanlariEsitle(0f);
             if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.OyuncuBakis, 0f);
@@ -291,6 +293,7 @@ namespace Glowbite.Sunum
 
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             HareketNiyeti niyet = girisKontrolcu != null ? girisKontrolcu.OkuVeTuket() : HareketNiyeti.Bos;
+            if (kamera != null) niyet = niyet.Dondur(kamera.SapmaDerece);
 
             _olaylar.Clear();
             _sim.Adim(dt, niyet, _olaylar);
@@ -487,10 +490,13 @@ namespace Glowbite.Sunum
                     GameObject pref = d.Tur == DusmanTuru.Tokmak ? tokmakPrefab :
                                       d.Tur == DusmanTuru.Kabuk ? kabukPrefab :
                                       d.Tur == DusmanTuru.Kosucu ? kosucuPrefab : bitPrefab;
+                    bool bossModeli = d.Tur == DusmanTuru.Tokmak && yuvalar != null && yuvalar.BossPrefab != null;
+                    if (bossModeli) pref = yuvalar.BossPrefab;
                     if (pref == null) continue;
                     GameObject go = Instantiate(pref, new Vector3(d.Konum.X, 0f, d.Konum.Y), Quaternion.identity);
-                    k = go.GetComponent<Dusman3DKontrolcu>() ?? go.AddComponent<Dusman3DKontrolcu>();
-                    if (d.Tur == DusmanTuru.Tokmak) go.transform.localScale *= BossBocekGorunumu.OlcekCarpani;
+                    if (!go.TryGetComponent(out k)) k = go.AddComponent<Dusman3DKontrolcu>();
+                    // Yuvaya atanan model kendi ölçeğiyle gelir.
+                    if (d.Tur == DusmanTuru.Tokmak && !bossModeli) go.transform.localScale *= BossBocekGorunumu.OlcekCarpani;
                     k.temelOlcek = go.transform.localScale;
                     k.FazAyarla(d.Id);
                     if (d.Tur == DusmanTuru.Tokmak)

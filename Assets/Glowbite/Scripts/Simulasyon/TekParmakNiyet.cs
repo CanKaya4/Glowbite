@@ -48,6 +48,16 @@ namespace Glowbite.Simulasyon
             ParmakPx = parmakPx;
             DpOlcegi = dpOlcegi;
         }
+
+        /// <summary>Ekran yönünü, Y ekseninde <paramref name="derece"/> dönük kameranın dünya yönüne çevirir.</summary>
+        public HareketNiyeti Dondur(float derece)
+        {
+            double r = derece * System.Math.PI / 180.0;
+            float cos = (float)System.Math.Cos(r);
+            float sin = (float)System.Math.Sin(r);
+            var yon = new SimVektor2(Yon.X * cos + Yon.Y * sin, -Yon.X * sin + Yon.Y * cos);
+            return new HareketNiyeti(yon, Buyukluk, Surukleniyor, KisaDokunmaOldu, KisaDokunmaKonumPx, MerkezPx, ParmakPx, DpOlcegi);
+        }
     }
 
     public sealed class TekParmakNiyet

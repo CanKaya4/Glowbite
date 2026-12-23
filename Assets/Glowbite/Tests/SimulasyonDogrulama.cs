@@ -63,6 +63,9 @@ namespace Glowbite.Tests
             Calistir("BossHucumUyariSonraIsabetTesti", BossHucumUyariSonraIsabetTesti, ref gecen);
             Calistir("BossHucumdanYanaKacilirTesti", BossHucumdanYanaKacilirTesti, ref gecen);
             Calistir("IgneTufegiVeriMenzilVePeriyotTesti", IgneTufegiVeriMenzilVePeriyotTesti, ref gecen);
+            Calistir("JoystickKameraSapmasinaHizalanirTesti", JoystickKameraSapmasinaHizalanirTesti, ref gecen);
+            Calistir("DalgaAkisiBossYalnizBesinciDalgadaTesti", DalgaAkisiBossYalnizBesinciDalgadaTesti, ref gecen);
+            Calistir("BossDarbeUyaridanSonraIsabetTesti", BossDarbeUyaridanSonraIsabetTesti, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }
@@ -164,6 +167,54 @@ namespace Glowbite.Tests
             for (int i = 0; i < 200; i++) sim.Adim(0.01f, HareketNiyeti.Bos, olaylar);
             int atis = olaylar.FindAll(o => o.Tur == DalgaOlayTuru.AtesEdildi).Count;
             Dogrula(atis == 5, "2 sn icinde 0.4 periyotla 5 atis olmali: " + atis);
+        }
+
+        private static void JoystickKameraSapmasinaHizalanirTesti()
+        {
+            HareketNiyeti ileri = Yuru(new SimVektor2(0f, 1f)).Dondur(40f);
+            Yakin(ileri.Yon.X, 0.6428f, 0.001f, "ekran yukari X");
+            Yakin(ileri.Yon.Y, 0.7660f, 0.001f, "ekran yukari Y");
+            HareketNiyeti sag = Yuru(new SimVektor2(1f, 0f)).Dondur(90f);
+            Yakin(sag.Yon.X, 0f, 0.001f, "ekran sag X");
+            Yakin(sag.Yon.Y, -1f, 0.001f, "ekran sag Y");
+            Yakin(ileri.Buyukluk, 1f, 0.001f, "buyukluk korunmali");
+        }
+
+        private static void DalgaAkisiBossYalnizBesinciDalgadaTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            sim.Baslat(SilahTuru.KokCekici, olaylar);
+            for (int dalga = 1; dalga < DalgaSavasSimulasyonu.ToplamDalga; dalga++)
+            {
+                Dogrula(sim.DalgaNo == dalga, "Dalga sirasi bozuk: " + sim.DalgaNo);
+                Dogrula(!sim.Dusmanlar.Exists(x => x.Tur == DusmanTuru.Tokmak), "Boss erken dogmamali, dalga " + dalga);
+                for (int i = 0; i < sim.Dusmanlar.Count; i++) sim.Dusmanlar[i].Hayatta = false;
+                sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            }
+            Dogrula(sim.DalgaNo == 5 && sim.Dusmanlar.FindAll(x => x.Tur == DusmanTuru.Tokmak && x.Hayatta).Count == 1, "5. dalgada tek canli boss");
+        }
+
+        private static void BossDarbeUyaridanSonraIsabetTesti()
+        {
+            DalgaSavasSimulasyonu sim = new DalgaSavasSimulasyonu();
+            List<DalgaOlayi> olaylar = new List<DalgaOlayi>();
+            sim.Baslat(SilahTuru.KokCekici);
+            DusmanVarligi boss = BosaIlerle(sim, null);
+            for (int i = 0; i < sim.Dusmanlar.Count; i++) if (sim.Dusmanlar[i] != boss) sim.Dusmanlar[i].Hayatta = false;
+            boss.Konum = sim.OyuncuKonum + new SimVektor2(0f, 3f);
+            boss.SaldiriSoguma = 0f;
+            sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(boss.SaldiriHazirliyor && !boss.HucumHazirligi, "Yakindaki oyuncuya darbe hazirligi baslamali");
+            Dogrula(boss.UyariSuresi >= DalgaSavasSimulasyonu.MinUyariSuresi, "Darbe uyarisi en az 0.85 sn olmali");
+
+            int can = sim.OyuncuCan;
+            float t = 0.02f;
+            while (t < boss.UyariSuresi - 0.03f) { sim.Adim(0.02f, HareketNiyeti.Bos, olaylar); t += 0.02f; }
+            Dogrula(sim.OyuncuCan == can, "Uyari bitmeden hasar verilmemeli");
+            for (int i = 0; i < 5; i++) sim.Adim(0.02f, HareketNiyeti.Bos, olaylar);
+            Dogrula(olaylar.FindAll(o => o.Tur == DalgaOlayTuru.BossDarbeIndi).Count == 1, "Darbe tek kez inmeli");
+            Dogrula(sim.OyuncuCan == can - boss.TemasHasari * 2, "Alanda kalan oyuncu darbe hasari almali: " + sim.OyuncuCan);
         }
 
         private static HareketNiyeti Yuru(SimVektor2 yon)
