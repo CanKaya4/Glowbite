@@ -31,6 +31,8 @@ namespace Glowbite.Sunum
         [SerializeField] private ModelYuvalari yuvalar;
         [SerializeField] private SektorGorunumu sektor;
         [SerializeField] private FenerGorunumu fener;
+        [Tooltip("Saklanma çalıları. Boş: haritada çalı yoktur")]
+        [SerializeField] private SaklanmaCalisiGorunumu calilar;
         [SerializeField] private SkilButonu skilButonu;
         [Header("Cep Kulesi yer tutucusu (ModelYuvalari.cepKulesiPrefab doluysa o kullanılır)")]
         [SerializeField] private GameObject geciciKule;
@@ -255,7 +257,7 @@ namespace Glowbite.Sunum
             else
             {
                 _sim.Bonus = OyuncuProfili.Kayit.Bonus();
-                _sim.Bolum = OyuncuProfili.Kayit.SeciliBolum;
+                _sim.Bolum = Bolumler.SahneBolumu(gameObject.scene.name, OyuncuProfili.Kayit.SeciliBolum);
                 if (yuvalar != null) yuvalar.TemaSec(_sim.Bolum.Id);
                 _sim.AltinTohumu = (uint)UnityEngine.Random.Range(1, int.MaxValue);
                 _sim.Baslat(OyuncuProfili.SeciliSilah, _olaylar);
@@ -473,17 +475,19 @@ namespace Glowbite.Sunum
             }
             if (pirpir3D != null)
             {
-                pirpir3D.SahadaAyarla(_sim.PirpirAktif);
+                pirpir3D.SahadaAyarla(_sim.PirpirAktif && !_sim.Gizli);
                 pirpir3D.DolanmaAyarla(_sim.PetDolaniyor, ZeminYuksekligi.Yer(_sim.PetKonum, 1.15f));
             }
             if (mimari != null) mimari.Guncelle(_sim, dt);
+            if (calilar != null) calilar.Guncelle(_sim, dt);
+            if (mira3D != null) mira3D.GizlilikAyarla(_sim.Gizli);
             if (OrmanCilasi && _hasarDarbesi != null)
             {
                 _hasarDarbesi.DusukCanAyarla(_sim.Durum == SavasDurumu.DevamEdiyor && _sim.OyuncuMaxCan > 0 && _sim.OyuncuCan * 4 < _sim.OyuncuMaxCan);
             }
             if (OrmanCilasi)
             {
-                bool sarjAktif = _sim.Durum == SavasDurumu.DevamEdiyor && !_sim.Duraklatildi && _sim.JeneratorUyandi && !_sim.JeneratorTamamlandi;
+                bool sarjAktif = _sim.Durum == SavasDurumu.DevamEdiyor && !_sim.Duraklatildi && !_sim.SarjBekliyor && _sim.JeneratorUyandi && !_sim.JeneratorTamamlandi;
                 ses?.JeneratorSarjGuncelle(sarjAktif, _sim.JeneratorSarjOrani);
             }
             ZincirGuncelle(_sim.Durum == SavasDurumu.DevamEdiyor);
@@ -511,6 +515,13 @@ namespace Glowbite.Sunum
             }
             float hedef = (_sim.KusatmaSuruyor || bossVar) ? 1f : Mathf.InverseLerp(4f, 12f, canli);
             ses.MuzikYogunluguAyarla(hedef);
+        }
+
+        private void CaliTepkisi(int caliId, SimVektor2 yer, int yaprak, float perde)
+        {
+            if (calilar != null) calilar.Hisirda(caliId);
+            isiklar?.CaliHisirtisi(ZeminYuksekligi.Yer(yer), yaprak);
+            ses?.HisirtiCal(perde);
         }
 
         private void SkilBasildi()
@@ -899,6 +910,29 @@ namespace Glowbite.Sunum
                     }
                     break;
 
+                case DalgaOlayTuru.CaliyaGirildi:
+                    CaliTepkisi(o.HedefId, o.Hedef, 5, 1.05f);
+                    break;
+
+                case DalgaOlayTuru.CalidanCikildi:
+                    CaliTepkisi(o.HedefId, o.Baslangic, 7, 1.25f);
+                    break;
+
+                case DalgaOlayTuru.CaliHazir:
+                    CaliTepkisi(o.HedefId, o.Hedef, 3, 0.85f);
+                    break;
+
+                case DalgaOlayTuru.DusmanUyandi:
+                    if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu uyanan) && uyanan != null) uyanan.Uyan();
+                    break;
+
+                case DalgaOlayTuru.PusuVurusu:
+                    isiklar?.PusuParlamasi(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y).normalized);
+                    kamera?.Sars(0.10f, 0.10f);
+                    ses?.PusuCal();
+                    Ayarlar.Titret(20);
+                    break;
+
                 case DalgaOlayTuru.AltinBelirdi:
                     BannerGoster("ALTIN ATEŞBÖCEĞİ  •  YAKALA!", BannerSafran);
                     ses?.AltinBelirCal();
@@ -1220,7 +1254,7 @@ namespace Glowbite.Sunum
         {
             if (canBarDolgu != null) canBarDolgu.fillAmount = _sim.OyuncuMaxCan > 0 ? _sim.OyuncuCan / (float)_sim.OyuncuMaxCan : 0f;
             if (canYazi != null) canYazi.text = _sim.Kalkan > 0 ? $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}  +{_sim.Kalkan}" : $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}";
-            if (dalgaYazi != null) dalgaYazi.text = _sim.KusatmaSuruyor ? $"KUŞATMA {Mathf.CeilToInt(_sim.KusatmaKalan)}" : $"DALGA {_sim.DalgaNo}/{_sim.ToplamDalga}";
+            if (dalgaYazi != null) dalgaYazi.text = _sim.SarjBekliyor ? "HALKAYA DÖN" : _sim.KusatmaSuruyor ? $"KUŞATMA {Mathf.CeilToInt(_sim.KusatmaKalan)}" : $"DALGA {_sim.DalgaNo}/{_sim.ToplamDalga}";
 
             if (dalgaIlerlemeDolgu != null)
             {

@@ -64,6 +64,7 @@ namespace Glowbite.Tests
             DiziEsit(SayiDizisi(json, "gates"), Duz(h.Girisler), "gates");
             DiziEsit(SayiDizisi(json, "nests"), Duz(h.Yuvalar), "nests");
             DiziEsit(SayiDizisi(json, "crates"), Duz(h.Kasalar), "crates");
+            DiziEsit(SayiDizisi(json, "bushes"), Duz(h.Calilar), "bushes");
             DiziEsit(SayiDizisi(json, "copper"), Duz(h.BakirHatlar[0]), "copper");
             foreach (var (ad, deger) in new[] { ("generatorReach", h.JeneratorErisim), ("generatorBody", SektorHaritasi.OrmanKaide), ("northLine", h.KuzeyY),
                 ("pathHalf", SektorHaritasi.OrmanPatikaYari), ("terraceHalf", SektorHaritasi.OrmanTerasYari), ("siegeWave", h.KusatmaDalgasi), ("extraWaves", h.EkDalga) })
@@ -154,9 +155,9 @@ namespace Glowbite.Tests
                     if (adim % 50 == 0)
                     {
                         // Kuşatma dalgasında jeneratöre, diğerlerinde rastgele bir yere.
-                        SimVektor2 hedef = sim.JeneratorHazir ? h.Jenerator : new SimVektor2((float)rnd.NextDouble() * 8f - 4f, (float)rnd.NextDouble() * 28f - 14f);
+                        SimVektor2 hedef = sim.JeneratorHazir || sim.KusatmaSuruyor ? h.Jenerator : new SimVektor2((float)rnd.NextDouble() * 8f - 4f, (float)rnd.NextDouble() * 28f - 14f);
                         yon = (hedef - sim.OyuncuKonum).Normalize();
-                        if (sim.JeneratorHazir && sim.OyuncuKonum.Y < 6.5f) yon = (new SimVektor2(SektorHaritasi.OrmanOmurgaX(sim.OyuncuKonum.Y + 1.5f), sim.OyuncuKonum.Y + 1.5f) - sim.OyuncuKonum).Normalize();
+                        if ((sim.JeneratorHazir || sim.KusatmaSuruyor) && sim.OyuncuKonum.Y < 6.5f) yon = (new SimVektor2(SektorHaritasi.OrmanOmurgaX(sim.OyuncuKonum.Y + 1.5f), sim.OyuncuKonum.Y + 1.5f) - sim.OyuncuKonum).Normalize();
                     }
                     foreach (DusmanVarligi d in sim.Dusmanlar) d.TemasHasari = 0;
                     foreach (DusmanVarligi d in sim.Dusmanlar)

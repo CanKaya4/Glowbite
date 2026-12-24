@@ -321,7 +321,7 @@ namespace Glowbite.Simulasyon
             kayit._kazanilanBolumler = Al(8) & ((1 << Bolumler.Tumu.Length) - 1);
             // Bölüm öncesi kayıtlarda her zafer Cam Sera zaferidir.
             if (p.Length <= 8 && kayit.ZaferSayisi > 0) kayit._kazanilanBolumler = 1;
-            kayit._seciliBolum = Math.Min(Al(9), Bolumler.Tumu.Length - 1);
+            kayit._seciliBolum = Al(9) < Bolumler.Tumu.Length ? Al(9) : 0;
             kayit._acikSilahlar = Al(10);
             // Silah seçimi saklanmayan eski kayıtlarda savaş Kök Çekici ile oynanıyordu.
             if (p.Length > 11) kayit._seciliSilah = Math.Min(Al(11), (int)SilahTuru.IsikEldiveni);

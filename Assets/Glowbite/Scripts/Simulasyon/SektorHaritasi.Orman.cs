@@ -59,6 +59,10 @@ namespace Glowbite.Simulasyon
                 TurRitmi = true,
                 AltinBocek = true,
                 ZincirSayaci = true,
+                // Patikanın kenarları, merdiven dibi, teras girişi ve kemerin ardı; hepsi jeneratör halkasının dışında.
+                Calilar = new[] { V(-2.3f, -13.4f), V(-3.3f, -8.8f), V(1.9f, -5.5f), V(2.6f, 1.2f), V(1.9f, 6.2f), V(2.8f, 14.1f) },
+                UyuyanSuru = true,
+                SarjHalkada = true,
                 DalgaPlani = OrmanDalgalari,
                 GirislerOrtulu = true,
                 TokmakGirisAdedi = 1,

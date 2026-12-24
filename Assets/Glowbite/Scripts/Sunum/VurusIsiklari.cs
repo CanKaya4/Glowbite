@@ -30,6 +30,7 @@ namespace Glowbite.Sunum
         private static readonly Color YosunHale = new Color(0.34f, 0.95f, 0.22f);
         private static readonly Color Toprak = new Color(1.70f, 1.05f, 0.42f);
         private static readonly Color Eflatun = new Color(1.60f, 0.30f, 1.20f);
+        private static readonly Color EflatunHale = new Color(0.72f, 0.16f, 0.80f);
 
         private sealed class Serit
         {

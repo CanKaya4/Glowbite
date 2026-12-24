@@ -27,6 +27,15 @@
     "sign": "Ray, keçe vurmalı"
   },
   {
+    "id": "G",
+    "name": "Orman Geçidi",
+    "spots": "Alt patika / taş merdiven / jeneratör terası",
+    "climate": "Gece sisi",
+    "boss": "Tokmak",
+    "plant": "Saklanma çalısı",
+    "sign": "Yaprak hışırtısı, amber damar"
+  },
+  {
     "id": "D",
     "name": "Ayna Çölü",
     "spots": "Gölgelik / ayna tarlası / güneş ocağı",

@@ -57,6 +57,12 @@ namespace Glowbite.Sunum
         private const float ParlamaGucu = 0.33f;
         private static readonly int HitFlashId = Shader.PropertyToID("_HitFlash");
         private static readonly int UyariId = Shader.PropertyToID("_Uyari");
+        // Uyku: sırt damarı ve gözler neredeyse söner, gövde yavaşça soluk alır.
+        private static readonly int DamarGucId = Shader.PropertyToID("_DamarGuc"), GozId = Shader.PropertyToID("_GozRenk"), GozIsikId = Shader.PropertyToID("_EmissionColor");
+        private const float UykuDamar = 0.10f, UykuSoluk = 0.045f, UykuCokme = 0.10f;
+        private float _uyku, _damarGuc;
+        private Color _gozRenk, _gozIsik;
+        private bool _uyuyor;
         // Mira'nın saldırı pozundaki tutmayla aynı süre (DECISIONS.md madde 6).
         private const float TutmaSuresi = 0.035f;
         private const float YetismeHizi = 26f;
@@ -253,6 +259,7 @@ namespace Glowbite.Sunum
             }
 
             if (_hamleHatti != null) _hamleHatti.Guncelle(d);
+            UykuIlerlet(d.Algi == DusmanAlgisi.Uyku, dt);
             if (d.Tur != DusmanTuru.Tokmak) SersemGoster(d.SersemKalan > 0f || ritim && d.Tur == DusmanTuru.Kosucu && d.ToparlanmaKalan > 0.15f && !d.HucumVurdu);
             if (d.Tur == DusmanTuru.Kabuk) KirikZirhGoster(d);
             if (altin != null) altin.Guncelle(d.OmurKalan);
@@ -390,6 +397,30 @@ namespace Glowbite.Sunum
             BlokYaz();
         }
 
+        private void UykuIlerlet(bool uyuyor, float dt)
+        {
+            if (!damarli) return;
+            _uyuyor = uyuyor;
+            float hedef = uyuyor ? 1f : 0f;
+            if (!Mathf.Approximately(_uyku, hedef))
+            {
+                // Uykuya ağır dalar, bir anda uyanır.
+                _uyku = Mathf.MoveTowards(_uyku, hedef, dt * (uyuyor ? 2.2f : 7f));
+                BlokYaz();
+                if (!uyuyor) OlcekYaz();
+            }
+            if (uyuyor && _ezilmeGecen >= EzilmeSuresi && !DOTween.IsTweening(transform)) OlcekYaz();
+        }
+
+        /// <summary>Uyandı: sırtı bir an uyarı rengine çakar, gövde silkinir.</summary>
+        public void Uyan()
+        {
+            _uyari = 1f;
+            _ezilmeGecen = 0f;
+            _ezilmeGenlik = HafifEzilme * (OyuncuProfili.AzHareket ? 0.5f : 1f);
+            BlokYaz();
+        }
+
         private void AyakTozu(DusmanVarligi d, float hiz, float dt)
         {
             if (efekt == null || hiz < TozHizi || d.SersemKalan > 0f) return;
@@ -434,6 +465,7 @@ namespace Glowbite.Sunum
                 boy -= _ezilmeGenlik * Mathf.Exp(-EzilmeSonum * _ezilmeGecen) * Mathf.Cos(2f * Mathf.PI * EzilmeFrekans * _ezilmeGecen);
             }
             boy -= GerilmeEzme * _gerilme;
+            if (_uyku > 0f) boy -= _uyku * (UykuCokme + (OyuncuProfili.AzHareket ? 0f : UykuSoluk * Mathf.Sin(Time.time * 2.1f + _faz * 6.283f)));
             float en = 1f / Mathf.Sqrt(boy);
             transform.localScale = Vector3.Scale(temelOlcek * _sisme, new Vector3(en, boy, en));
         }
@@ -538,7 +570,7 @@ namespace Glowbite.Sunum
         // İsabet parlaması ile hücum ısınması aynı blokta taşınır; biri ötekini silmez.
         private void BlokYaz()
         {
-            bool dolu = _guc > 0f || _uyari > 0f;
+            bool dolu = _guc > 0f || _uyari > 0f || _uyku > 0f;
             if (_parlayan == null)
             {
                 if (!dolu) return;
@@ -547,11 +579,34 @@ namespace Glowbite.Sunum
             if (_parlamaBlok == null) _parlamaBlok = new MaterialPropertyBlock();
             _parlamaBlok.SetFloat(HitFlashId, _guc);
             _parlamaBlok.SetFloat(UyariId, _uyari);
+            if (damarli)
+            {
+                if (_damarGuc <= 0f) DamarOku();
+                _parlamaBlok.SetFloat(DamarGucId, Mathf.Lerp(_damarGuc, UykuDamar, _uyku));
+                float goz = Mathf.Lerp(1f, 0.08f, _uyku);
+                _parlamaBlok.SetColor(GozId, _gozRenk * goz);
+                _parlamaBlok.SetColor(GozIsikId, _gozIsik * goz);
+            }
             for (int i = 0; i < _parlayan.Length; i++)
             {
                 if (_parlayan[i] == null || !(_parlayan[i] is MeshRenderer || _parlayan[i] is SkinnedMeshRenderer)) continue;
                 // Blok kalkınca SRP Batcher yeniden devreye girer.
                 _parlayan[i].SetPropertyBlock(dolu ? _parlamaBlok : null);
+            }
+        }
+
+        private void DamarOku()
+        {
+            _damarGuc = 0.82f;
+            _gozRenk = _gozIsik = Color.black;
+            for (int i = 0; i < _parlayan.Length; i++)
+            {
+                Material m = _parlayan[i] != null ? _parlayan[i].sharedMaterial : null;
+                if (m == null || !m.HasFloat(DamarGucId)) continue;
+                _damarGuc = Mathf.Max(0.01f, m.GetFloat(DamarGucId));
+                _gozRenk = m.GetColor(GozId);
+                _gozIsik = m.GetColor(GozIsikId);
+                return;
             }
         }
 

@@ -62,7 +62,7 @@ namespace Glowbite.Simulasyon
                     for (int j = 0; j < Dusmanlar.Count; j++)
                     {
                         DusmanVarligi d = Dusmanlar[j];
-                        if (!DalgayaSayilir(d) || d.Gomulu || SimVektor2.Mesafe(d.Konum, k.Konum) - d.Yaricap > Sabitler.KasaTetikYaricap) continue;
+                        if (!DalgayaSayilir(d) || d.Gomulu || d.Algi == DusmanAlgisi.Uyku || SimVektor2.Mesafe(d.Konum, k.Konum) - d.Yaricap > Sabitler.KasaTetikYaricap) continue;
                         KasaAtesle(k, olaylar);
                         break;
                     }
@@ -89,6 +89,7 @@ namespace Glowbite.Simulasyon
                 if (d.Tur != DusmanTuru.Tokmak) HamleyiBoz(d);
                 DusmanaHasarVer(d, Sabitler.KasaHasar, k.Konum, true, olaylar, Sabitler.KasaItme, true);
             }
+            CevreyiUyandir(k.Konum, Sabitler.UykuKasa, UyanmaNedeni.Kasa, olaylar);
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KasaPatladi, k.Id, k.Konum, k.Konum, isabet, true));
             // Kasayla çoklu ölüm eşik beklemeden görünür.
             if (!ZincirGorunur && ZincirSayisi - zincirOnce >= 2) ZincirGoster(k.Konum, olaylar);
@@ -226,7 +227,7 @@ namespace Glowbite.Simulasyon
 
         private void PetIlerlet(float dt)
         {
-            DusmanVarligi hedef = PirpirAktif && KasaHedefi(PetMenzil) == null ? PetHedefi() : null;
+            DusmanVarligi hedef = PirpirAktif && !Gizli && KasaHedefi(PetMenzil) == null ? PetHedefi() : null;
             SimVektor2 varis = OyuncuKonum;
             PetDolaniyor = false;
             if (hedef != null && hedef.Tur == DusmanTuru.Kabuk && hedef.ZirhKirikKalan <= 0f)

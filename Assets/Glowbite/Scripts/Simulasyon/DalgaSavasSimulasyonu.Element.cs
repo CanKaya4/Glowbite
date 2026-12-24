@@ -50,7 +50,7 @@ namespace Glowbite.Simulasyon
             if (!d.Hayatta || d.Gomulu) return;
             bool isaretli = KartSecildiMi("Z1");
             if (isaretli) d.IsaretKalan = IsaretSuresi;
-            DusmanaHasarVer(d, EmniyetliHasar(hasar), kaynak, kritik, olaylar, itme);
+            DusmanaHasarVer(d, PusuluHasar(d, EmniyetliHasar(hasar), _pusuVurus, kaynak, olaylar), kaynak, kritik || _pusuVurus, olaylar, itme);
             if (!isaretli) return;
 
             if (KartSecildiMi("Z5") && !_donguIsaretledi)

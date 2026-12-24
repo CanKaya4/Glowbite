@@ -108,7 +108,7 @@ namespace Glowbite.Simulasyon
                 d.SaldiriHazirliyor = true;
                 d.UyariSuresi = Math.Max(MinUyariSuresi, Sabitler.KaziciUyari);
                 d.UyariKalan = d.UyariSuresi;
-                d.HedefNokta = EngellerdenCikar(yakin ? OyuncuKonum : d.Konum, d.Yaricap);
+                d.HedefNokta = EngellerdenCikar(yakin ? InanilanKonum(d) : d.Konum, d.Yaricap);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KaziciKilitlendi, d.Id, d.Konum, d.HedefNokta, (int)(d.UyariSuresi * 1000f)));
                 return true;
             }

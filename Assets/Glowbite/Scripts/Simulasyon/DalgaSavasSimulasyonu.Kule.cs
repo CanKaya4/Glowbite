@@ -53,6 +53,8 @@ namespace Glowbite.Simulasyon
         private void KuleIlerlet(float dt, List<DalgaOlayi> olaylar)
         {
             if (!KartSecildiMi("E1")) return;
+            // Oyuncu gizliyken kule susar ve taşınmaz; döşenmiş ray süresini tamamlar.
+            if (Gizli) { RayIlerlet(dt, olaylar); return; }
             _kuleYenileme -= dt;
             if (!KuleVar || _kuleYenileme <= 0f) KuleKur(olaylar);
 
@@ -89,7 +91,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d.Gomulu || ElitMi(d.Tur) || d.Hucumda || d.SaldiriHazirliyor) continue;
+                if (!d.Hayatta || d.Gomulu || ElitMi(d.Tur) || d.Hucumda || d.SaldiriHazirliyor || d.Algi == DusmanAlgisi.Uyku) continue;
                 SimVektor2 ara = KuleKonum - d.Konum;
                 float mesafe = ara.Uzunluk;
                 if (mesafe > KuleCekimYaricapi || mesafe <= 1e-4f) continue;

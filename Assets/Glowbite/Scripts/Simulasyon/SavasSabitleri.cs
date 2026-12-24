@@ -294,6 +294,39 @@ namespace Glowbite.Simulasyon
         public int ZincirOdulAraligi = 5;
         public int ZincirOdulXp = 2;
 
+        // Çalıda gizlenme: kurallar.json "stealth" (test kilitler). Yalnız SektorHaritasi.Calilar dolu haritalarda.
+        public float CaliYaricap = 1.1f;
+        public float CaliEnUzun = 5f;
+        public float CaliBekleme = 8f;
+        /// <summary>Çalıya girilirken bundan yakın olan böcek kanmaz.</summary>
+        public float GizlenmeYakin = 2.2f;
+        /// <summary>Son görülen yer, çalının kenarından bu kadar dışarıdaki son nokta: arayanlar oyuncunun üstüne yığılmaz.</summary>
+        public float SonGorulenPayi = 1f;
+        public float AramaSuresi = 3f;
+        public float AramaYaricap = 1.4f;
+        public float DevriyeSuresi = 6f;
+        /// <summary>Arayan veya devriyedeki böcek, açıktaki oyuncuyu bu uzaklıktan fark eder.</summary>
+        public float FarkEtmeMenzili = 7f;
+
+        // Uyuyan sürü: kurallar.json "sleep" (test kilitler). Yalnız SektorHaritasi.UyuyanSuru haritalarında.
+        public int UykuHerKac = 3;
+        public float UykuMinMesafe = 5f;
+        public float UykuYakin = 1.8f;
+        /// <summary>Fener üzerinde bu kadar kalırsa uyanır; hızla geçen ışık uyandırmaz.</summary>
+        public float UykuIsik = 0.35f;
+        /// <summary>Uyanan böcek bu yarıçaptaki komşularını da uyandırır.</summary>
+        public float UykuSicrama = 2.5f;
+        public float UykuKasa = 5f;
+        public float UykuEnUzun = 20f;
+        /// <summary>Sahada yalnız uyuyanlar kaldıysa bu süre sonunda kendiliğinden uyanırlar.</summary>
+        public float UykuYalniz = 4f;
+        public float UyanmaSuresi = 0.35f;
+
+        // Pusu vuruşu: kurallar.json "ambush" (test kilitler).
+        public float PusuSuresi = 1.2f;
+        public float PusuCarpani = 2f;
+        public float PusuSersem = 0.8f;
+
         // Kısa dokunma önceliği: kurallar.json "focus" (test kilitler).
         public float OncelikSuresi = 2f;
         public float OncelikDokunmaPayi = 0.9f;

@@ -196,6 +196,15 @@ namespace Glowbite.Sunum
         /// <summary>Altın Ateşböceği belirdi: aynı çanın alçak, uzaktan gelen hali.</summary>
         public void AltinBelirCal() => AltinCanCal(0.75f);
 
+        /// <summary>Çalıdan çıkan ilk vuruş: kalın, tok darbe.</summary>
+        public void PusuCal()
+        {
+            if (!Cal(ref eldivenAgirGercek, 0.82f)) CekicIsabetCal();
+        }
+
+        /// <summary>Çalıya giriş, çıkış ve dolma: kısa yaprak hışırtısı.</summary>
+        public void HisirtiCal(float perde) => Cal(ref eldivenSavurma, perde);
+
         /// <summary>Beşli zincir ödülü: çanın ince hali.</summary>
         public void ZincirOduluCal() => AltinCanCal(1.34f);
 

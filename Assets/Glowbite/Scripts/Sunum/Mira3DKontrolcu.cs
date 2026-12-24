@@ -141,6 +141,23 @@ namespace Glowbite.Sunum
             _koruma = kalan;
         }
 
+        // Çalıda gövde yapraklara çömelir ve koyu bir silüete iner; oyuncu yerini yine seçer.
+        private const float GizliCokme = 0.46f, GizliKoyu = 0.86f, GizliHizi = 6f;
+        private static readonly Color GizliRenk = new Color(0.030f, 0.075f, 0.070f);
+        private bool _gizli;
+        private float _gizlilik, _isikSiddet;
+        private Light _isik;
+
+        public void GizlilikAyarla(bool gizli) => _gizli = gizli;
+
+        private void GizlilikIlerlet(float dt)
+        {
+            float hedef = _gizli ? 1f : 0f;
+            if (Mathf.Approximately(_gizlilik, hedef)) return;
+            _gizlilik = Mathf.MoveTowards(_gizlilik, hedef, GizliHizi * dt);
+            if (_isik != null) _isik.intensity = _isikSiddet * (1f - _gizlilik);
+        }
+
         private Vector3 _yon = Vector3.forward;
         private bool _aktifCekicIkiz;
         private Vector4[] _poz = TekSavurma;
@@ -152,6 +169,8 @@ namespace Glowbite.Sunum
         private void Awake()
         {
             PivotKur();
+            _isik = GetComponentInChildren<Light>(true);
+            if (_isik != null) _isikSiddet = _isik.intensity;
             if (temasGolgesi != null) _golgeHam = Quaternion.Inverse(transform.rotation) * temasGolgesi.rotation;
             Transform solEl = null, sagEl = null;
             foreach (Transform t in GetComponentsInChildren<Transform>(true))
@@ -576,6 +595,7 @@ namespace Glowbite.Sunum
                 float yanma = OyuncuProfili.AzHareket ? 0.22f : gecen < 0.07f ? 0.60f : Mathf.Repeat(gecen, YanipSonme) < YanipSonme * 0.5f ? 0.42f : 0f;
                 if (yanma >= guc) { guc = yanma; renk = DarbeRengi; }
             }
+            if (_gizlilik > 0f && _gizlilik * GizliKoyu > guc) { guc = _gizlilik * GizliKoyu; renk = GizliRenk; }
             bool dolu = guc > 0.004f;
             if (!dolu && !_blokDolu) return;
             if (_govde == null)
@@ -594,6 +614,7 @@ namespace Glowbite.Sunum
         {
             if (_pivot == null) return;
             float dt = Mathf.Min(Time.deltaTime, 0.033f);
+            GizlilikIlerlet(dt);
             if (_keskin)
             {
                 GovdeVurgusu(dt);
@@ -623,7 +644,7 @@ namespace Glowbite.Sunum
             float sinir = Akici ? AkiciEnCokEgim : EnCokEgim;
             egilmeX = Mathf.Clamp(egilmeX, -sinir, sinir);
             _pivot.localRotation = Quaternion.Euler(egilmeX, _kahraman != null ? savurma.y * KahramanSavurma : savurma.y, yanEgim);
-            _pivot.localPosition = Vector3.forward * (savurma.w - (_keskin ? KeskinTepmeGeri * tepme : 0f)) + Vector3.up * zipla;
+            _pivot.localPosition = Vector3.forward * (savurma.w - (_keskin ? KeskinTepmeGeri * tepme : 0f)) + Vector3.up * (zipla - GizliCokme * _gizlilik);
 
             KalcaDondur();
             Ilerlet(ref _savurma, dt, poz[poz.Length - 1].x);

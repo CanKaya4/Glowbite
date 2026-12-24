@@ -15,6 +15,8 @@ namespace Glowbite.Simulasyon
         public int KalanSekme;
         public float Guc;
         public bool Sekti;
+        /// <summary>Çalı pusundan atıldı: ilk isabeti katlanır.</summary>
+        public bool Pusu;
         internal readonly HashSet<int> Vurulan = new HashSet<int>();
     }
 
@@ -89,7 +91,7 @@ namespace Glowbite.Simulasyon
         private void KureFirlat(DusmanVarligi hedef, PatlayanKasa kasa, SimVektor2 yer, List<DalgaOlayi> olaylar)
         {
             _atesSoguma = AsaPeriyodu / SaldiriHizCarpani;
-            var k = new TohumKuresi { Id = _sonrakiKureId++, Konum = OyuncuKonum, Hedef = hedef, Kasa = kasa, HedefKonum = yer, KalanSekme = KureSekme, Guc = 1f };
+            var k = new TohumKuresi { Id = _sonrakiKureId++, Konum = OyuncuKonum, Hedef = hedef, Kasa = kasa, HedefKonum = yer, KalanSekme = KureSekme, Guc = 1f, Pusu = _pusuVurus };
             Kureler.Add(k);
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KureFirlatildi, hedef != null ? hedef.Id : 0, OyuncuKonum, yer, k.Id));
         }
@@ -149,7 +151,9 @@ namespace Glowbite.Simulasyon
                 return;
             }
             AnaDonguBaslat();
+            _pusuVurus = k.Pusu;
             AnaIsabet(d, AsaHasari, gelis, false, olaylar);
+            _pusuVurus = false;
         }
 
         private DusmanVarligi SekmeHedefi(TohumKuresi k)
@@ -221,7 +225,7 @@ namespace Glowbite.Simulasyon
                 DusmanVarligi d = Dusmanlar[i];
                 if (!d.Hayatta || d.Gomulu || SimVektor2.Mesafe(d.Konum, OyuncuKonum) - d.Yaricap > Skiller.SarsintiYaricapi) continue;
                 if (d.Tur != DusmanTuru.Tokmak) HamleyiBoz(d);
-                DusmanaHasarVer(d, hasar, OyuncuKonum, true, olaylar, Skiller.SarsintiItme);
+                DusmanaHasarVer(d, PusuluHasar(d, hasar, _skilPusu, OyuncuKonum, olaylar), OyuncuKonum, true, olaylar, Skiller.SarsintiItme);
             }
             for (int i = 0; i < Kasalar.Count; i++)
                 if (SimVektor2.Mesafe(Kasalar[i].Konum, OyuncuKonum) - Sabitler.KasaGovdeYaricap <= Skiller.SarsintiYaricapi) KasaAtesle(Kasalar[i], olaylar);
@@ -267,7 +271,7 @@ namespace Glowbite.Simulasyon
                     HamleyiBoz(d);
                     d.KokKalan = SkilKalan;
                 }
-                if (vurus) DusmanaHasarVer(d, hasar, KapanMerkez, false, olaylar, 0f);
+                if (vurus) DusmanaHasarVer(d, PusuluHasar(d, hasar, _skilPusu, KapanMerkez, olaylar), KapanMerkez, _skilPusu, olaylar, 0f);
             }
         }
 
@@ -332,7 +336,7 @@ namespace Glowbite.Simulasyon
                     HamleyiBoz(d);
                     d.SersemKalan = Math.Max(d.SersemKalan, AktifSkil.Sersem);
                 }
-                DusmanaHasarVer(d, hasar, _hucumOnceki, true, olaylar, Sabitler.CekicItme);
+                DusmanaHasarVer(d, PusuluHasar(d, hasar, _skilPusu, _hucumOnceki, olaylar), _hucumOnceki, true, olaylar, Sabitler.CekicItme);
             }
             for (int i = 0; i < Kasalar.Count; i++)
                 if (ParcayaMesafe(Kasalar[i].Konum, _hucumOnceki, OyuncuKonum) - Sabitler.KasaGovdeYaricap <= Skiller.HucumYariGenislik) KasaAtesle(Kasalar[i], olaylar);

@@ -53,7 +53,13 @@ namespace Glowbite.Simulasyon
 
         // ---- Kuşatma ----
 
-        /// <summary>Eşik bir kez geçilir; sonra oyuncunun yeri sayacı ne durdurur ne geri alır.</summary>
+        /// <summary>Kuşatma sürüyor ama oyuncu halkanın dışında: şarj ve takviye bekler, dolan kısım silinmez.</summary>
+        public bool SarjBekliyor => KusatmaSuruyor && Harita.SarjHalkada && SimVektor2.Mesafe(OyuncuKonum, JeneratorKonum) > JeneratorErisimi;
+
+        /// <summary>
+        /// Eşik bir kez geçilir; sonra oyuncunun yeri sayacı geri almaz. <see cref="SektorHaritasi.SarjHalkada"/>
+        /// haritasında sayaç yalnız oyuncu halkanın içindeyken işler.
+        /// </summary>
         private bool KusatmaIlerlet(float dt, List<DalgaOlayi> olaylar)
         {
             if (JeneratorTamamlandi || DalgaNo != Harita.KusatmaDalgasi) return false;
@@ -64,9 +70,11 @@ namespace Glowbite.Simulasyon
                 if (SimVektor2.Mesafe(OyuncuKonum, JeneratorKonum) > JeneratorErisimi) return false;
                 JeneratorUyandi = true;
                 KusatmaDalgasiKur();
+                CevreyiUyandir(JeneratorKonum, float.MaxValue, UyanmaNedeni.Jenerator, olaylar);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.JeneratorSarjBasladi, 0, OyuncuKonum, JeneratorKonum, (int)(Sabitler.KusatmaSuresi * 1000f)));
             }
 
+            if (SarjBekliyor) return false;
             JeneratorSarj += dt;
             if (!_hatParladi && KusatmaKalan <= Sabitler.HatUyari)
             {

@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Glowbite/Scenes/CamSera_Savas.unity
     guid: f5ae177f372e35b47b778f5f2d147ecb
+  - enabled: 1
+    path: Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity
+    guid: 1ba1a47cb73961a408a54d987ad596b3
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

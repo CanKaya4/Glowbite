@@ -83,7 +83,7 @@ namespace Glowbite.Simulasyon
             else if (CanKabuguAktif)
             {
                 _canZaman -= dt;
-                if (_canZaman <= 0f)
+                if (_canZaman <= 0f && !Gizli)
                 {
                     _canZaman = CanDalgasiZamanlayici;
                     CanDalgasi(olaylar);
@@ -105,7 +105,7 @@ namespace Glowbite.Simulasyon
             if (KartSecildiMi("K5"))
             {
                 _ugultuSoguma -= dt;
-                if (_ugultuSoguma <= 0f)
+                if (_ugultuSoguma <= 0f && !Gizli)
                 {
                     _ugultuSoguma = UgultuAraligi;
                     Ugultu(olaylar);
@@ -115,7 +115,7 @@ namespace Glowbite.Simulasyon
 
         private void CanDalgasi(List<DalgaOlayi> olaylar)
         {
-            if (_canSoguma > 0f) return;
+            if (_canSoguma > 0f || Gizli) return;
             _canSoguma = CanDalgasiBekleme;
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.CanDalgasi, 0, OyuncuKonum, OyuncuKonum, CanDalgasiHasari, true));
             AlanHasari(OyuncuKonum, CanDalgasiYaricapi, CanDalgasiHasari, null, olaylar);

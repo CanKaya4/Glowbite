@@ -70,6 +70,20 @@ namespace Glowbite.Sunum
             Parla(p, new Color(1.9f, 1.35f, 0.50f, 0.60f), 1.7f, 0.26f);
         }
 
+        /// <summary>Çalı pususu: önce kısa eflatun çember, içinden altın yıldız.</summary>
+        public void PusuParlamasi(Vector3 yer, Vector3 yon)
+        {
+            Vector3 p = yer + Vector3.up * 0.65f;
+            Yildiz(p, 1.05f, 0.18f, Altin, AltinHale);
+            Yildiz(p, 0.62f, 0.26f, Eflatun, EflatunHale);
+            InceDalga(yer, 1.15f, 0.26f, 0.045f, Eflatun, EflatunHale);
+            KivilcimSac(p, yon + Vector3.up * 0.5f, 10, Altin, 5.4f, 0.028f);
+            Parla(p, new Color(1.75f, 1.15f, 0.95f, 0.50f), 1.15f, 0.16f);
+        }
+
+        /// <summary>Saklanma çalısından birkaç yaprak dökülür.</summary>
+        public void CaliHisirtisi(Vector3 yer, int adet) => YaprakSac(yer + Vector3.up * 0.7f, Vector3.up * 0.8f, adet, 2.1f);
+
         /// <summary>Zincir ödülü: son ölümün yerinde küçük altın parıltı.</summary>
         public void ZincirPariltisi(Vector3 yer)
         {

@@ -41,6 +41,12 @@ namespace Glowbite.Simulasyon
         public bool AltinBocek;
         /// <summary>Art arda ölümler zincir sayılır ve küçük XP ödülü verir.</summary>
         public bool ZincirSayaci;
+        /// <summary>Saklanma çalılarının merkezleri. Boşsa gizlenme ve pusu yoktur.</summary>
+        public SimVektor2[] Calilar = Array.Empty<SimVektor2>();
+        /// <summary>Yuvalardan çıkan küçük grupların bir kısmı uyur.</summary>
+        public bool UyuyanSuru;
+        /// <summary>Kuşatma sayacı yalnız oyuncu jeneratör halkasındayken işler.</summary>
+        public bool SarjHalkada;
         /// <summary>1. dalgadan başlayan özel akış; her dalga (saniye, tür, adet) üçlüleridir. Boş dalga ortak düzeni kullanır.</summary>
         public float[][] DalgaPlani = Array.Empty<float[]>();
         /// <summary>Harita ekrana sığar: girişler görüş dışı aranmaz, sisin örttüğü uzaklıkta kullanılır.</summary>

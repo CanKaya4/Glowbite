@@ -39,13 +39,21 @@ namespace Glowbite.Simulasyon
         {
             new BolumTanimi("R", "Cam Sera", 5, 1f, 1f, 1f),
             new BolumTanimi("A", "Kızıl Bahçe", 6, 1.25f, 1.08f, 1.25f, "R"),
-            new BolumTanimi("I", "Kutup Hattı", 7, 1.55f, 1.15f, 1.5f, "A")
+            new BolumTanimi("I", "Kutup Hattı", 7, 1.55f, 1.15f, 1.5f, "A"),
+            new BolumTanimi("G", "Orman Geçidi", 5, 1f, 1f, 1f, null, "OrmanGecidi_Savas")
         };
 
         public static BolumTanimi Ilk => Tumu[0];
 
         /// <summary>Fide Tezgâhı'nda koşulan dalga sayısı: ilk durak + bölümün kendi dalgaları.</summary>
         public static int SektorDalgaSayisi(BolumTanimi b) => b.DalgaSayisi + SektorHaritasi.FideEkDalga;
+
+        /// <summary>Açık sahnenin bölümü: seçili bölüm bu sahnedeyse o, değilse sahnenin ilk bölümü.</summary>
+        public static BolumTanimi SahneBolumu(string sahneAdi, BolumTanimi secili)
+        {
+            if (secili != null && secili.SahneAdi == sahneAdi) return secili;
+            return Array.Find(Tumu, b => b.SahneAdi == sahneAdi) ?? secili ?? Ilk;
+        }
 
         /// <summary>Bilinmeyen kimlik -1.</summary>
         public static int Sira(string id) => Array.FindIndex(Tumu, b => b.Id == id);

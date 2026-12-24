@@ -23,7 +23,7 @@ namespace Glowbite.EditorAraclari
     public static class OrmanOynanisKanit
     {
         private const string Sahne = "Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity";
-        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
+        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
         private const string Rapor = "Temp/OrmanOynanis.txt";
 
         [MenuItem("Glowbite/OrmanGecidi/4 Oynanis Denemesi (Play Mode)")]
@@ -57,6 +57,14 @@ namespace Glowbite.EditorAraclari
             Calistir(false);
         }
 
+        /// <summary>Çalıda gizliyken arayan ve uyuyan böcekler; ardından pusu vuruşu: iki kare, GorselKanit/Faz1.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/14 Gizlenme Kareleri (Play Mode)")]
+        public static void GizlenmeBaslat()
+        {
+            SessionState.SetBool(GizlenmeKipi, true);
+            Calistir(false);
+        }
+
         private static void Calistir(bool kare)
         {
             if (EditorApplication.isPlaying) return;
@@ -85,6 +93,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(HisKipi, false);
             SessionState.SetBool(ButunlukKipi, false);
             SessionState.SetBool(BagimlilikKipi, false);
+            SessionState.SetBool(GizlenmeKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
             typeof(OyuncuProfili).GetField("_kayit", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
@@ -127,6 +136,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("Patika") || f.name.Contains("Basamak")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(GizlenmeKipi, false))
+                {
+                    yield return GizlenmeKareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(BagimlilikKipi, false))
                 {
                     yield return BagimlilikKareleri();
@@ -395,6 +411,81 @@ namespace Glowbite.EditorAraclari
                 DusmanVarligi d = sim.Dusmanlar[sim.Dusmanlar.Count - 1];
                 d.SaldiriSoguma = 100f;
                 return d;
+            }
+
+            // Böceklerin yeri kare için sahnelenir; gizlenme, arama, uyku ve pusu oyunun kendisidir.
+            private IEnumerator GizlenmeKareleri()
+            {
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.KokCekici)) k.SilahAl(SilahTuru.KokCekici);
+                _oyun.YenidenBaslat();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                HasarKis();
+                sim.SaldiriKapali = true;
+                AlanOku<System.Collections.IList>(sim, "_gruplar").Clear();
+                SaklanmaCalisi cali = sim.Calilar[2];
+                yield return Yuru(sim, cali.Konum + new SimVektor2(-1.6f, -0.2f));
+                foreach (DusmanVarligi d in sim.Dusmanlar) { d.Konum = new SimVektor2(-4.5f, -14.5f); d.Hiz = 0f; }
+                for (int i = 0; i < 4; i++) Dogur(sim, i == 0 ? DusmanTuru.Kabuk : DusmanTuru.Bit, cali.Konum + new SimVektor2(-4.9f + 0.4f * i, i % 2 == 0 ? 3.0f : -2.2f));
+                DusmanVarligi uyuyan = Dogur(sim, DusmanTuru.Bit, cali.Konum + new SimVektor2(-1.7f, 3.3f)), uyuyan2 = Dogur(sim, DusmanTuru.Bit, cali.Konum + new SimVektor2(-0.9f, 3.9f));
+                foreach (DusmanVarligi d in new[] { uyuyan, uyuyan2 }) { d.Algi = DusmanAlgisi.Uyku; d.AlgiKalan = 60f; }
+                float son = Time.time + 4f;
+                while (Time.time < son && SimVektor2.Mesafe(cali.Konum, sim.OyuncuKonum) > 0.2f) { Yonel(sim, cali.Konum); yield return null; }
+                Birak();
+                Yaz($"gizli {sim.Gizli}, son gorulen {sim.SonGorulen}, kahraman {sim.OyuncuKonum}");
+                son = Time.time + 3.1f;
+                while (Time.time < son) yield return null;
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../Faz1/Kare1_CalidaGizli");
+                Yaz($"kare 1: gizli {sim.Gizli} kalan {sim.GizliKalan:0.0}, arayan {sim.Dusmanlar.Count(d => d.Hayatta && d.Algi == DusmanAlgisi.Arama)}, varan {sim.Dusmanlar.Count(d => d.Hayatta && d.AramaVardi)}, uyuyan {sim.UyuyanSayisi}, can {sim.OyuncuCan}/{sim.OyuncuMaxCan}");
+                GorselLabKurucu.OrmanButce();
+
+                // Çalıdan arayanlara doğru çıkılır; ilk çekiç vuruşu pusudur.
+                sim.SaldiriKapali = false;
+                son = Time.time + 3f;
+                float vurus = -1f;
+                while (Time.time < son && vurus < 0f)
+                {
+                    Yonel(sim, sim.SonGorulen.UzunlukKare > 0f && sim.Gizli ? sim.SonGorulen : sim.OyuncuKonum + new SimVektor2(-1f, 0f));
+                    yield return null;
+                    for (int i = 0; i < _olaylar.Count; i++)
+                    {
+                        if (_olaylar[i].Tur != DalgaOlayTuru.PusuVurusu) continue;
+                        vurus = Time.time;
+                        Yaz($"pusu: hedef {_olaylar[i].HedefId}, hasar {_olaylar[i].Deger}, duz {sim.CekicHasari}, sersem {sim.Dusmanlar.Find(d => d.Id == _olaylar[i].HedefId)?.SersemKalan:0.00}");
+                    }
+                }
+                while (vurus > 0f && Time.time - vurus < 0.05f) yield return null;
+                yield return new WaitForEndOfFrame();
+                if (vurus > 0f) GorselLabKurucu.OrmanKare("../Faz1/Kare2_PusuVurusu");
+                Birak();
+                Yaz(vurus > 0f ? $"kare 2: gizli {sim.Gizli}, cali bekleme {cali.BeklemeKalan:0.0}" : $"kare 2 alinamadi: gizli {sim.Gizli}, pusu {sim.PusuKalan:0.00}");
+                son = Time.time + 1f;
+                while (Time.time < son) yield return null;
+                // Sonuç ekranının alt başlığı haritanın adını taşır; kare alınmaz, yazı raporlanır.
+                foreach (bool zafer in new[] { false, true })
+                {
+                    Cagir(_oyun, "SonucAc", zafer);
+                    yield return null;
+                    foreach (TMPro.TMP_Text t in FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Exclude))
+                        if (t.text.Contains("· Dalga")) Yaz($"sonuc {(zafer ? "zafer" : "yenilgi")}: {t.text}");
+                }
+            }
+
+            private void Yonel(DalgaSavasSimulasyonu sim, SimVektor2 hedef) =>
+                Surukle(new Vector2(hedef.X - sim.OyuncuKonum.X, hedef.Y - sim.OyuncuKonum.Y).normalized);
+
+            private IEnumerator Yuru(DalgaSavasSimulasyonu sim, SimVektor2 hedef)
+            {
+                float son = Time.time + 8f;
+                while (Time.time < son && SimVektor2.Mesafe(hedef, sim.OyuncuKonum) > 0.25f)
+                {
+                    foreach (DusmanVarligi d in sim.Dusmanlar) d.TemasHasari = 0;
+                    Yonel(sim, hedef);
+                    yield return null;
+                }
+                Birak();
             }
 
             // Doğuş yerleri kare için sahnelenir; altının çıkışı, kasa patlaması, zincir, uyarılar ve sonuç ekranı oyunun kendisidir.

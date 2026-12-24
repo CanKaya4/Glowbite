@@ -105,6 +105,9 @@ namespace Glowbite.Simulasyon
             if (_skilIstendi)
             {
                 _skilIstendi = false;
+                // Çalıdan atılan skil oyuncuyu açığa çıkarır ve pusu sayılır.
+                CalidanCik(CalidanCikis.Kendi, olaylar);
+                _skilPusu = PusuHarca();
                 SkilBekleme = AktifSkil.Bekleme;
                 SkilKalan = AktifSkil.Sure;
                 SkilBaslat(olaylar);
@@ -146,7 +149,7 @@ namespace Glowbite.Simulasyon
                     HamleyiBoz(d);
                     d.SersemKalan = Math.Max(d.SersemKalan, AktifSkil.Sersem);
                 }
-                DusmanaHasarVer(d, hasar, OyuncuKonum, false, olaylar, 0f);
+                DusmanaHasarVer(d, PusuluHasar(d, hasar, _skilPusu, OyuncuKonum, olaylar), OyuncuKonum, _skilPusu, olaylar, 0f);
             }
         }
     }

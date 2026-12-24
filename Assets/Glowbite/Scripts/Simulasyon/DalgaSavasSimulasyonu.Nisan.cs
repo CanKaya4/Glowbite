@@ -161,7 +161,7 @@ namespace Glowbite.Simulasyon
         }
 
         private bool ZirhliHedefMi(DusmanVarligi d) =>
-            d.Hayatta && d.Tur == DusmanTuru.Kabuk && d.ZirhKirikKalan <= 0f && SimVektor2.Mesafe(OyuncuKonum, d.Konum) <= PetMenzil;
+            d.Hayatta && d.Algi != DusmanAlgisi.Uyku && d.Tur == DusmanTuru.Kabuk && d.ZirhKirikKalan <= 0f && SimVektor2.Mesafe(OyuncuKonum, d.Konum) <= PetMenzil;
 
         /// <summary>Pırpır: öncelik, sonra zırhı sağlam Kabuk (seçtiğini bırakmaz), sonra en yakın.</summary>
         private DusmanVarligi PetHedefi()

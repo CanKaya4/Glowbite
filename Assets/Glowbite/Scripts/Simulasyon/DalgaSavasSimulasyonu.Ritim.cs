@@ -81,7 +81,8 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d.Gomulu) continue;
+                // Fener uyuyana kendiliğinden kilitlenmez; onu oyuncunun yürüyüş yönü aydınlatır.
+                if (!d.Hayatta || d.Gomulu || d.Algi == DusmanAlgisi.Uyku) continue;
                 float m = NisanUzakligi(d);
                 if (m <= enKisa) { enKisa = m; en = d; }
             }

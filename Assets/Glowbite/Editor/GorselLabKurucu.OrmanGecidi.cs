@@ -95,6 +95,7 @@ namespace Glowbite.EditorAraclari
             EditorSceneManager.MarkSceneDirty(sahne);
             EditorSceneManager.SaveScene(sahne, OrmanSahne);
             ButunlukKur();
+            CaliKur();
             Rapor("ORMAN: sahne kuruldu -> " + OrmanSahne);
         }
 
@@ -712,6 +713,7 @@ namespace Glowbite.EditorAraclari
         {
             Directory.CreateDirectory(OrmanKanit);
             Texture2D t = ScreenCapture.CaptureScreenshotAsTexture();
+            Directory.CreateDirectory(Path.GetDirectoryName(OrmanKanit + ad));
             File.WriteAllBytes(OrmanKanit + ad + ".png", t.EncodeToPNG());
             Object.DestroyImmediate(t);
         }

@@ -25,6 +25,7 @@ namespace Glowbite.Simulasyon
             /// <summary>-1 seçilmedi; 0..giriş-1 giriş; sonrası yuva.</summary>
             public int Kaynak = -1;
             public int Kacinilan = -1;
+            public bool Uyur;
         }
 
         private static readonly float[] GrupZamanlari = { 0f, 5f, 10f, 15f }; // kurallar.json campaign.spawnAt
@@ -181,6 +182,7 @@ namespace Glowbite.Simulasyon
                     BocekYuvasi yeni = YuvaBul(g.Kaynak);
                     if (yeni != null)
                     {
+                        if (g.Sonraki == 0) g.Uyur = GrupUyurMu(g.Uyeler[0], yeni.Konum);
                         yeni.Mesgul = true;
                         yeni.UyariKalan = Sabitler.YuvaUyari;
                         olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YuvaTitredi, yeni.Id, yeni.Konum, OyuncuKonum, (int)(Sabitler.YuvaUyari * 1000f)));
@@ -208,6 +210,7 @@ namespace Glowbite.Simulasyon
                         break;
                     }
                     TekDogur(tur, yer);
+                    if (g.Uyur) Uyut(Dusmanlar[Dusmanlar.Count - 1]);
                     g.Sonraki++;
                     if (Harita != null) g.AralikKalan += Sabitler.DogusAraligi;
                     olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DusmanDogdu, _sonrakiDusmanId - 1, KaynakKonumu(g.Kaynak < 0 ? 0 : g.Kaynak), yer, yuva != null ? 1 : 0));
@@ -223,7 +226,7 @@ namespace Glowbite.Simulasyon
         private void BosAlandaIleriAl()
         {
             if (DalgaNo > 1 && _dogusSaat < DalgaArasiSn) return;
-            if (CanliDusmanSayisi() > SuruEsigi) return;
+            if (CanliDusmanSayisi() - UyuyanSayisi > SuruEsigi) return;
             float sonraki = float.MaxValue;
             for (int i = 0; i < _gruplar.Count; i++) sonraki = Math.Min(sonraki, _gruplar[i].Zaman);
             if (sonraki < float.MaxValue && sonraki > _dogusSaat + BosAlandaBeklemeSn)
@@ -388,6 +391,8 @@ namespace Glowbite.Simulasyon
             d.BakinisYon = (OyuncuKonum - konum).Normalize();
             if (d.BakinisYon.UzunlukKare < 0.5f) d.BakinisYon = new SimVektor2(0f, -1f);
             Dusmanlar.Add(d);
+            // Oyuncu gizliyken çıkan böcek de onun yerini bilmez.
+            if (Gizli) AramayaGec(d);
         }
     }
 }

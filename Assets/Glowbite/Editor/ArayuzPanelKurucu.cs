@@ -205,26 +205,30 @@ namespace Glowbite.Editor
             Baslik(panel, "Istasyon", "İSTASYON", "Tramvay hattı · Bölüm seç");
             for (int i = 0; i < Bolumler.Tumu.Length; i++)
             {
-                Transform ikonKutu = DurumKartiKur("Bolum_" + Bolumler.Tumu[i].Id, panel, sp, i);
+                Transform ikonKutu = DurumKartiKur("Bolum_" + Bolumler.Tumu[i].Id, panel, sp, i, IstasyonAdimi);
                 Yazi("Numara", ikonKutu, (i + 1).ToString(), EkKalin, 72f, Safran, TextAlignmentOptions.Center, 0f, 0f, 136f, 136f);
             }
             Yazi("AltNot", panel, "Zafer sıradaki durağı açar.", Kalin, 26f, KremSoluk,
                 TextAlignmentOptions.Center, 0f, 1020f, 876f, 44f);
         }
 
-        private static Transform DurumKartiKur(string ad, Transform panel, Dictionary<string, Sprite> sp, int sira)
+        // Dört durak, üç kartlık alana sığar.
+        private const float SaksiAdimi = 288f, IstasyonAdimi = 222f;
+
+        private static Transform DurumKartiKur(string ad, Transform panel, Dictionary<string, Sprite> sp, int sira, float adim = SaksiAdimi)
         {
-            Image kart = Cerceveli(ad, panel, Pirinc, KartIc, 0f, 152f + sira * 288f, 876f, 268f, 4f);
+            Image kart = Cerceveli(ad, panel, Pirinc, KartIc, 0f, 152f + sira * adim, 876f, adim - 20f, 4f);
             Transform k = kart.transform;
-            Resim("Parsomen", k, sp["ParsomenKart"], Color.white, 4f, 4f, 868f, 260f).gameObject.SetActive(false);
+            float pay = (SaksiAdimi - adim) * 0.5f;
+            Resim("Parsomen", k, sp["ParsomenKart"], Color.white, 4f, 4f, 868f, adim - 28f).gameObject.SetActive(false);
 
-            Image ikonKutu = Resim("IkonKutu", k, Kart, Murekkep, 30f, 66f, 136f, 136f);
-            Yazi("Baslik", k, "Başlık", EkKalin, 38f, Krem, TextAlignmentOptions.MidlineLeft, 194f, 46f, 424f, 54f);
-            Yazi("Aciklama", k, "Açıklama", Kalin, 28f, Krem, TextAlignmentOptions.MidlineLeft, 194f, 110f, 424f, 44f);
-            Yazi("Kosul", k, "Koşul", Kalin, 24f, KremSoluk, TextAlignmentOptions.MidlineLeft, 194f, 174f, 424f, 40f);
-            Resim("Kilit", k, sp["Kilit"], Color.white, 124f, 160f, 64f, 64f).gameObject.SetActive(false);
+            Image ikonKutu = Resim("IkonKutu", k, Kart, Murekkep, 30f, 66f - pay, 136f, 136f);
+            Yazi("Baslik", k, "Başlık", EkKalin, 38f, Krem, TextAlignmentOptions.MidlineLeft, 194f, 46f - pay, 424f, 54f);
+            Yazi("Aciklama", k, "Açıklama", Kalin, 28f, Krem, TextAlignmentOptions.MidlineLeft, 194f, 110f - pay, 424f, 44f);
+            Yazi("Kosul", k, "Koşul", Kalin, 24f, KremSoluk, TextAlignmentOptions.MidlineLeft, 194f, 174f - pay, 424f, 40f);
+            Resim("Kilit", k, sp["Kilit"], Color.white, 124f, 160f - pay, 64f, 64f).gameObject.SetActive(false);
 
-            Image bilet = Resim("Buton", k, sp["BiletKucuk"], Safran, 634f, 82f, 220f, 104f);
+            Image bilet = Resim("Buton", k, sp["BiletKucuk"], Safran, 634f, 82f - pay, 220f, 104f);
             bilet.raycastTarget = true;
             bilet.gameObject.AddComponent<ModernButonEfekti>();
             Yazi("Etiket", bilet.transform, "SEÇ", EkKalin, 30f, Murekkep, TextAlignmentOptions.Center, 28f, 14f, 164f, 76f);

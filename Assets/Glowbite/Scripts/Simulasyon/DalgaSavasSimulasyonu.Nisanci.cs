@@ -260,7 +260,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (!d.Hayatta || d.Gomulu || d == haric || fenerli && !Aydinlik(d)) continue;
+                if (!d.Hayatta || d.Gomulu || d == haric || (fenerli ? !Aydinlik(d) : d.Algi == DusmanAlgisi.Uyku)) continue;
                 float m = SimVektor2.Mesafe(nokta, d.Konum);
                 if (m <= enKisa) { enKisa = m; secilen = d; }
             }

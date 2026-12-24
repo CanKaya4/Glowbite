@@ -48,6 +48,9 @@ namespace Glowbite.Sunum
         private float _kapanGuc;
         // Yeşil alan altın konidan ayrılır; mercan uyarı renginden uzak durur.
         private static readonly Color KapanRenk = new Color(0.22f, 1f, 0.36f);
+        /// <summary>Gizlenince fener kendiliğinden söner: 1 yanık, 0 sönük.</summary>
+        private float _yanik = 1f;
+        private const float SonmeHizi = 7f, YanmaHizi = 9f;
         private float _aci = -1f, _spotSiddet, _parlama, _nefes, _yon, _yonHizi;
 
         /// <summary>Ekranda çizilen anlık tam açı (derece).</summary>
@@ -97,6 +100,7 @@ namespace Glowbite.Sunum
         public void Sifirla()
         {
             _aci = -1f;
+            _yanik = 1f;
             _parlama = 0f;
             _kapanGuc = 0f;
             if (_kapan != null) _kapan.enabled = false;
@@ -162,11 +166,13 @@ namespace Glowbite.Sunum
             float parlama = _parlama * _parlama * (sakin ? 0.35f : 1f);
             _mat.SetFloat(YariAciId, _aci * 0.5f * Mathf.Deg2Rad);
             _mat.SetFloat(MenzilId, sim.FenerMenzili);
-            float guc = alev * (1f + 0.9f * parlama);
+            _yanik = Mathf.MoveTowards(_yanik, sim.Gizli ? 0f : 1f, dt * (sim.Gizli ? SonmeHizi : YanmaHizi));
+            _koni.enabled = _yanik > 0.001f;
+            float guc = alev * (1f + 0.9f * parlama) * _yanik;
             _mat.SetFloat(GucId, guc);
             Shader.SetGlobalVector(FenerYerId, new Vector4(sim.OyuncuKonum.X, sim.OyuncuKonum.Y, sim.FenerMenzili, guc));
             Shader.SetGlobalVector(FenerYonId, new Vector4(ileri.x, ileri.z, _aci * 0.5f * Mathf.Deg2Rad, 0f));
-            TozAyarla(!sakin);
+            TozAyarla(!sakin && !sim.Gizli);
 
             KapanGuncelle(sim, dt);
 
@@ -174,7 +180,8 @@ namespace Glowbite.Sunum
             float genislik = Mathf.InverseLerp(sim.Sabitler.FenerAci, sim.Sabitler.FenerGenisAci, _aci);
             spot.spotAngle = Mathf.Lerp(SpotDar, SpotGenis, genislik);
             spot.innerSpotAngle = spot.spotAngle * SpotIcOran;
-            spot.intensity = _spotSiddet * alev * (1f + 0.7f * parlama);
+            spot.intensity = _spotSiddet * alev * (1f + 0.7f * parlama) * _yanik;
+            spot.enabled = _yanik > 0.001f;
         }
 
         // Hüzme merdivene saplanmaz: baktığı yöndeki zemin kadar kalkar veya iner.
