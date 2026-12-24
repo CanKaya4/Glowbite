@@ -18,8 +18,8 @@ namespace Glowbite.Simulasyon
         public SimVektor2 Konum;
         public JeneratorOdulu Odul;
         public SimVektor2[] Hat = Array.Empty<SimVektor2>();
-        /// <summary>Kuşatmada bu jeneratöre özgü ek sürü: (tür, adet) ikilileri.</summary>
-        public float[] KusatmaEki = Array.Empty<float>();
+        /// <summary>Kuşatmanın koreografisi: (saniye, tür, adet) üçlüleri, zamana göre sıralı.</summary>
+        public float[] KusatmaPlani = Array.Empty<float>();
     }
 
     /// <summary>Haritada hazır uyuyan sürü.</summary>
@@ -79,7 +79,7 @@ namespace Glowbite.Simulasyon
         public JeneratorTanimi[] Jeneratorler = Array.Empty<JeneratorTanimi>();
         /// <summary>Oyuncu yaklaşınca yerinde uyur bulunan sürüler.</summary>
         public SuruTanimi[] Suruler = Array.Empty<SuruTanimi>();
-        /// <summary>Tehdit kademesi başına gezgin gruplar: (tür, adet) ikilileri, sırayla gelir.</summary>
+        /// <summary>Karşılaşma evresi başına gezgin gruplar: (tür, adet) ikilileri, sırayla gelir.</summary>
         public float[][] Gezginler = Array.Empty<float[]>();
         public AcikAlan[] Alanlar = Array.Empty<AcikAlan>();
         /// <summary>Merdivenler: orta x, alt y, üst y, yarı genişlik. Aynı y aralığındakiler tek basamaktır.</summary>
@@ -115,6 +115,15 @@ namespace Glowbite.Simulasyon
         public bool SinifPasifi;
         /// <summary>Uyanan jeneratör yakındaki uyuyanları hep birden kaldırır ve kendine çeker.</summary>
         public bool KusatmaAkini;
+        /// <summary>Zincir sürdükçe saldırı ve yürüyüş hızlanır.</summary>
+        public bool KomboAkisi;
+        /// <summary>Bit ve Kazıcı temel silahla 1–2 vuruşta ölür (gece tehdidiyle de); kuşatmada bol gelirler.</summary>
+        public bool KirilganSuru;
+        /// <summary>
+        /// Yolun iki evre sınırı (y): altı alt bölge, arası orta geçiş, üstü üst avlu. Doluysa farklı türden tehditler
+        /// (Koşucu, Tüküren, Dikenli, Güve) sırayla gelir ve sırayla saldırır.
+        /// </summary>
+        public float[] EvreSinirlari = Array.Empty<float>();
 
         public const float SeferSatir = 0.75f;
 
@@ -222,6 +231,13 @@ namespace Glowbite.Simulasyon
                     {
                         Konum = V(-2.4f, -3.8f),
                         Odul = JeneratorOdulu.CanYenileme,
+                        // Sürü + az Koşucu → sürü + aralıklı Tüküren → Kabuk liderliğinde sıkıştırma.
+                        KusatmaPlani = new[]
+                        {
+                            0f, Bit, 5f, 3f, Bit, 4f, 5f, Kosucu, 1f, 7f, Bit, 2f,
+                            9f, Tukuren, 1f, 10.5f, Bit, 3f, 14f, Tukuren, 1f, 15f, Kazici, 1f, 15.5f, Bit, 2f,
+                            17.5f, Kabuk, 1f, 18f, Bit, 4f, 21f, Kabuk, 1f
+                        },
                         // Boğazın batı kıyısını, 2. ve 3. merdivenin yanını izler; 2. jeneratörün kaidesinde biter.
                         Hat = new[]
                         {
@@ -234,7 +250,13 @@ namespace Glowbite.Simulasyon
                         Konum = V(-3f, 38.2f),
                         Odul = JeneratorOdulu.EkPolen,
                         Hat = new[] { V(-3f, 38.2f), V(-0.4f, 38.9f), V(3.4f, 38.9f), V(3.4f, 41.6f) },
-                        KusatmaEki = new[] { Tukuren, 1f, Kazici, 1f, Dikenli, 1f, Guve, 2f }
+                        // Sürü + Koşucu → sürü + aralıklı Güve → Dikenli liderliğinde sıkıştırma.
+                        KusatmaPlani = new[]
+                        {
+                            0f, Bit, 5f, 2.5f, Kazici, 1f, 4.5f, Bit, 4f, 5.5f, Kosucu, 1f,
+                            9f, Guve, 1f, 10f, Bit, 4f, 13.5f, Guve, 1f, 15f, Kazici, 1f,
+                            17.5f, Dikenli, 1f, 18f, Bit, 4f, 20.5f, Bit, 3f, 21f, Dikenli, 1f
+                        }
                     }
                 },
                 // Tokmak'ın kapısı ve avludan çıkan yedek yolu; başka giriş yoktur, gerisi yuvalardan gelir.
@@ -257,18 +279,23 @@ namespace Glowbite.Simulasyon
                     V(4.4f, -5.2f), V(-3f, 7.2f), V(9.2f, 5f), V(10f, 9.1f), V(-13f, 9.6f),
                     V(-6.6f, 25f), V(1.6f, 28f), V(8.6f, 25.4f), V(4.8f, 35.4f)
                 },
+                // Alt bölge: bol sürü ve az Koşucu. Orta: sürüye tek tür eşlik eder. Üst: Kabuk veya Dikenli önderliğinde sıkışma.
                 Suruler = new[]
                 {
-                    Suru(-4.2f, -30.6f, Bit, 3f), Suru(-12.6f, -30f, Bit, 4f), Suru(10.6f, -29.2f, Bit, 3f, Kabuk, 1f), Suru(2.6f, -22.4f, Bit, 3f),
-                    Suru(-10.8f, -18.6f, Bit, 3f, Kosucu, 1f), Suru(12.6f, -16.2f, Bit, 5f), Suru(2.8f, -7.2f, Bit, 3f, Kabuk, 1f),
-                    Suru(-4.4f, 4.4f, Bit, 5f), Suru(-11.4f, 6.8f, Kabuk, 1f, Bit, 2f), Suru(12f, 6.2f, Bit, 5f, Kabuk, 1f, Guve, 1f), Suru(11.2f, 13.6f, Kosucu, 1f, Dikenli, 1f),
-                    Suru(-11f, 24.4f, Bit, 5f, Kosucu, 1f, Dikenli, 1f), Suru(0f, 24f, Kabuk, 2f, Bit, 4f, Guve, 2f), Suru(12.6f, 25.6f, Bit, 5f, Guve, 2f), Suru(1.6f, 37f, Bit, 4f, Kabuk, 1f, Guve, 1f)
+                    Suru(-4.2f, -30.6f, Bit, 5f), Suru(-12.6f, -30f, Bit, 5f), Suru(10.6f, -29.2f, Bit, 5f), Suru(2.6f, -22.4f, Bit, 6f),
+                    Suru(-10.8f, -18.6f, Bit, 4f, Kosucu, 1f), Suru(12.6f, -16.2f, Bit, 6f), Suru(2.8f, -7.2f, Bit, 6f),
+                    Suru(-4.4f, 4.4f, Bit, 7f), Suru(-11.4f, 6.8f, Bit, 3f, Tukuren, 1f), Suru(12f, 6.2f, Bit, 6f, Guve, 2f), Suru(11.2f, 13.6f, Bit, 4f, Guve, 1f),
+                    Suru(-11f, 24.4f, Dikenli, 1f, Bit, 6f), Suru(0f, 24f, Kabuk, 2f, Bit, 6f), Suru(12.6f, 25.6f, Dikenli, 1f, Bit, 6f), Suru(1.6f, 37f, Kabuk, 1f, Bit, 5f)
                 },
                 Gezginler = new[]
                 {
-                    new[] { Bit, 3f, Bit, 3f, Kosucu, 1f, Bit, 3f, Tukuren, 1f, Bit, 4f, Kabuk, 1f },
-                    new[] { Bit, 4f, Guve, 1f, Kosucu, 2f, Dikenli, 1f, Tukuren, 1f, Bit, 4f, Guve, 2f, Kazici, 1f, Kabuk, 1f }
+                    new[] { Bit, 4f, Bit, 5f, Kosucu, 1f, Bit, 5f, Kazici, 1f },
+                    new[] { Bit, 5f, Guve, 1f, Bit, 6f, Tukuren, 1f, Kazici, 2f },
+                    new[] { Bit, 6f, Kabuk, 1f, Bit, 6f, Dikenli, 1f, Kazici, 2f }
                 },
+                EvreSinirlari = new[] { 1.6f, 18.5f },
+                KomboAkisi = true,
+                KirilganSuru = true,
                 // Çevre silahları: yürüyüşte 20–30 sn'de bir karşılaşma. Her asidin yanında kuru yol, köprünün yanında uzun yol vardır.
                 Asitler = new[] { new AsitBirikintisi(V(0.7f, -20.9f), 1.2f), new AsitBirikintisi(V(10.6f, 2.4f), 1.25f), new AsitBirikintisi(V(4.6f, 25.5f), 1.3f) },
                 // Doğu cebinden yan patikaya, yan patikadan avluya: ikisi de merdiveni atlayan tek yönlü kestirmedir.

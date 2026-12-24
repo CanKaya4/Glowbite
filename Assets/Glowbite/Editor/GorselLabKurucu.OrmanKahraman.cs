@@ -284,6 +284,8 @@ namespace Glowbite.EditorAraclari
             public string Ad, Model, SilahModel, SilahDoku, Durus, KosuKlip;
             public float DurusBas, DurusSon, DurusSure, GogusPay, BasPay;
             public Vector3 SilahDonus, Uc;
+            /// <summary>Gövdeye katılmayan KayKit parçaları (adın sonu).</summary>
+            public string[] Gizle = Array.Empty<string>();
             public Dictionary<string, (float t, string klip, float k)[]> Vurus = new Dictionary<string, (float, string, float)[]>();
         }
 
@@ -315,7 +317,7 @@ namespace Glowbite.EditorAraclari
                 },
                 new KahramanTarifi
                 {
-                    Silah = SilahTuru.KokCekici, Ad = "Barbar", Model = "Barbarian", SilahModel = "axe_2handed", SilahDoku = "Barbarian",
+                    Silah = SilahTuru.KokCekici, Ad = "Barbar", Model = "Knight", SilahModel = "axe_2handed", SilahDoku = "Barbarian",
                     Durus = M + "Melee_2H_Idle", DurusBas = 0f, DurusSon = 1.0667f, DurusSure = 1.7f, KosuKlip = "MovementBasic/Running_A", GogusPay = 0.6f, BasPay = 0.5f,
                     Uc = new Vector3(0f, 0.95f, 0f),
                     Vurus =
@@ -327,7 +329,7 @@ namespace Glowbite.EditorAraclari
                 },
                 new KahramanTarifi
                 {
-                    Silah = SilahTuru.IsikEldiveni, Ad = "Cevik", Model = "Rogue",
+                    Silah = SilahTuru.IsikEldiveni, Ad = "Cevik", Model = "Barbarian", Gizle = new[] { "BearHat" },
                     Durus = M + "Melee_Unarmed_Idle", DurusBas = 0f, DurusSon = 1.0667f, DurusSure = 1.3f, KosuKlip = "MovementBasic/Running_A", GogusPay = 0.35f, BasPay = 0.6f,
                     Vurus =
                     {
@@ -452,9 +454,9 @@ namespace Glowbite.EditorAraclari
         }
 
         /// <summary>KayKit paletini Glowbite'ın mat ışığında gösterir; isabet ve dokunulmazlık parlamasını taşır.</summary>
-        private static Material KahramanMat(string model)
+        private static Material KahramanMat(string model, Texture doku = null)
         {
-            Texture doku = AssetDatabase.LoadAssetAtPath<GameObject>(KayKitKarakter + model + ".fbx").GetComponentInChildren<Renderer>().sharedMaterial.mainTexture;
+            if (doku == null) doku = AssetDatabase.LoadAssetAtPath<GameObject>(KayKitKarakter + model + ".fbx").GetComponentInChildren<Renderer>().sharedMaterial.mainTexture;
             if (doku == null) throw new InvalidOperationException("KayKit dokusu yok: " + model);
             return OrmanMat("Kahraman_" + model, "Glowbite/MatLowPoly", m =>
             {
@@ -475,17 +477,21 @@ namespace Glowbite.EditorAraclari
             {
                 go.name = "PF_Kahraman_" + k.Ad;
                 go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                foreach (SkinnedMeshRenderer s in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    if (k.Gizle.Any(x => s.name.EndsWith(x))) Object.DestroyImmediate(s.gameObject);
                 Mesh govde = GovdeBirlestir(go, "Kahraman_" + k.Ad, out Transform[] kemik);
-                AssetDatabase.AddObjectToAsset(govde, kap);
                 foreach (SkinnedMeshRenderer s in go.GetComponentsInChildren<SkinnedMeshRenderer>()) Object.DestroyImmediate(s.gameObject);
                 Dictionary<string, Transform> b = go.GetComponentsInChildren<Transform>().Where(t => t != go.transform).ToDictionary(t => t.name);
+                Texture2D dovme = null;
+                if (k.Silah == SilahTuru.IsikEldiveni) govde = YumrukcuGovdesi(govde, kemik, b, out dovme);
+                AssetDatabase.AddObjectToAsset(govde, kap);
 
                 var r = new GameObject("Govde").AddComponent<SkinnedMeshRenderer>();
                 r.transform.SetParent(go.transform, false);
                 r.sharedMesh = govde;
                 r.bones = kemik;
                 r.rootBone = b["hips"];
-                r.sharedMaterial = KahramanMat(k.Model);
+                r.sharedMaterial = dovme != null ? KahramanMat(k.Model + "Dovmeli", dovme) : KahramanMat(k.Model);
                 r.localBounds = new Bounds(new Vector3(0f, 0.6f, 0f), new Vector3(3f, 3.2f, 3f));
                 r.quality = SkinQuality.Bone2;
 
@@ -534,17 +540,13 @@ namespace Glowbite.EditorAraclari
                 }
                 if (k.Silah == SilahTuru.IsikEldiveni)
                 {
-                    Mesh bilezik = Kayit(Halka("IsikBilezik", 0.150f, 0.105f, 0.075f)), kenar = Kayit(Halka("BilezikKenar", 0.162f, 0.105f, 0.022f));
+                    const float Bilek = 0.78f;
+                    Mesh isikMesh = Kayit(EldivenIsigi(Bilek));
                     foreach (string y in new[] { "r", "l" })
                     {
-                        Transform bilek = b["wrist." + y], el = b["hand." + y];
-                        // Halkanın ekseni bilekten ele uzanır.
-                        Quaternion yon = Quaternion.FromToRotation(Vector3.up, (el.position - bilek.position).normalized);
-                        Vector3 d = yon * Vector3.up;
-                        Transform isik = Parca(bilek, "IsikBilezik", bilezik, cekirdek, bilek.position - d * 0.02f, yon, Vector3.one, false).transform;
-                        Parca(bilek, "KenarAlt", kenar, pirinc, bilek.position - d * 0.04f, yon, Vector3.one, false);
-                        Parca(bilek, "KenarUst", kenar, pirinc, bilek.position + d * 0.052f, yon, Vector3.one, false);
-                        Transform h = Hale_(el, Vector3.zero, 0.58f);
+                        (Vector3 kok, Quaternion yon) = EldivenEkseni(b, y);
+                        Transform isik = Parca(b["hand." + y], "EldivenIsigi", isikMesh, cekirdek, kok + yon * Vector3.up * Bilek, yon, Vector3.one, false).transform;
+                        Transform h = Hale_(b["hand." + y], b["hand." + y].InverseTransformPoint(kok + yon * Vector3.up * 0.90f), 0.66f);
                         if (y == "r") { isikSag = isik; haleSag = h; } else { isikSol = isik; haleSol = h; }
                     }
                     uc = b["handslot.r"];

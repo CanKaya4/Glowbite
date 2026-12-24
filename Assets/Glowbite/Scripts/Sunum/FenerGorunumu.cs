@@ -152,7 +152,7 @@ namespace Glowbite.Sunum
             _parlama = Mathf.MoveTowards(_parlama, 0f, dt / Mathf.Max(0.1f, sim.AktifSkil.Sure));
             _nefes += dt;
 
-            Quaternion yatay = Quaternion.Euler(0f, YonIzle(Mathf.Atan2(sim.FenerYon.X, sim.FenerYon.Y) * Mathf.Rad2Deg, ilk, dt), 0f);
+            Quaternion yatay = Quaternion.Euler(0f, YonIzle(Mathf.Atan2(sim.FenerYon.X, sim.FenerYon.Y) * Mathf.Rad2Deg, ilk || sim.AtisKilitli, dt), 0f);
             Vector3 ileri = yatay * Vector3.forward;
             float yokus = Yokus(sim.OyuncuKonum.Y, ileri.z);
             _yokus = ilk ? yokus : Mathf.Lerp(_yokus, yokus, 1f - Mathf.Exp(-9f * dt));
@@ -188,7 +188,7 @@ namespace Glowbite.Sunum
         private static float Yokus(float z, float yonZ) => ZeminYuksekligi.Duz ? 0f
             : -Mathf.Atan2(ZeminYuksekligi.Al(z + yonZ * YokusBakisi) - ZeminYuksekligi.Al(z), YokusBakisi) * Mathf.Rad2Deg;
 
-        // Sönümlü takip: sert yön kırılmaz. Ani dönüşte gecikme tavana takılır, ışık vurulan yönü hemen yakalar.
+        // Sönümlü takip: sert yön kırılmaz. Atış kilidinde gecikme yoktur, hüzme okla aynı eksendedir. Ani dönüşte gecikme tavana takılır, ışık vurulan yönü hemen yakalar.
         private float YonIzle(float hedef, bool aninda, float dt)
         {
             if (aninda) { _yonHizi = 0f; return _yon = hedef; }

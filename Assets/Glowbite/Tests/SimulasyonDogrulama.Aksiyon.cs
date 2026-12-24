@@ -365,8 +365,11 @@ namespace Glowbite.Tests
             }
             Dogrula(dikenli >= 2 && guve >= 3, "Iki tur de uyuyan surulerde olmali");
             for (int i = 0; i < h.Gezginler[0].Length; i += 2) Dogrula(!Yeni(h.Gezginler[0][i]), "Ilk yolda yeni bocek gezmemeli");
-            Dogrula(Adet(h.Gezginler[1], DusmanTuru.Dikenli) > 0 && Adet(h.Gezginler[1], DusmanTuru.KaranlikGuve) > 0, "Ikinci yolda ikisi de gezmeli");
-            Dogrula(h.Jeneratorler[0].KusatmaEki.Length == 0 && Adet(h.Jeneratorler[1].KusatmaEki, DusmanTuru.Dikenli) > 0 && Adet(h.Jeneratorler[1].KusatmaEki, DusmanTuru.KaranlikGuve) > 0, "Ikinci kusatma ikisini de getirmeli");
+            // İkinci yol iki evredir: orta geçişte Güve, üst avluda Dikenli gezer.
+            Dogrula(Adet(h.Gezginler[2], DusmanTuru.Dikenli) > 0 && Adet(h.Gezginler[1], DusmanTuru.KaranlikGuve) > 0, "Ikinci yolda ikisi de gezmeli");
+            float[] plan1 = PlanIkilileri(h.Jeneratorler[0].KusatmaPlani), plan2 = PlanIkilileri(h.Jeneratorler[1].KusatmaPlani);
+            for (int i = 0; i < plan1.Length; i += 2) Dogrula(!Yeni(plan1[i]), "Ilk kusatmada yeni bocek olmamali");
+            Dogrula(Adet(plan2, DusmanTuru.Dikenli) > 0 && Adet(plan2, DusmanTuru.KaranlikGuve) > 0, "Ikinci kusatma ikisini de getirmeli");
         }
 
         private static void AksiyonsuzHaritaDegismezTesti()

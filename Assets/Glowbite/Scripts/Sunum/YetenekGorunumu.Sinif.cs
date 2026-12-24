@@ -44,6 +44,8 @@ namespace Glowbite.Sunum
         private readonly List<Sarmasik> _sarmasiklar = new List<Sarmasik>(24);
         private readonly Stack<Sarmasik> _bosSarmasiklar = new Stack<Sarmasik>(24);
         private Vector3 _sonNamlu;
+        // Bağımsız nişan haritası: mermi ve ek ok atış ekseninden ayrılmaz.
+        private bool _eksenAtis;
 
         /// <summary>Küre hedefe değip söndü: çarpma efekti buradan istenir.</summary>
         public event Action<Vector3> KureSondu;
@@ -115,6 +117,7 @@ namespace Glowbite.Sunum
 
         private void SinifEsitle(DalgaSavasSimulasyonu sim)
         {
+            _eksenAtis = sim.BagimsizNisan;
             KureEsitle(sim);
             SarmasikEsitle(sim);
         }
@@ -174,7 +177,7 @@ namespace Glowbite.Sunum
             kalan.y = 0f;
             float uzak = kalan.magnitude;
             Vector3 yon = uzak > 0.05f ? kalan / uzak : g.Kok.forward, yan = new Vector3(yon.z, 0f, -yon.x);
-            float zarf = Mathf.Clamp01(g.Yas * 12f) * Mathf.Clamp01((uzak - 0.35f) / 1.2f) * (OyuncuProfili.AzHareket ? 0.35f : 1f);
+            float zarf = Mathf.Clamp01(g.Yas * 12f) * Mathf.Clamp01((uzak - 0.35f) / 1.2f) * (_eksenAtis ? 0f : OyuncuProfili.AzHareket ? 0.35f : 1f);
             float taraf = (k.Id & 1) == 0 ? 1f : -1f;
             Vector3 dalga = yan * (Mathf.Sin(g.Yas * 21f) * 0.15f * taraf) + Vector3.up * (Mathf.Sin(g.Yas * 15f + 1.1f) * 0.07f);
             g.Dalga = Vector3.Lerp(g.Dalga, dalga * zarf, 1f - Mathf.Exp(-40f * dt));

@@ -26,6 +26,8 @@ namespace Glowbite.Simulasyon
             public int Kaynak = -1;
             public int Kacinilan = -1;
             public bool Uyur;
+            /// <summary>Sahadaki başka tür tehdidi beklediği süre.</summary>
+            public float Bekledi;
         }
 
         private static readonly float[] GrupZamanlari = { 0f, 5f, 10f, 15f }; // kurallar.json campaign.spawnAt
@@ -179,6 +181,7 @@ namespace Glowbite.Simulasyon
 
                 if (g.Kaynak < 0)
                 {
+                    if (TehditBekler(g, dt)) continue;
                     g.Kaynak = KaynakSec(g.Uyeler[g.Sonraki], g.Kacinilan);
                     if (g.Kaynak < 0) { g.Kacinilan = -1; continue; } // Ertelendi: sonraki adımda yine denenir.
                     g.AralikKalan = 0f;
@@ -372,7 +375,7 @@ namespace Glowbite.Simulasyon
             switch (tur)
             {
                 case DusmanTuru.Bit:
-                    d.MaxCan = Sabitler.BitCan; d.XpDegeri = 1; d.TemasHasari = Sabitler.BitTemasHasar;
+                    d.MaxCan = KirilganSuru ? Sabitler.KirilganBitCan : Sabitler.BitCan; d.XpDegeri = 1; d.TemasHasari = Sabitler.BitTemasHasar;
                     break;
                 case DusmanTuru.Kosucu:
                     d.MaxCan = Sabitler.KosucuCan; d.XpDegeri = 2; d.TemasHasari = Sabitler.KosucuHasar; d.SaldiriSoguma = 1.4f;
@@ -387,7 +390,7 @@ namespace Glowbite.Simulasyon
                     d.MaxCan = Sabitler.TukurenCan; d.XpDegeri = 2; d.TemasHasari = Sabitler.TukurenTemasHasar; d.SaldiriSoguma = Sabitler.TukurenIlkBekleme;
                     break;
                 case DusmanTuru.Kazici:
-                    d.MaxCan = Sabitler.KaziciCan; d.XpDegeri = 3; d.TemasHasari = Sabitler.KaziciHasar; d.SaldiriSoguma = Sabitler.KaziciIlkBekleme;
+                    d.MaxCan = KirilganSuru ? Sabitler.KirilganKaziciCan : Sabitler.KaziciCan; d.XpDegeri = 3; d.TemasHasari = Sabitler.KaziciHasar; d.SaldiriSoguma = Sabitler.KaziciIlkBekleme;
                     d.Gomulu = true;
                     break;
                 case DusmanTuru.Anac:

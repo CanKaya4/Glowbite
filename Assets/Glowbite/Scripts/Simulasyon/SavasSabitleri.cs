@@ -293,6 +293,29 @@ namespace Glowbite.Simulasyon
         public int ZincirEsigi = 3;
         public int ZincirOdulAraligi = 5;
         public int ZincirOdulXp = 2;
+        // Kombo akışı: kurallar.json "flow" (test kilitler). Yalnız SektorHaritasi.KomboAkisi haritalarında.
+        public int AkisEsigi = 5;
+        public float AkisSaldiri = 0.10f;
+        public float AkisHareket = 0.06f;
+
+        // Bağımsız nişanda atış kilidi: kurallar.json "freeAim.shotHold" (test kilitler).
+        /// <summary>Atıştan sonra fener ve gövdenin atış yönünde kaldığı süre.</summary>
+        public float AtisKilidi = 0.12f;
+
+        // Bol, kırılgan sürü: kurallar.json "swarmProfile" (test kilitler). Yalnız SektorHaritasi.KirilganSuru haritalarında.
+        public int KirilganBitCan = 9;
+        public int KirilganKaziciCan = 14;
+        /// <summary>Kuşatmada saha bu sayının altına inince yeni sürü gelir.</summary>
+        public int KirilganTakviyeEsigi = 9;
+        public int KirilganTakviyeBit = 6;
+
+        // Karşılaşma evreleri: kurallar.json "encounter" (test kilitler). Yalnız SektorHaritasi.EvreSinirlari dolu haritalarda.
+        /// <summary>Kuşatmanın orta ve son evresi bu şarj oranlarında başlar.</summary>
+        public float EvreOrta = 0.35f;
+        public float EvreSon = 0.70f;
+        /// <summary>Başka türden bir tehdit sahadayken yenisi en çok bu kadar bekletilir.</summary>
+        public float TehditBekleme = 6f;
+        public float TehditAlani = 12f;
 
         // Çalıda gizlenme: kurallar.json "stealth" (test kilitler). Yalnız SektorHaritasi.Calilar dolu haritalarda.
         public float CaliYaricap = 1.1f;

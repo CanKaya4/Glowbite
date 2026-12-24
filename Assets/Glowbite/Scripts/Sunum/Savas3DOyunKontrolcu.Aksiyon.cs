@@ -29,6 +29,23 @@ namespace Glowbite.Sunum
             _durma = Mathf.Max(_durma, OlumDurmasi);
         }
 
+        /// <summary>
+        /// Atışın başlangıç noktası: silah ucunun yüksekliği ve ileri payı korunur, yana kaçıklığı atılır.
+        /// Böylece çizilen uçuş çizgisi yatayda simülasyonun atış yönüyle birebir aynıdır; yalnız yükseklik uca doğru eşitlenir.
+        /// </summary>
+        public static Vector3 EksenNamlusu(in DalgaOlayi o, Vector3 namlu)
+        {
+            if (o.Tur != DalgaOlayTuru.AtesEdildi && o.Tur != DalgaOlayTuru.AgirOkAtildi && o.Tur != DalgaOlayTuru.KureFirlatildi && o.Tur != DalgaOlayTuru.EkIgneAtildi) return namlu;
+            var fark = new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y);
+            float uzak = fark.magnitude;
+            if (uzak < 0.05f) return namlu;
+            Vector3 yon = fark / uzak, bas = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
+            float ileri = Mathf.Clamp(Vector3.Dot(namlu - bas, yon), 0.15f, Mathf.Max(0.15f, uzak * 0.6f));
+            Vector3 p = bas + yon * ileri;
+            p.y = namlu.y;
+            return p;
+        }
+
         private void AksiyonOlayi(in DalgaOlayi o, Vector3 namlu)
         {
             Vector3 bas = ZeminYuksekligi.Yer(o.Baslangic), hedef = ZeminYuksekligi.Yer(o.Hedef), yon = hedef - bas;

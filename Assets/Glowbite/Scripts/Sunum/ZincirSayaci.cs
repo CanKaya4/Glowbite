@@ -63,7 +63,7 @@ namespace Glowbite.Sunum
             return z;
         }
 
-        public void Guncelle(bool gorunur, int sayi, float sureOrani)
+        public void Guncelle(bool gorunur, int sayi, float sureOrani, bool akis = false)
         {
             if (gorunur != _gorunur)
             {
@@ -75,7 +75,8 @@ namespace Glowbite.Sunum
             _cizgi.sizeDelta = new Vector2(CizgiBoy * Mathf.Clamp01(sureOrani), 4f);
             if (sayi == _sayi) return;
             _sayi = sayi;
-            _yazi.SetText("x{0}", sayi);
+            // Akış sürerken saldırı ve yürüyüş hızlıdır: sayacın yanında yazar.
+            _yazi.SetText(akis ? "<size=38%>AKIŞ </size>x{0}" : "x{0}", sayi);
             Vur(0.16f);
         }
 

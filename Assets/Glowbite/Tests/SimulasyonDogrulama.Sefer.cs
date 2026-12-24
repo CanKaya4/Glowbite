@@ -159,8 +159,9 @@ namespace Glowbite.Tests
             for (int i = 0; i < h.Jeneratorler.Length; i++)
             {
                 DiziEsit(SayiDizisi(json, "copper" + (i + 1)), Duz(h.Jeneratorler[i].Hat), "copper");
-                if (h.Jeneratorler[i].KusatmaEki.Length > 0) DiziEsit(SayiDizisi(json, "siegeExtra" + (i + 1)), new List<float>(h.Jeneratorler[i].KusatmaEki), "siegeExtra");
+                DiziEsit(SayiDizisi(json, "siegePlan" + (i + 1)), new List<float>(h.Jeneratorler[i].KusatmaPlani), "siegePlan" + (i + 1));
             }
+            DiziEsit(SayiDizisi(json, "phaseLimits"), new List<float>(h.EvreSinirlari), "phaseLimits");
             DiziEsit(SayiDizisi(json, "packPlaces"), Duz(Array.ConvertAll(h.Suruler, x => x.Konum)), "packPlaces");
             for (int i = 0; i < h.Suruler.Length; i++) DiziEsit(SayiDizisi(json, "pack" + (i + 1)), new List<float>(h.Suruler[i].Uyeler), "pack" + (i + 1));
             for (int i = 0; i < h.Gezginler.Length; i++) DiziEsit(SayiDizisi(json, "roamers" + i), new List<float>(h.Gezginler[i]), "roamers" + i);

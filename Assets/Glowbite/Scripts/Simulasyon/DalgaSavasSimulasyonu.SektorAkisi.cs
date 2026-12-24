@@ -108,22 +108,22 @@ namespace Glowbite.Simulasyon
         // Öncü grup dalga başında çıktı; kalan bileşim kuşatma saatine yayılır.
         private void KusatmaDalgasiKur()
         {
+            _takviyeSoguma = Sabitler.KusatmaTakviyeAraligi;
+            if (KusatmaPlaniKur()) return;
             int duzen = SeferVar ? SeferKusatmaDuzeni : Harita.KusatmaDalgasi;
             // Seferde öncü grup yoktur: bekçi sürüsü zaten oradadır.
             GruplaraBol(DusmanTuru.Bit, Math.Max(0, DalgaAdedi(duzen, DusmanTuru.Bit) - (SeferVar ? 0 : Sabitler.KusatmaOncuBit)), _dogusSaat, 0);
             GruplaraBol(DusmanTuru.Kosucu, DalgaAdedi(duzen, DusmanTuru.Kosucu), _dogusSaat, 0);
             GruplaraBol(DusmanTuru.Kabuk, DalgaAdedi(duzen, DusmanTuru.Kabuk), _dogusSaat, 2);
-            if (SeferVar) SeferKusatmaEki();
-            _takviyeSoguma = Sabitler.KusatmaTakviyeAraligi;
         }
 
         // Alan boşaldıkça yuvalardan yeni Bit gelir; kuşatma boyunca bekleme anı oluşmaz.
         private void KusatmaTakviyesi(float dt)
         {
             _takviyeSoguma -= dt;
-            if (_takviyeSoguma > 0f || KusatmaKalan < Sabitler.YuvaUyari + 1f || CanliDusmanSayisi() >= SuruEsigi) return;
+            if (_takviyeSoguma > 0f || KusatmaKalan < Sabitler.YuvaUyari + 1f || CanliDusmanSayisi() >= (KirilganSuru ? Sabitler.KirilganTakviyeEsigi : SuruEsigi)) return;
             _takviyeSoguma = Sabitler.KusatmaTakviyeAraligi;
-            GrupEkle(DusmanTuru.Bit, Sabitler.KusatmaTakviyeBit, _dogusSaat);
+            GrupEkle(DusmanTuru.Bit, KirilganSuru ? Sabitler.KirilganTakviyeBit : Sabitler.KusatmaTakviyeBit, _dogusSaat);
         }
 
         private int CanliDusmanSayisi()

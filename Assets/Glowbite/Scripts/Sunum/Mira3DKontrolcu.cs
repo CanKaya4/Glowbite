@@ -70,15 +70,15 @@ namespace Glowbite.Sunum
         // Yumruk vuruşu olay anındadır: poz ilk 50 ms'de temasa varır. Sağ, sol, sonra bütün gövdeyle ağır darbe.
         private static readonly Vector4[] SagYumruk =
         {
-            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, -24f, 4f, 0.12f), new Vector4(0.10f, -24f, 4f, 0.12f), new Vector4(0.26f, 0f, 0f, 0f)
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, -24f, 6f, 0.20f), new Vector4(0.10f, -24f, 6f, 0.20f), new Vector4(0.26f, 0f, 0f, 0f)
         };
         private static readonly Vector4[] SolYumruk =
         {
-            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, 24f, 4f, 0.12f), new Vector4(0.10f, 24f, 4f, 0.12f), new Vector4(0.26f, 0f, 0f, 0f)
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, 24f, 6f, 0.20f), new Vector4(0.10f, 24f, 6f, 0.20f), new Vector4(0.26f, 0f, 0f, 0f)
         };
         private static readonly Vector4[] AgirYumruk =
         {
-            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, -34f, 8f, 0.28f), new Vector4(0.13f, -34f, 8f, 0.28f), new Vector4(0.32f, 0f, 0f, 0f)
+            new Vector4(0f, 0f, 0f, 0f), new Vector4(0.05f, -34f, 9f, 0.36f), new Vector4(0.13f, -34f, 9f, 0.36f), new Vector4(0.32f, 0f, 0f, 0f)
         };
         private static readonly Vector4[] HucumPozu =
         {
@@ -507,6 +507,21 @@ namespace Glowbite.Sunum
             if (!Akici || animator == null || !animator.isActiveAndEnabled) return;
             _tutma = Mathf.Max(_tutma, sure);
             animator.speed = 0f;
+        }
+
+        /// <summary>
+        /// Atış anı: gövde, namlu okunmadan önce atışın eksenine ve simülasyon noktasına oturur.
+        /// Dönüş hızı sınırı burada uygulanmaz; yoksa ok, gövdenin bakmadığı yöne çıkar.
+        /// </summary>
+        public void AtisKilidi(SimVektor2 konum, SimVektor2 yon)
+        {
+            if (!BakisGecerli(yon)) return;
+            _aci = _hedefAci = Mathf.Atan2(yon.X, yon.Y) * Mathf.Rad2Deg;
+            _yon = new Vector3(yon.X, 0f, yon.Y).normalized;
+            _nisanBekle = NisanBekletme;
+            _arkayaDonuyor = false;
+            transform.SetPositionAndRotation(ZeminYuksekligi.Yer(konum) + Vector3.up * Mathf.Max(0f, UcusYuksekligi), Quaternion.AngleAxis(_aci, Vector3.up));
+            if (_pivot != null) _pivot.localRotation = Quaternion.identity;
         }
 
         // Nişandayken hedefe, yürürken gidilen yöne döner; dururken son yönünü korur.

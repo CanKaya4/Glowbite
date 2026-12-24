@@ -102,6 +102,10 @@ namespace Glowbite.Sunum
                     OkIzi(namlu, hedef, true);
                     break;
 
+                case DalgaOlayTuru.EkIgneAtildi when _eksenAtis && VurusIsiklari.Aktif != null:
+                    VurusIsiklari.Aktif.Ok(namlu, null, hedef);
+                    break;
+
                 case DalgaOlayTuru.EkIgneAtildi:
                     IzEkle(bas + Vector3.up * 0.8f, hedef + Vector3.up * 0.5f, o.Kritik ? Safran : Krem, o.Kritik ? 0.2f : 0.12f, 0.2f, 0.07f, OkEgrisi);
                     if (o.Kritik) Isinlar(hedef, 6, 0.2f, 0.75f, Safran, 0.14f, 0.24f);

@@ -38,6 +38,8 @@ namespace Glowbite.Sunum
         private Vector3 _silahYer;
         private Quaternion _silahDonus;
         private float _tepme = TepmeSuresi, _tepmeGuc;
+        // Atış kilidi süresince silah ucu gövdenin baktığı eksene çevrilir (kurallar.json freeAim.shotHold ile aynı boy).
+        private const float HizaSuresi = 0.12f;
 
         public SilahTuru Silah => silah;
         public Animator Animator => animator;
@@ -79,11 +81,20 @@ namespace Glowbite.Sunum
         {
             if (_silah == null || _tepme >= TepmeSuresi) return;
             _silah.SetLocalPositionAndRotation(_silahYer, _silahDonus);
+            if (silah == SilahTuru.IgneTufegi) Hizala(_tepme <= HizaSuresi ? 1f : 1f - (_tepme - HizaSuresi) / (TepmeSuresi - HizaSuresi));
             float a = _tepmeGuc * Mathf.Exp(-TepmeSonum * _tepme) * (1f - _tepme / TepmeSuresi);
             _tepme += dt;
             if (_tepme >= TepmeSuresi) return;
             Vector3 ileri = transform.forward;
             _silah.SetPositionAndRotation(_silah.position - ileri * (TepmeGeri * a), Quaternion.AngleAxis(-TepmeAci * a, transform.right) * _silah.rotation);
+        }
+
+        private void Hizala(float pay)
+        {
+            Vector3 namlu = uc.position - _silah.position, ileri = transform.forward;
+            namlu.y = ileri.y = 0f;
+            if (namlu.sqrMagnitude < 0.01f || ileri.sqrMagnitude < 0.01f) return;
+            _silah.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(namlu, ileri, Vector3.up) * Mathf.Clamp01(pay), Vector3.up) * _silah.rotation;
         }
 
         /// <summary>1 sağ, 2 sol, 3 ikisi birden.</summary>

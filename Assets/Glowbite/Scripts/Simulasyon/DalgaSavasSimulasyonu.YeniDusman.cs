@@ -52,7 +52,7 @@ namespace Glowbite.Simulasyon
                 return true;
             }
 
-            if (d.SaldiriSoguma <= 0f && mesafe <= Sabitler.TukurenMenzil && TehlikeUygun(d, Sabitler.TukurenUyari + Sabitler.TukurenUcus))
+            if (d.SaldiriSoguma <= 0f && mesafe <= Sabitler.TukurenMenzil && TehditSirasiUygun(d) && TehlikeUygun(d, Sabitler.TukurenUyari + Sabitler.TukurenUcus))
             {
                 d.SaldiriHazirliyor = true;
                 d.UyariSuresi = Math.Max(MinUyariSuresi, Sabitler.TukurenUyari);

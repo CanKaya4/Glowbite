@@ -15,12 +15,14 @@ namespace Glowbite.Simulasyon
         /// <summary>Fenerin kilitlendiği tehdit; menzilde kimse yoksa null.</summary>
         public DusmanVarligi NisanHedefi { get; private set; }
 
-        private float _kalkis, _nisanKilit, _nisanBos;
+        private float _kalkis, _nisanKilit, _nisanBos, _atisKilit;
+        /// <summary>Gövde, fener ve silah son atışın yönünde kilitli (yalnız bağımsız nişanda).</summary>
+        public bool AtisKilitli => _atisKilit > 0f;
 
         private void KontrolSifirla()
         {
             NisanHedefi = null;
-            _kalkis = _nisanKilit = _nisanBos = 0f;
+            _kalkis = _nisanKilit = _nisanBos = _atisKilit = 0f;
         }
 
         // ---- Hareket ----
@@ -36,7 +38,7 @@ namespace Glowbite.Simulasyon
             }
             _kalkis = Math.Min(1f, _kalkis + dt / Sabitler.KalkisSuresi);
             OyuncuYon = niyet.Yon.Normalize();
-            OyuncuHiz = OyuncuYon * (Sabitler.OyuncuHiz * Math.Min(1f, niyet.Buyukluk / Sabitler.TamHizPayi) * _kalkis * (HizPatlamaKalan > 0f ? Sabitler.GolgeHizCarpani : 1f));
+            OyuncuHiz = OyuncuYon * (Sabitler.OyuncuHiz * Math.Min(1f, niyet.Buyukluk / Sabitler.TamHizPayi) * _kalkis * (HizPatlamaKalan > 0f ? Sabitler.GolgeHizCarpani : 1f) * (AkisSuruyor ? 1f + Sabitler.AkisHareket : 1f));
         }
 
         // ---- Bağımsız nişan ----
@@ -47,6 +49,8 @@ namespace Glowbite.Simulasyon
             DusmanVarligi yeni = NisanSec();
             if (yeni != NisanHedefi) _nisanKilit = Sabitler.NisanSadakat;
             NisanHedefi = yeni;
+            // Ok yoldayken ışık ve gövde başka hedefe kaymaz.
+            if (_atisKilit > 0f) { _atisKilit -= dt; return; }
 
             SimVektor2 hedefYon;
             if (yeni != null)

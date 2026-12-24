@@ -312,12 +312,12 @@ namespace Glowbite.Sunum
         private void HavuzKur()
         {
             if (_havuz == null) _havuz = new GameObject("DusmanHavuzu").AddComponent<DusmanHavuzu>();
-            _havuz.Hazirla(bitPrefab, 52);
+            _havuz.Hazirla(bitPrefab, 60);
             if (yuvalar == null) return;
             _havuz.Hazirla(yuvalar.KabukPrefab, 12);
             _havuz.Hazirla(yuvalar.KosucuPrefab, 8);
             _havuz.Hazirla(yuvalar.TukurenPrefab, 4);
-            _havuz.Hazirla(yuvalar.KaziciPrefab, 3);
+            _havuz.Hazirla(yuvalar.KaziciPrefab, 5);
             _havuz.Hazirla(yuvalar.AvciPrefab, 1);
             _havuz.Hazirla(yuvalar.DikenliPrefab, 4);
             _havuz.Hazirla(yuvalar.GuvePrefab, 6);
@@ -429,7 +429,7 @@ namespace Glowbite.Sunum
                 // Kart ve sonuç panelinin altında kalır.
                 if (skilButonu != null && skilButonu.transform.parent == ebeveyn) _zincir.transform.SetSiblingIndex(skilButonu.transform.GetSiblingIndex());
             }
-            _zincir.Guncelle(gorunur, _sim.ZincirSayisi, _sim.ZincirKalan / _sim.Sabitler.ZincirSuresi);
+            _zincir.Guncelle(gorunur, _sim.ZincirSayisi, _sim.ZincirKalan / _sim.Sabitler.ZincirSuresi, _sim.AkisSuruyor);
         }
 
         // Lanet sefer sonuna dek sürer: sol üstte tek sade satır, koşu yenilenince söner.
@@ -510,6 +510,8 @@ namespace Glowbite.Sunum
             {
                 if (_olaylar[i].Tur == DalgaOlayTuru.DusmanOldu) _buKareOlenler.Add(_olaylar[i].HedefId);
             }
+            // Atış olayları işlenmeden önce gövde atış eksenine oturur: namlu eski pozdan okunmaz.
+            if (_sim.AtisKilitli && mira3D != null) mira3D.AtisKilidi(_sim.OyuncuKonum, _sim.FenerYon);
             for (int i = 0; i < _olaylar.Count; i++) OlayIsle(_olaylar[i]);
 
             // Koşu bu karede bittiyse sonuç pozu ve kapanan uyarılar ezilmesin.
@@ -788,6 +790,7 @@ namespace Glowbite.Sunum
         private void OlayIsle(DalgaOlayi o)
         {
             Vector3 namlu = mira3D != null ? mira3D.NamluKonumu() : ZeminYuksekligi.Yer(o.Baslangic, 0.9f);
+            if (_sim.BagimsizNisan) namlu = EksenNamlusu(o, namlu);
             _yetenek.OlayIsle(o, namlu, ZeminYuksekligi.Yer(_sim.OyuncuKonum));
 
             switch (o.Tur)
@@ -1649,6 +1652,8 @@ namespace Glowbite.Sunum
             if (kartGorunumu == null) return;
             ZincirGuncelle(false);
             if (OrmanCilasi) skilButonu?.GorunurAyarla(false);
+            // Kart açıkken oyun döngüsü HUD'a uğramaz: rozet, başlıkla aynı seviyeyi burada alır.
+            if (OrmanCilasi) HudGuncelle();
             if (OrmanCilasi) kartGorunumu.Goster(_sim, i => ses?.KartAcilisCal(i), OrmanKartAraligi);
             else kartGorunumu.Goster(_sim);
         }

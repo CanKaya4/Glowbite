@@ -24,12 +24,16 @@ namespace Glowbite.Simulasyon
         public float FenerAcisi => (ParlamaSuruyor ? Sabitler.FenerGenisAci : Sabitler.FenerAci) * LanetCarpani;
         public float FenerMenzili => Sabitler.FenerMenzil;
 
-        /// <summary>Gövdenin baktığı yön: fenerle aynı; yalnız koni dışındaki acil hedefe vururken ona döner.</summary>
+        /// <summary>
+        /// Gövdenin baktığı yön: fenerle aynı; yalnız koni dışındaki acil hedefe vururken ona döner.
+        /// Bağımsız nişanda atış feneri de döndürür, bu yüzden ikisi hiç ayrılmaz.
+        /// </summary>
         public SimVektor2 GovdeYonu
         {
             get
             {
                 if (!FenerKisiti) return OyuncuBakis;
+                if (BagimsizNisan) return FenerYon;
                 return Nisanda && SimVektor2.Nokta(_nisanYon, FenerYon) < YariAciKosinusu(FenerAcisi) ? _nisanYon : FenerYon;
             }
         }

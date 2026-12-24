@@ -36,7 +36,7 @@ namespace Glowbite.Sunum
         {
             public readonly Vector3[] Yol = new Vector3[NoktaTavan];
             public int Adet;
-            public float En0, EnOrta, En1, Sure, Gecen, Supurme, Hale;
+            public float En0, EnOrta, En1, Sure, Gecen, Supurme, Hale, Kuyruk;
             public Color Bas, Son, HaleRenk;
             // Uç hedefe bağlıysa böcek itilirken ark kabuktan kopmaz. Pay: 0 yalnız uç, 1 bütün şerit.
             public Transform Bagli;
@@ -192,6 +192,9 @@ namespace Glowbite.Sunum
             Vector3 uc = merkez + yon * (yaricap * 0.72f) + Vector3.up * 0.7f;
             if (agir) Dikenler(uc, yon, 5, 0.7f, Camgobegi, CamgobegiHale);
             KivilcimSac(uc, yon, agir ? 12 : 5, Camgobegi, agir ? 4.8f : 3.2f, 0.028f);
+            // Ağır eldivenin havayı itişi: yumruğun önünde açılıp sönen kısa sıcak dalga.
+            KoniDalgasi(merkez + yon * (yaricap * 0.30f), yon, agir ? 120f : 74f, yaricap * (agir ? 1.05f : 0.78f), agir ? 0.24f : 0.16f, agir ? 0.085f : 0.052f, Altin, AltinHale, 0.03f);
+            Yildiz(uc, agir ? 0.72f : 0.42f, agir ? 0.14f : 0.10f, Altin, AltinHale, 0.03f);
         }
 
         /// <summary>Tohum Asası: çarpmada açılan kısa filiz dikenleri.</summary>
@@ -344,6 +347,7 @@ namespace Glowbite.Sunum
             s.Bas = bas; s.Son = son;
             s.Hale = hale; s.HaleRenk = haleRenk;
             s.Supurme = 0f;
+            s.Kuyruk = 0f;
             s.Bagli = null;
             s.Acilis = 1f;
             return s;
@@ -391,7 +395,7 @@ namespace Glowbite.Sunum
             if (t >= 1f) { s.Sure = -1f; s.Bagli = null; return; }
             Vector3 fark = s.Bagli != null ? s.Bagli.position - s.BagliIlk : Vector3.zero;
             float sonme = (1f - t * t) * (0.86f + 0.14f * Mathf.Sin(s.Gecen * 170f));
-            float bas = s.Supurme > 0f ? Mathf.Clamp01(s.Gecen / s.Supurme) * 1.25f : 9f;
+            float bas = s.Supurme > 0f ? (s.Kuyruk > 0f ? s.Gecen / s.Supurme : Mathf.Clamp01(s.Gecen / s.Supurme) * 1.25f) : 9f;
             if (s.Hale > 0f) Bant(s, bakis, fark, sonme * 0.34f, bas, s.Hale, true);
             Bant(s, bakis, fark, sonme, bas, 1f, false);
             s.Gecen += dt;
@@ -411,7 +415,7 @@ namespace Glowbite.Sunum
                 if (s.Acilis < 1f) p = ZeminYuksekligi.Oturt(s.Merkez + (p - s.Merkez) * buyume, s.Yukseklik);
                 float en = (u < 0.5f ? Mathf.Lerp(s.En0, s.EnOrta, u * 2f) : Mathf.Lerp(s.EnOrta, s.En1, u * 2f - 1f)) * enCarpan * (hale ? 1f : 0.5f);
                 // Süpürme: ışık başı ilerler, arkasında kuyruk söner.
-                float iz = bas > 2f ? 1f : u > bas ? 0f : 0.25f + 0.75f * Mathf.Clamp01(1f - (bas - u) * 1.1f);
+                float iz = s.Kuyruk > 0f ? (u > bas ? 0f : Mathf.Clamp01(1f - (bas - u) / s.Kuyruk)) : bas > 2f ? 1f : u > bas ? 0f : 0.25f + 0.75f * Mathf.Clamp01(1f - (bas - u) * 1.1f);
                 Color c = hale ? s.HaleRenk : Color.LerpUnclamped(s.Bas, s.Son, u);
                 c.a = alfa * iz;
                 Color kenar = c;

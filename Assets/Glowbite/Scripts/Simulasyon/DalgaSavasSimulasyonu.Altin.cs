@@ -159,6 +159,11 @@ namespace Glowbite.Simulasyon
         /// <summary>Zincir ekranda: en az üç art arda ölüm veya kasayla çoklu ölüm.</summary>
         public bool ZincirGorunur { get; private set; }
 
+        /// <summary>Kombo akışı: zincir eşiğin üstünde sürdükçe saldırı ve yürüyüş hızlanır; zincir kopunca biter.</summary>
+        public bool AkisSuruyor => Harita != null && Harita.KomboAkisi && ZincirSayisi >= Sabitler.AkisEsigi;
+        /// <summary>Kartların saldırı hızı ile kombo akışının çarpımı; ana silahın soğuması buna bölünür.</summary>
+        public float SaldiriTemposu => SaldiriHizCarpani * (AkisSuruyor ? 1f + Sabitler.AkisSaldiri : 1f);
+
         private void ZincirSifirla()
         {
             ZincirSayisi = 0;

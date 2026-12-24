@@ -61,7 +61,7 @@ namespace Glowbite.Simulasyon
                     case SilahTuru.IgneTufegi: return _atisSayaci % Sabitler.AgirOkHerKac;
                     case SilahTuru.KokCekici: return (CekicYaySayaci + Sabitler.KiranHerKac - (_cekicBekliyor ? 1 : 0)) % Sabitler.KiranHerKac;
                     case SilahTuru.IsikEldiveni: return _yumrukSayaci % KomboBoyu;
-                    default: return Sabitler.ZincirSicrama * (1f - Math.Min(1f, Math.Max(0f, _atesSoguma * SaldiriHizCarpani / AsaPeriyodu)));
+                    default: return Sabitler.ZincirSicrama * (1f - Math.Min(1f, Math.Max(0f, _atesSoguma * SaldiriTemposu / AsaPeriyodu)));
                 }
             }
         }
@@ -201,7 +201,7 @@ namespace Glowbite.Simulasyon
                     DusmanVurdu(d, Sabitler.DikenliHasar, d.HedefNokta, olaylar);
                 return true;
             }
-            if (d.SaldiriSoguma <= 0f && mesafe <= Sabitler.DikenliKilitMesafe && TehlikeUygun(d, Sabitler.DikenliUyari))
+            if (d.SaldiriSoguma <= 0f && mesafe <= Sabitler.DikenliKilitMesafe && TehditSirasiUygun(d) && TehlikeUygun(d, Sabitler.DikenliUyari))
             {
                 d.SaldiriHazirliyor = true;
                 d.UyariSuresi = d.UyariKalan = Sabitler.DikenliUyari;
@@ -290,7 +290,7 @@ namespace Glowbite.Simulasyon
             mesafe = fark.Uzunluk;
             SimVektor2 yon = mesafe > 1e-4f ? fark / mesafe : d.BakinisYon;
             if (biliyor && d.SaldiriSoguma <= 0f && !itiliyor && mesafe <= Sabitler.GuveMenzil && mesafe > 0.6f &&
-                GuveSirasiUygun(d) && NoktaTehlikesiUygun(d, Sabitler.GuveUyari))
+                GuveSirasiUygun(d) && TehditSirasiUygun(d) && NoktaTehlikesiUygun(d, Sabitler.GuveUyari))
             {
                 d.SaldiriHazirliyor = d.HucumHazirligi = true;
                 d.UyariSuresi = d.UyariKalan = Sabitler.GuveUyari;

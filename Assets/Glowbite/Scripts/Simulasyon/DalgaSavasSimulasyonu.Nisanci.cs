@@ -149,7 +149,7 @@ namespace Glowbite.Simulasyon
             if (!HatHedefi(OyuncuKonum, menzil, enCok, out SimVektor2 yon, _enIyiHat, true)) return false;
 
             _atisSayaci++;
-            _atesSoguma = TohumPeriyodu / SaldiriHizCarpani;
+            _atesSoguma = TohumPeriyodu / SaldiriTemposu;
             SimVektor2 uc = OkUcu(OyuncuKonum, yon, menzil, _enIyiHat, enCok);
             NisanAl(uc);
             AnaDonguBaslat();
@@ -165,7 +165,7 @@ namespace Glowbite.Simulasyon
             if (hedef == null)
             {
                 if (!KoseHedefi(menzil)) return false;
-                _atesSoguma = IgnePeriyodu / SaldiriHizCarpani;
+                _atesSoguma = IgnePeriyodu / SaldiriTemposu;
                 NisanAl(Harita.Kose);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, 0, OyuncuKonum, Harita.Kose, IgneHasari));
                 KoseyiAc(olaylar);
@@ -190,10 +190,12 @@ namespace Glowbite.Simulasyon
             int hasar = agir ? AgirOkHasari : IgneHasari;
 
             _atisSayaci++;
-            _atesSoguma = IgnePeriyodu / SaldiriHizCarpani;
-            NisanAl(hedef.Konum);
+            _atesSoguma = IgnePeriyodu / SaldiriTemposu;
+            // Bağımsız nişanda gövde, okun gerçekten uçtuğu hatta döner; hat ilk hedefin ortasından geçmeyebilir.
+            SimVektor2 nisan = BagimsizNisan ? uc : hedef.Konum;
+            NisanAl(nisan);
             AnaDonguBaslat();
-            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, hasar, agir));
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, nisan, hasar, agir));
             if (delici)
             {
                 if (ark) olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DeliciArkAtisi, hedef.Id, OyuncuKonum, uc, _enIyiHat.Count, true));
@@ -216,7 +218,7 @@ namespace Glowbite.Simulasyon
         {
             if (!CifteIgneAktif) return;
             float menzil = SilahMenzili;
-            DusmanVarligi hedef = HedefSec(menzil);
+            DusmanVarligi hedef = EkOkHedefi(menzil);
             if (hedef == null) return;
             _igneSayaci++;
 
@@ -262,6 +264,27 @@ namespace Glowbite.Simulasyon
                 DusmanVarligi sekme = EnYakin(hedefYeri, SekmeMenzili, hedef);
                 if (sekme != null) EkOk(sekme, hedefYeri, OranliHasar(IgneOkHasari, SekmeGucu), false, olaylar);
             }
+        }
+
+        // Ek ok ana atışla aynı yöne çıkar: hat üstündeki ilk böceğe, yoksa atış yönüne en yakın açıdakine. Yakın dövüşte en yakına.
+        private DusmanVarligi EkOkHedefi(float menzil)
+        {
+            if (!BagimsizNisan || Silah != SilahTuru.IgneTufegi && Silah != SilahTuru.TohumAsasi) return HedefSec(menzil);
+            DusmanVarligi en = null;
+            float enPuan = float.MaxValue;
+            for (int i = 0; i < Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = Dusmanlar[i];
+                if (!d.Hayatta || d.Gomulu || !Aydinlik(d)) continue;
+                SimVektor2 ara = d.Konum - OyuncuKonum;
+                float uzaklik = ara.Uzunluk;
+                if (uzaklik > menzil) continue;
+                float boyunca = SimVektor2.Nokta(ara, FenerYon), yanal = Math.Abs(ara.X * FenerYon.Y - ara.Y * FenerYon.X);
+                // Önce hattakiler (yakından uzağa), sonra açıya göre ötekiler.
+                float puan = boyunca > 0f && yanal <= d.Yaricap ? boyunca : 100f - 50f * boyunca / Math.Max(1e-3f, uzaklik);
+                if (puan < enPuan) { enPuan = puan; en = d; }
+            }
+            return en;
         }
 
         private void EkOk(DusmanVarligi d, SimVektor2 kaynak, int hasar, bool kritik, List<DalgaOlayi> olaylar)

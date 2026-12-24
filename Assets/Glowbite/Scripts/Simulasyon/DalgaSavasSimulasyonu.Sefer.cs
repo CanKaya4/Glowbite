@@ -52,7 +52,7 @@ namespace Glowbite.Simulasyon
 
         private readonly List<bool> _suruCikti = new List<bool>(16);
         private float _gezginKalan, _temizlikKalan, _hasarsiz, _iyilesme, _hedefeEnYakin;
-        private int _gezginSirasi, _gezginSayisi;
+        private int _gezginSirasi, _gezginSayisi, _gezginEvre;
         private float _altinEsik1, _altinEsik2;
 
         private void JeneratorleriKur()
@@ -110,6 +110,7 @@ namespace Glowbite.Simulasyon
             _temizlikKalan = Sabitler.SeferTemizlik;
             for (int i = Dusmanlar.Count - 1; i >= 0; i--) if (!Dusmanlar[i].Hayatta) Dusmanlar.RemoveAt(i);
             for (int i = Kristaller.Count - 1; i >= 0; i--) if (Kristaller[i].Toplandi) Kristaller.RemoveAt(i);
+            if (KirilganSuru) UzakSuruleriKaldir(olaylar);
         }
 
         // Sürü, kadrajın dışındayken yerinde uyur bulunur; bir kez çıkar.
@@ -132,10 +133,36 @@ namespace Glowbite.Simulasyon
                         float r = sira == 0 ? 0f : 0.55f + 0.42f * (float)Math.Sqrt(sira);
                         TekDogur(tur, EngellerdenCikar(s.Konum + new SimVektor2((float)Math.Cos(a), (float)Math.Sin(a)) * r, TurYaricapi(tur) + 0.15f));
                         Uyut(Dusmanlar[Dusmanlar.Count - 1]);
+                        Dusmanlar[Dusmanlar.Count - 1].SuruNo = i + 1;
                     }
                 }
             }
         }
+
+        // Dokunulmadan geride bırakılan sürü sahadan kalkar ve oyuncu dönerse aynı yerde bulunur: kalabalık haritada
+        // saha sayısı sınırlı kalır. Uyanmış, eksilmiş veya yaralanmış sürü kalkmaz.
+        private void UzakSuruleriKaldir(List<DalgaOlayi> olaylar)
+        {
+            for (int s = 0; s < _suruCikti.Count; s++)
+            {
+                SuruTanimi t = Harita.Suruler[s];
+                if (!_suruCikti[s] || SimVektor2.Mesafe(t.Konum, OyuncuKonum) <= Sabitler.SuruCikisMenzili + SuruKalkmaPayi) continue;
+                int tam = 0, uyuyan = 0;
+                for (int k = 1; k < t.Uyeler.Length; k += 2) tam += (int)t.Uyeler[k];
+                for (int i = 0; i < Dusmanlar.Count; i++)
+                    if (Dusmanlar[i].SuruNo == s + 1 && Dusmanlar[i].Hayatta && Dusmanlar[i].Algi == DusmanAlgisi.Uyku && Dusmanlar[i].Can == Dusmanlar[i].MaxCan) uyuyan++;
+                if (uyuyan < tam) continue;
+                _suruCikti[s] = false;
+                for (int i = Dusmanlar.Count - 1; i >= 0; i--)
+                {
+                    if (Dusmanlar[i].SuruNo != s + 1) continue;
+                    olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DusmanCekildi, Dusmanlar[i].Id, OyuncuKonum, Dusmanlar[i].Konum, 0));
+                    Dusmanlar.RemoveAt(i);
+                }
+            }
+        }
+
+        private const float SuruKalkmaPayi = 2f;
 
         // Yol boş kalmaz ama bitmez de değildir: her yolun gezgin sayısı sınırlıdır.
         private void GezginIlerlet(float dt)
@@ -144,7 +171,9 @@ namespace Glowbite.Simulasyon
             _gezginKalan -= dt;
             if (_gezginKalan > 0f || BekleyenDusmanSayisi > 0) return;
             if (_gezginSayisi >= Sabitler.GezginEnCok || CanliDusmanSayisi() - UyuyanSayisi >= SuruEsigi) return;
-            float[] plan = Harita.Gezginler[Math.Min(GeceTehdidi, Harita.Gezginler.Length - 1)];
+            int evre = Math.Min(Harita.EvreSinirlari.Length > 0 ? (int)KarsilasmaEvresi : GeceTehdidi, Harita.Gezginler.Length - 1);
+            if (evre != _gezginEvre) { _gezginEvre = evre; _gezginSirasi = 0; }
+            float[] plan = Harita.Gezginler[evre];
             int k = _gezginSirasi++ % (plan.Length / 2) * 2;
             _gezginSayisi++;
             GrupEkle((DusmanTuru)(int)plan[k], (int)plan[k + 1], _dogusSaat);
@@ -244,13 +273,6 @@ namespace Glowbite.Simulasyon
             SimVektor2 uc = j.Hat.Length > 0 ? j.Hat[j.Hat.Length - 1] : j.Konum;
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.JeneratorOduluVerildi, j.Id, j.Konum, OyuncuKonum, j.Odul == JeneratorOdulu.EkPolen ? Sabitler.JeneratorEkPolen : OyuncuMaxCan));
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.IsikAgiYandi, j.Id, j.Konum, uc, GeceTehdidi));
-        }
-
-        /// <summary>Uyanınca başlayan kuşatmanın bileşimi: ortak düzen + jeneratöre özgü ek.</summary>
-        private void SeferKusatmaEki()
-        {
-            float[] ek = Harita.Jeneratorler[AktifJeneratorSirasi].KusatmaEki;
-            for (int i = 0; i + 1 < ek.Length; i += 2) GruplaraBol((DusmanTuru)(int)ek[i], (int)ek[i + 1], _dogusSaat, 1);
         }
 
         // Kart seçildi: sonraki yol veya Tokmak başlar. Sağ kalanlar ve uyuyanlar yerinde kalır.

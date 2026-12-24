@@ -199,6 +199,8 @@ namespace Glowbite.Simulasyon
 
         /// <summary>Jeneratör sesine uyanan böceğin oyuncudan önce jeneratöre koştuğu süre.</summary>
         public float AkinKalan;
+        /// <summary>Haritadaki sürü tanımının sırası + 1; sürüden gelmeyende 0.</summary>
+        internal int SuruNo;
     }
 
     public sealed class XpKristali
@@ -942,7 +944,7 @@ namespace Glowbite.Simulasyon
                 }
 
                 if (d.Tur == DusmanTuru.Kosucu && d.SaldiriSoguma <= 0f && !itiliyor && mesafe <= Sabitler.KosucuHamleMenzil &&
-                    NoktaTehlikesiUygun(d, KosucuUyariSuresi) && KosucuSirasiUygun(d) && HatAcik(d.Konum, OyuncuKonum, d.Yaricap) && HucumHazirla(d, yon, olaylar))
+                    NoktaTehlikesiUygun(d, KosucuUyariSuresi) && KosucuSirasiUygun(d) && TehditSirasiUygun(d) && HatAcik(d.Konum, OyuncuKonum, d.Yaricap) && HucumHazirla(d, yon, olaylar))
                 {
                     continue;
                 }
@@ -1129,7 +1131,7 @@ namespace Glowbite.Simulasyon
                 if (MenzilliSilah)
                 {
                     bool tohum = Silah == SilahTuru.TohumYayi;
-                    _atesSoguma = (tohum ? TohumPeriyodu : IgnePeriyodu) / SaldiriHizCarpani;
+                    _atesSoguma = (tohum ? TohumPeriyodu : IgnePeriyodu) / SaldiriTemposu;
                     olaylar?.Add(new DalgaOlayi(tohum ? DalgaOlayTuru.TohumOkuAtildi : DalgaOlayTuru.AtesEdildi,
                         0, OyuncuKonum, kasa.Konum, tohum ? 0 : IgneHasari));
                     KasaAtesle(kasa, olaylar);
@@ -1166,7 +1168,7 @@ namespace Glowbite.Simulasyon
 
         private void CekicHazirla(int hedefId, SimVektor2 nisan, float menzil, List<DalgaOlayi> olaylar)
         {
-            _atesSoguma = CekicPeriyodu / SaldiriHizCarpani;
+            _atesSoguma = CekicPeriyodu / SaldiriTemposu;
             CekicYaySayaci++;
             _cekicBekliyor = true;
             _cekicKalan = CekicTemasGecikmesiSn;
@@ -1373,6 +1375,10 @@ namespace Glowbite.Simulasyon
             if (yon.UzunlukKare < 1e-6f) return;
             _nisanYon = yon;
             _nisanKalan = NisanTutmaSn;
+            if (!BagimsizNisan) return;
+            // Atış, gövde ve ışık tek eksendir: fener atış anında hedefe oturur, geriden gelmez.
+            FenerYon = yon;
+            _atisKilit = Sabitler.AtisKilidi;
         }
 
         /// <summary>Risk: alanda beklemek gerekir ve ilk temas takviye çağırır. Ödül: kuzey bölgesi, can ve kart.</summary>

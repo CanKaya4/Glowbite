@@ -28,3 +28,7 @@ Yalnız kalıcı mimari kararlar. Değiştirmek için kullanıcı onayı gerekir
    - **Uyarı istisnası:** Dikenli `0,75 sn`, Karanlık Güve `0,6 sn` uyarı verir (dar alan, tek hedef). Boss ve diğer alan saldırıları `≥ 0,85 sn` kalır.
    - **Pasifler:** 3. atış Delici Ağır Ok (1,8x), asa vuruşu 3 böceğe kadar azalan zincir (top sekmesinin yerine), 3. savuruş 360° Kıran Savurma (fener konisi aranmaz), 4. yumruk Gölge Patlaması + 1,5 sn hız; eldiven kombosu burada 4 vuruştur. Final süresi korunsun diye Tokmak canı bu haritada 1,75x.
    - Dikenli ve Güve İntikam Böceği olmaz. Güve engel ve merdivenden etkilenmez. Öldürücü ve pasif vuruşlardaki `25–35 ms` duraklama (kullanıcı kararı 2026-12-24) simülasyon adımını bekletir, `timeScale` değişmez.
+14. **Atış Kilidi, Sürü Dengesi ve Kart Dili (yalnız Orman Geçidi seferi, kullanıcı kararı 2026-12-24):** `SektorHaritasi.KirilganSuru`, `KomboAkisi` ve `EvreSinirlari` ile açılır; `CamSera_Savas` değerleri değişmez.
+   - Atış anında gövde, silah ucu, fener ve mermi tek yöne kilitlenir. Işık Eldiveni = dövmeli `Barbarian`, Kök Sopası = `Knight`.
+   - Evreler: %0–35 sürü ve az Koşucu; %35–70 sürü ile aralıklı Tüküren veya Güve; %70–100 Kabuk veya Dikenli önderliğinde sıkışma. Zincir x5+ sürerken +%10 saldırı, +%6 yürüyüş hızı.
+   - **Madde 9 istisnası:** Orman kart ekranı petrol cam yerine obsidyen zemin ve antika pirinç çerçeve kullanır; türü neon renk değil yazı ayırır.

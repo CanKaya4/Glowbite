@@ -166,21 +166,33 @@ namespace Glowbite.EditorAraclari
 
         private static void KartEkrani(KartSecimGorunumu gorunum)
         {
-            Sprite zemin = HudCiz("KartCam", 160, 160, 60, p => CamPanel(p, 160f, 160f, 34f, 0.94f, 2f, 0.50f));
-            Sprite altin = HudCiz("KartCamEvrim", 160, 160, 60, p => CamPanel(p, 160f, 160f, 34f, 0.95f, 3f, 1f, "#3A2F1C", "#17140F"));
-            Sprite maske = HudCiz("KartMaske", 96, 96, 40, p => ArayuzV3.Katman(Color.clear, Color.white, ArayuzV3.Kutucuk(p, new Vector2(48f, 48f), new Vector2(47.5f, 47.5f), 34f)));
+            string hatali = KartMetni.Uyusmayan();
+            if (hatali != null) throw new InvalidOperationException("Kart kisa metni kuralla uyusmuyor: " + hatali);
+            Sprite zemin = HudCiz("KartCam", 192, 192, 72, p => Obsidyen(p, 192f, false));
+            Sprite altin = HudCiz("KartCamEvrim", 192, 192, 72, p => Obsidyen(p, 192f, true));
+            Sprite maske = HudCiz("KartMaske", 96, 96, 40, p => ArayuzV3.Katman(Color.clear, Color.white, Pahli(p, 48f, 47f, KartPah)));
+            Sprite madalyon = HudCiz("KartMadalyon", 256, 256, 0, Madalyon);
+            // Evrim satırı: kartla aynı kesik köşeli, içi sıcak koyu pirinç plaka.
+            Sprite plaka = HudCiz("KartPlaka", 64, 64, 24, p =>
+            {
+                float d = Pahli(p, 32f, 31f, 11f);
+                Color c = Color.Lerp(ArayuzV3.Hex("#3A2510"), ArayuzV3.Hex("#6E481C"), p.y / 64f);
+                c = Color.Lerp(c, Pirinc_(p, 64f, 2f), Mathf.Clamp01(1.9f - Mathf.Abs(d + 2f)));
+                c.a = Mathf.Clamp01(0.5f - d);
+                return c;
+            });
+            Sprite raptiye = HudCiz("KartRaptiye", 96, 96, 0, Raptiye);
             // Kartın dışına taşan ışık: kenarda ince parlak çizgi, dışa doğru yumuşak sönüş.
             Sprite tasma = HudCiz("KartIsik", 224, 224, 90, p =>
             {
-                float d = ArayuzV3.Kutucuk(p, new Vector2(112f, 112f), new Vector2(72f, 72f), 34f);
+                float d = Pahli(p, 112f, 72f, KartPah);
                 float a = d > 0f ? 0.80f * Mathf.Exp(-d * d / 230f) * Mathf.Clamp01((39f - d) / 10f) : Mathf.Exp(d / 2.2f);
                 return new Color(1f, 1f, 1f, Mathf.Clamp01(a));
             });
-            Sprite cubuk = HudCiz("Cubuk", 8, 32, 0, p => ArayuzV3.Katman(Color.clear, Color.white, ArayuzV3.Kutucuk(p, new Vector2(4f, 16f), new Vector2(4f, 16f), 4f)), new Vector4(0f, 6f, 0f, 6f));
             var nokta = AssetDatabase.LoadAssetAtPath<Sprite>(HudKlasor + "UI_Nokta.png");
 
             Transform kok = gorunum.transform;
-            HudBul(kok, "Karartma").GetComponent<Image>().color = Saydam("#0A1016", 0.86f);
+            HudBul(kok, "Karartma").GetComponent<Image>().color = Saydam("#07090C", 0.90f);
             RectTransform ic = HudBul(kok, "Icerik");
             RectTransform elmas = HudBul(ic, "Elmas"), baslik = HudBul(ic, "SeviyeBaslik"), altBaslik = HudBul(ic, "AltBaslik");
             HudKoy(elmas, SolUst, Orta, new Vector2(540f, -238f), new Vector2(40f, 48f));
@@ -201,6 +213,10 @@ namespace Glowbite.EditorAraclari
             so.FindProperty("normalZemin").objectReferenceValue = zemin;
             so.FindProperty("altinZemin").objectReferenceValue = altin;
             so.FindProperty("kartMaskesi").objectReferenceValue = maske;
+            so.FindProperty("pinSimgesi").objectReferenceValue = raptiye;
+            SerializedProperty dal = so.FindProperty("dalIkonlari"), oyma = so.FindProperty("oymaIkonlari");
+            oyma.arraySize = dal.arraySize;
+            for (int i = 0; i < dal.arraySize; i++) oyma.GetArrayElementAtIndex(i).objectReferenceValue = Oyma((Sprite)dal.GetArrayElementAtIndex(i).objectReferenceValue);
             SerializedProperty ekler = so.FindProperty("ekler");
             ekler.arraySize = 3;
             const float Sol = 296f, En = 648f, OrtaX = Sol + En * 0.5f;
@@ -212,36 +228,142 @@ namespace Glowbite.EditorAraclari
                 z.type = Image.Type.Sliced;
                 Image isik = Resim(kart, "SecimIsigi", tasma, Color.clear, Orta, Orta, Vector2.zero, kart.sizeDelta + new Vector2(80f, 80f));
                 isik.transform.SetSiblingIndex(0);
-                Image serit = Resim(kart, "TurSeridi", cubuk, Color.white, SolOrta, Orta, new Vector2(25f, 0f), new Vector2(8f, 244f));
-                serit.transform.SetSiblingIndex(1);
+                Transform eskiSerit = kart.Find("TurSeridi");
+                if (eskiSerit != null) Object.DestroyImmediate(eskiSerit.gameObject);
                 HudBul(kart, "Ayrac").gameObject.SetActive(false);
-                HudKoy(HudBul(kart, "IkonParilti"), SolUst, Orta, new Vector2(164f, -166f), new Vector2(280f, 280f));
-                HudKoy(HudBul(kart, "IkonKutusu"), SolUst, Orta, new Vector2(164f, -166f), new Vector2(208f, 208f));
-                HudBul(kart, "IkonKutusu/Ikon").sizeDelta = new Vector2(-46f, -46f);
+                HudBul(kart, "IkonParilti").gameObject.SetActive(false);
+                RectTransform kutu = HudBul(kart, "IkonKutusu"), simge = HudBul(kart, "IkonKutusu/Ikon");
+                HudKoy(kutu, SolUst, Orta, new Vector2(160f, -166f), new Vector2(222f, 222f));
+                var madalya = kutu.GetComponent<Image>();
+                madalya.sprite = madalyon;
+                madalya.type = Image.Type.Simple;
+                madalya.color = Color.white;
+                simge.sizeDelta = new Vector2(-112f, -112f);
+                simge.GetComponent<Image>().color = Color.white;
+                // Oyma: simgenin altında koyu, üstünde ışık alan ince kenar.
+                foreach (Shadow eskiGolge in simge.GetComponents<Shadow>()) Object.DestroyImmediate(eskiGolge);
+                foreach ((string renk, float a, float dy) in new[] { ("#000000", 0.75f, -4f), ("#FFF0C8", 0.30f, 2f) })
+                {
+                    var g = simge.gameObject.AddComponent<Shadow>();
+                    g.effectColor = Saydam(renk, a);
+                    g.effectDistance = new Vector2(0f, dy);
+                }
 
                 RectTransform tur = HudBul(kart, "DalSeviye"), ad = HudBul(kart, "Baslik"), etki = HudBul(kart, "Etki"), evrim = HudBul(kart, "BirlesimEtiketi");
                 HudKoy(tur, SolUst, Orta, new Vector2(OrtaX - 75f, -52f), new Vector2(En - 150f, 38f));
-                Yazila(tur, 26f, TextAlignmentOptions.MidlineLeft, 5f);
+                Yazila(tur, 25f, TextAlignmentOptions.MidlineLeft, 6f);
                 HudKoy(ad, SolUst, Orta, new Vector2(OrtaX, -112f), new Vector2(En, 70f));
                 Yazila(ad, 56f, TextAlignmentOptions.MidlineLeft);
                 HudKoy(etki, SolUst, Orta, new Vector2(OrtaX, -204f), new Vector2(En, 96f));
-                var e = Yazila(etki, 35f, TextAlignmentOptions.TopLeft);
+                var e = Yazila(etki, 40f, TextAlignmentOptions.TopLeft);
                 e.textWrappingMode = TextWrappingModes.Normal;
                 e.lineSpacing = 4f;
-                e.color = Saydam("#F4E9D4", 0.90f);
+                e.richText = true;
+                e.color = Saydam("#E9DCC3", 0.92f);
                 HudKoy(evrim, SolUst, Orta, new Vector2(Sol + En - 222f, -288f), new Vector2(444f, 52f));
                 HudKoy(HudBul(evrim, "Cekic"), SolUst, Orta, new Vector2(34f, -26f), new Vector2(38f, 38f));
                 HudKoy(HudBul(evrim, "Metin"), SolUst, Orta, new Vector2(252f, -26f), new Vector2(366f, 44f));
-                Yazila(HudBul(evrim, "Metin"), 28f, TextAlignmentOptions.MidlineLeft);
+                Yazila(HudBul(evrim, "Metin"), 28f, TextAlignmentOptions.MidlineLeft).color = ArayuzV3.Hex("#FFD688");
+                var plakaResmi = evrim.GetComponent<Image>();
+                plakaResmi.sprite = plaka;
+                plakaResmi.type = Image.Type.Sliced;
+                plakaResmi.color = Color.white;
 
                 SerializedProperty ek = ekler.GetArrayElementAtIndex(i), noktalar = ek.FindPropertyRelative("noktalar");
-                ek.FindPropertyRelative("serit").objectReferenceValue = serit;
                 ek.FindPropertyRelative("isik").objectReferenceValue = isik;
                 noktalar.arraySize = 5;
                 for (int n = 0; n < 5; n++)
                     noktalar.GetArrayElementAtIndex(n).objectReferenceValue = Resim(kart, "Seviye" + n, nokta, Color.white, SolUst, Orta, new Vector2(Sol + 11f + n * 34f, -288f), new Vector2(20f, 20f));
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private const float KartPah = 24f;
+
+        // Köşesi 45 derece kesik kare; negatif değer içeridedir.
+        private static float Pahli(Vector2 p, float orta, float yari, float pah)
+        {
+            float x = Mathf.Abs(p.x - orta), y = Mathf.Abs(p.y - orta);
+            return Mathf.Max(Mathf.Max(x, y) - yari, (x + y - (2f * yari - pah)) * 0.7071f);
+        }
+
+        // Antika pirinç: sol üstten ışık alır, sağ altta kararır.
+        private static Color Pirinc_(Vector2 p, float boy, float guc)
+        {
+            float isik = Mathf.Clamp01(0.5f + (p.y - p.x) / boy * 0.75f);
+            return Color.Lerp(ArayuzV3.Hex("#5A3F1C"), ArayuzV3.Hex(guc > 1f ? "#FFD07A" : "#D3A65C"), isik * isik * (3f - 2f * isik));
+        }
+
+        /// <summary>Kart zemini: arduvaz-obsidyen gövde, çift hatlı çentikli pirinç çerçeve, üst kenarda sıcak ışık. Dilimli çizilir.</summary>
+        private static Color Obsidyen(Vector2 p, float boy, bool evrim)
+        {
+            float orta = boy * 0.5f, d = Pahli(p, orta, orta - 1f, KartPah), ust = boy - p.y;
+            Color c = Color.Lerp(ArayuzV3.Hex("#0B0E12"), ArayuzV3.Hex(evrim ? "#241C14" : "#1B2026"), p.y / boy);
+            c = Color.Lerp(c, ArayuzV3.Hex(evrim ? "#8A5A22" : "#5C4022"), (evrim ? 0.62f : 0.46f) * Mathf.Exp(-ust / 20f));
+            // Taşın kırık kenarı: dış hattın hemen içinde koyu oluk.
+            c = Color.Lerp(c, Color.black, 0.55f * Mathf.Clamp01(1f - Mathf.Abs(d + 8f) / 5f));
+            Color pirinc = Pirinc_(p, boy, evrim ? 2f : 1f);
+            c = Color.Lerp(c, pirinc, 0.55f * Mathf.Clamp01(1.3f - Mathf.Abs(d + 13f)));
+            c = Color.Lerp(c, pirinc, Mathf.Clamp01((evrim ? 2.6f : 2.1f) - Mathf.Abs(d + 2.6f)));
+            // Dört köşede çerçeveye gömülü küçük pul.
+            float kx = orta - Mathf.Abs(p.x - orta), ky = orta - Mathf.Abs(p.y - orta), pul = Mathf.Abs(kx - 29f) + Mathf.Abs(ky - 29f) - 7f;
+            c = Color.Lerp(c, Color.black, 0.8f * Mathf.Clamp01(0.5f - (pul - 2.5f)));
+            c = Color.Lerp(c, pirinc, Mathf.Clamp01(0.5f - pul));
+            c.a = Mathf.Clamp01(0.5f - d) * 0.985f;
+            return c;
+        }
+
+        /// <summary>Bütün yolların ortak yuvası: çentikli kalın pirinç halka, iç oluk ve ortasında sıcak koyu taş.</summary>
+        private static Color Madalyon(Vector2 p)
+        {
+            Vector2 m = p - new Vector2(128f, 128f);
+            float r = m.magnitude, aci = Mathf.Atan2(m.y, m.x) / (Mathf.PI * 2f);
+            Color c = Color.Lerp(ArayuzV3.Hex("#3A2814"), ArayuzV3.Hex("#0E1013"), Mathf.Clamp01(r / 92f));
+            if (r > 92f)
+            {
+                // Halkanın kabartısı: dışa bakan yüz üstte aydınlık, içe bakan yüz altta aydınlık.
+                float bombe = Mathf.Sin(Mathf.InverseLerp(92f, 122f, r) * Mathf.PI), isik = 0.5f + 0.5f * Vector2.Dot(m / r, new Vector2(-0.55f, 0.83f)) * (r > 107f ? 1f : -0.8f);
+                c = Color.Lerp(ArayuzV3.Hex("#4A3216"), ArayuzV3.Hex("#E2B466"), Mathf.Clamp01(0.18f + 0.62f * isik * bombe + 0.12f * bombe));
+                float centik = Mathf.Abs(Mathf.Repeat(aci * 24f, 1f) - 0.5f) * 2f;
+                if (Mathf.Abs(r - 107f) < 8f) c = Color.Lerp(c, ArayuzV3.Hex("#2A1B0B"), 0.75f * Mathf.Clamp01((centik - 0.80f) * 9f));
+            }
+            c = Color.Lerp(c, Color.black, 0.8f * Mathf.Clamp01(1f - Mathf.Abs(r - 91f) / 3.2f));
+            c = Color.Lerp(c, ArayuzV3.Hex("#B98A45"), 0.6f * Mathf.Clamp01(1.4f - Mathf.Abs(r - 84f)));
+            c.a = Mathf.Clamp01(123f - r);
+            return c;
+        }
+
+        /// <summary>Renkli yol ikonunu tek dilde pirinç kabartmaya çevirir: parlaklık tona, kenar eğimi ışığa döner.</summary>
+        private static Sprite Oyma(Sprite kaynak)
+        {
+            var t = new Texture2D(2, 2);
+            t.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(kaynak)));
+            const int boy = 160;
+            float Ton(float x, float y) { Color c = t.GetPixelBilinear(x / boy, y / boy); return c.a * (0.35f + 0.65f * c.grayscale); }
+            Sprite s = HudCiz("Oyma_" + kaynak.name.Substring(kaynak.name.LastIndexOf('_') + 1), boy, boy, 0, p =>
+            {
+                Color c = t.GetPixelBilinear(p.x / boy, p.y / boy);
+                float kabartma = Ton(p.x + 1.6f, p.y - 1.6f) - Ton(p.x - 1.6f, p.y + 1.6f);
+                float isik = Mathf.Clamp01(Mathf.InverseLerp(0.12f, 0.78f, c.grayscale) * 0.75f + 0.12f + 0.12f * p.y / boy - kabartma * 0.9f);
+                Color r = isik < 0.5f ? Color.Lerp(ArayuzV3.Hex("#4A2E10"), ArayuzV3.Hex("#C28A3C"), isik * 2f) : Color.Lerp(ArayuzV3.Hex("#C28A3C"), ArayuzV3.Hex("#FFE2A4"), isik * 2f - 1f);
+                r.a = c.a;
+                return r;
+            });
+            Object.DestroyImmediate(t);
+            return s;
+        }
+
+        // Dik duran raptiye: başlık, boyun, tabla ve iğne. Boştaki eğimini kart ekranı verir.
+        private static Color Raptiye(Vector2 p)
+        {
+            var o = new Vector2(48f, 0f);
+            float bas = ArayuzV3.Kutucuk(p, o + Vector2.up * 82f, new Vector2(20f, 8f), 6f);
+            float yari = Mathf.Lerp(18f, 11f, Mathf.Clamp01((p.y - 48f) / 28f)), boyun = Mathf.Max(Mathf.Abs(p.x - 48f) - yari, Mathf.Abs(p.y - 62f) - 15f);
+            float tabla = ArayuzV3.Kutucuk(p, o + Vector2.up * 44f, new Vector2(27f, 6f), 5f);
+            float igne = Mathf.Max(Mathf.Abs(p.x - 48f) - Mathf.Lerp(0.6f, 3.6f, Mathf.Clamp01((p.y - 6f) / 26f)), Mathf.Abs(p.y - 23f) - 17f);
+            float a = Mathf.Clamp01(0.5f - Mathf.Min(Mathf.Min(bas, boyun), Mathf.Min(tabla, igne)));
+            float ton = Mathf.Lerp(1f, 0.62f, Mathf.Clamp01((p.x - 40f) / 26f));
+            return new Color(ton, ton, ton, a);
         }
 
         // ---------------------------------------------------------------- Jeneratör çekirdeği

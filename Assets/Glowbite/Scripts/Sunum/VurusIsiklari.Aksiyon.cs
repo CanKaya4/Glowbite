@@ -11,23 +11,28 @@ namespace Glowbite.Sunum
 
         // ---- Okçu ----
 
-        /// <summary>Normal ok: namludan kabuğa düz, ince ve parlak iz; ucunda ok başı, kabukta küçük yıldız.</summary>
+        private const float OkHizi = 95f;
+
+        /// <summary>
+        /// Normal ok: atış ekseninde düz uçan ok başı ve arkasında kısa altın-camgöbeği kuyruk; saplandığı anda keskin darbe.
+        /// Yatay yön simülasyonun atış yönüdür. Hedefin yalnız boyu okunur, çizimdeki yeri yönü bozmaz.
+        /// </summary>
         public void Ok(Vector3 namlu, Dusman3DKontrolcu hedef, Vector3 hedefYer)
         {
             float tepe = 0.7f;
-            if (hedef != null)
-            {
-                hedefYer = hedef.transform.position;
-                hedef.KabukOlcusu(out tepe, out _);
-            }
+            if (hedef != null) hedef.KabukOlcusu(out tepe, out _);
             Vector3 uc = hedefYer + Vector3.up * (tepe * 0.65f), yon = (uc - namlu).normalized;
-            uc -= yon * 0.18f;
-            Serit iz = DuzIz(namlu, uc, 0.18f, 0.012f, 0.055f, 0.030f, Altin, Camgobegi, 3.4f, CamgobegiHale);
-            iz.Supurme = 0.045f;
-            OkBasi(uc, yon, 0.26f, 0.045f, 0.16f, 0.03f);
-            Yildiz(uc, 0.34f, 0.13f, Camgobegi, CamgobegiHale, 0.035f);
-            KivilcimSac(uc, -yon, 3, Altin, 3.2f, 0.022f, 0.035f);
-            Parla(uc, new Color(0.45f, 1.2f, 1.5f, 0.40f), 0.55f, 0.12f, 0.035f);
+            uc -= yon * 0.12f;
+            float boy = Vector3.Distance(namlu, uc), varis = Mathf.Clamp(boy / OkHizi, 0.022f, 0.06f);
+            const float kuyruk = 0.55f;
+            // Baş uca varınca kuyruk da arkasından içeri çekilir: havada ışın kalmaz.
+            Serit iz = DuzIz(namlu, uc, varis * (1f + kuyruk) + 0.035f, 0.010f, 0.050f, 0.062f, Altin, Camgobegi, 3.2f, CamgobegiHale);
+            iz.Supurme = varis;
+            iz.Kuyruk = kuyruk;
+            OkBasi(uc, yon, 0.30f, 0.055f, 0.13f, varis);
+            Yildiz(uc, 0.46f, 0.12f, Altin, CamgobegiHale, varis);
+            KivilcimSac(uc, -yon * 1.6f, 6, Altin, 4.6f, 0.024f, varis);
+            Parla(uc, new Color(0.75f, 1.30f, 1.40f, 0.48f), 0.62f, 0.10f, varis);
         }
 
         /// <summary>Delici Ağır Ok: hattın sonuna dek giden kalın altın-camgöbeği gövde ve çevresini saran iki tel.</summary>

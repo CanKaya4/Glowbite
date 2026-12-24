@@ -26,7 +26,6 @@ namespace Glowbite.Sunum
     [Serializable]
     public struct SecimKartiEki
     {
-        public Image serit;
         public Image isik;
         public Image[] noktalar;
     }
@@ -54,6 +53,9 @@ namespace Glowbite.Sunum
         [Header("Yalın kart (menü 23)")]
         [SerializeField] private SecimKartiEki[] ekler = Array.Empty<SecimKartiEki>();
         [SerializeField] private Sprite kartMaskesi;
+        [SerializeField] private Sprite pinSimgesi;
+        [Tooltip("dalIkonlari ile aynı sıra, pirinç kabartma (menü 23)")]
+        [SerializeField] private Sprite[] oymaIkonlari = Array.Empty<Sprite>();
 
         private static readonly string[] DalKodlari = { "K", "N", "P", "M", "E", "Z" };
         private static readonly string[] DalAdlari = { "KORUYUCU", "NİŞANCI", "YOLDAŞ", "YAKIN DÖVÜŞ", "MÜHENDİS", "ELEMENT" };
@@ -66,15 +68,16 @@ namespace Glowbite.Sunum
             new Color32(0xE8, 0xD7, 0x74, 0xFF), new Color32(0x8E, 0xC5, 0xFF, 0xFF)
         };
 
-        // Yalın kartta tür bir bakışta okunur: şerit, etiket ve seviye noktaları aynı renktedir. Sıra DalKodlari.
+        // Yalın kart tek dildir: obsidyen, antika pirinç ve sıcak altın. Türü renk değil yazı ayırır. Sıra DalKodlari.
         private static readonly int[] DalTuru = { 1, 0, 2, 0, 2, 0 };
         private static readonly string[] TurAdlari = { "SALDIRI", "SAVUNMA", "YOLDAŞ", "EVRİM" };
-        private static readonly Color32[] TurRengi =
-        {
-            new Color32(0xFF, 0x8A, 0x5C, 0xFF), new Color32(0x67, 0xE5, 0xC8, 0xFF),
-            new Color32(0xC9, 0xB2, 0xF2, 0xFF), new Color32(0xFC, 0xB8, 0x2D, 0xFF)
-        };
-        private static readonly Color NoktaBos = new Color(0.62f, 0.68f, 0.74f, 0.26f);
+        private static readonly Color32 PirincYazi = new Color32(0xC9, 0xA2, 0x62, 0xFF);
+        private static readonly Color32 SicakAltin = new Color32(0xFF, 0xC4, 0x5C, 0xFF);
+        private static readonly Color NoktaBos = new Color(0.62f, 0.50f, 0.32f, 0.30f);
+        private const float PinEgik = -32f;
+
+        // Panel açıkken dünyadaki yazılar (jeneratör ödülü, sandık, hasar sayısı) çizilmez.
+        private readonly System.Collections.Generic.List<Renderer> _gizlenen = new System.Collections.Generic.List<Renderer>();
 
         private bool Yalin => ekler.Length > 0;
         private float _acilisZamani;
@@ -123,6 +126,8 @@ namespace Glowbite.Sunum
             };
         }
 
+        private Sprite DalIkonu(int dal, Sprite eski) => Yalin && dal < oymaIkonlari.Length ? oymaIkonlari[dal] : eski;
+
         private Sprite YolIkonu(int dal) =>
             yolIkonlari != null && dal < yolIkonlari.Length && yolIkonlari[dal] != null ? yolIkonlari[dal] : dalIkonlari[dal];
 
@@ -137,6 +142,7 @@ namespace Glowbite.Sunum
             _acilisZamani = Time.unscaledTime;
             IcerigiSigdir();
             seviyeBaslik.text = "SEVİYE " + sim.Seviye;
+            if (Yalin) DunyaYazilari(false);
 
             if (_karartma != null)
             {
@@ -177,11 +183,11 @@ namespace Glowbite.Sunum
                     k.birlesimEtiketi.GetComponentInChildren<TMP_Text>(true).text = ipucu;
                     // Etiketin simgesi açan kartın yolunu gösterir.
                     Transform simge = k.birlesimEtiketi.transform.Find("Cekic");
-                    if (simge != null) simge.GetComponent<Image>().sprite = dalIkonlari[dal];
+                    if (simge != null) simge.GetComponent<Image>().sprite = DalIkonu(dal, dalIkonlari[dal]);
                 }
 
                 k.baslik.text = veri.Ad;
-                k.etki.text = veri.Etki;
+                k.etki.text = Yalin ? KartMetni.Etki(veri) : veri.Etki;
                 string yol = sim.KurtarmaKartiMi(veri.Id) ? DalgaSavasSimulasyonu.EvrimAdi(veri.Dal).ToUpper(Turkce) + " YOLU" : DalAdlari[dal];
                 k.dalYazi.text = $"{yol} · Sv. {sim.DalSeviyesi(veri.Dal) + 1}";
                 k.dalYazi.color = DalYaziRengi[dal];
@@ -189,7 +195,7 @@ namespace Glowbite.Sunum
                 k.birlesimEtiketi.SetActive(birlesim);
                 k.zemin.sprite = birlesim ? altinZemin : normalZemin;
                 if (Yalin) EkGuncelle(i, veri.Dal, birlesim ? 3 : DalTuru[dal], yol, sim.DalSeviyesi(veri.Dal));
-                k.ikon.sprite = YolIkonu(dal);
+                k.ikon.sprite = DalIkonu(dal, YolIkonu(dal));
 
                 k.buton.KorumayiSifirla();
                 Vector2 hedefPos = _kartHedefPos != null ? _kartHedefPos[i] : rt.anchoredPosition;
@@ -228,14 +234,13 @@ namespace Glowbite.Sunum
         private void EkGuncelle(int i, string dal, int tur, string yol, int seviye)
         {
             SecimKartiEki e = ekler[i];
-            Color renk = TurRengi[tur];
-            e.serit.color = renk;
+            Color renk = SicakAltin;
             e.isik.DOKill();
             e.isik.color = new Color(renk.r, renk.g, renk.b, 0f);
             TMP_Text etiket = kartlar[i].dalYazi;
             etiket.gameObject.SetActive(true);
             etiket.text = TurAdlari[tur] == yol ? yol : TurAdlari[tur] + "  ·  " + yol;
-            etiket.color = renk;
+            etiket.color = tur == 3 ? SicakAltin : PirincYazi;
             int toplam = 0;
             foreach (KartVerisi v in DalgaSavasSimulasyonu.TumKartlar) if (v.Dal == dal) toplam++;
             for (int n = 0; n < e.noktalar.Length; n++)
@@ -308,6 +313,14 @@ namespace Glowbite.Sunum
             {
                 _pinZemin[i].transform.parent.gameObject.SetActive(sim.SabitlenebilirMi);
                 bool sabit = sim.SabitDal == sim.SunulanKartlar[i].Dal;
+                if (Yalin)
+                {
+                    // Boşta eğik ve sönük; sabitlenince dik saplanır, büyür ve parlar.
+                    _pinZemin[i].color = sabit ? (Color)SicakAltin : new Color(PirincYazi.r / 255f, PirincYazi.g / 255f, PirincYazi.b / 255f, 0.62f);
+                    _pinZemin[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, sabit ? 0f : PinEgik);
+                    _pinZemin[i].rectTransform.localScale = Vector3.one * (sabit ? 1.18f : 1f);
+                    continue;
+                }
                 _pinZemin[i].color = sabit ? PinDoluZemin : PinBosZemin;
                 _pinYazi[i].color = sabit ? PinDoluYazi : PinBosYazi;
                 _pinYazi[i].text = sabit ? "SABİT" : "SABİTLE";
@@ -362,7 +375,7 @@ namespace Glowbite.Sunum
                 seritRt.localRotation = Quaternion.Euler(0f, 0f, -22f);
                 var seritImg = seritGo.GetComponent<Image>();
                 seritImg.sprite = _shimmerSprite;
-                if (Yalin) seritImg.color = new Color(1f, 1f, 1f, 0.55f);
+                if (Yalin) seritImg.color = new Color(1f, 0.80f, 0.62f, 0.26f);
                 seritImg.raycastTarget = false;
                 klipGo.SetActive(false);
 
@@ -395,12 +408,20 @@ namespace Glowbite.Sunum
             {
                 int idx = i;
                 SecimKarti k = kartlar[i];
-                RectTransform alan = PinKutusu("Pin", k.buton.transform, new Vector2(1f, 1f), new Vector2(-10f, -4f), new Vector2(190f, 118f));
+                RectTransform alan = PinKutusu("Pin", k.buton.transform, new Vector2(1f, 1f), Yalin ? new Vector2(-8f, -8f) : new Vector2(-10f, -4f), Yalin ? new Vector2(128f, 128f) : new Vector2(190f, 118f));
                 alan.gameObject.AddComponent<Image>().color = Color.clear;
                 alan.gameObject.AddComponent<ModernButonEfekti>().Tiklandi += () =>
                 {
                     if (Hazir) PinTiklandi?.Invoke(idx);
                 };
+
+                if (Yalin)
+                {
+                    _pinZemin[i] = PinKutusu("Raptiye", alan, new Vector2(0.5f, 0.5f), new Vector2(10f, 10f), new Vector2(50f, 50f)).gameObject.AddComponent<Image>();
+                    _pinZemin[i].sprite = pinSimgesi;
+                    _pinZemin[i].raycastTarget = false;
+                    continue;
+                }
 
                 RectTransform rozet = PinKutusu("Rozet", alan, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170f, 58f));
                 _pinZemin[i] = rozet.gameObject.AddComponent<Image>();
@@ -421,6 +442,26 @@ namespace Glowbite.Sunum
                 baslik.offsetMax = new Vector2(baslik.offsetMax.x - 150f, baslik.offsetMax.y);
             }
         }
+
+        private void DunyaYazilari(bool acik)
+        {
+            if (acik)
+            {
+                foreach (Renderer r in _gizlenen) if (r != null) r.forceRenderingOff = false;
+                _gizlenen.Clear();
+                return;
+            }
+            // Yalnız panel açılırken bir kez taranır.
+            foreach (TextMeshPro yazi in FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include))
+                foreach (Renderer r in yazi.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.forceRenderingOff) continue;
+                    r.forceRenderingOff = true;
+                    _gizlenen.Add(r);
+                }
+        }
+
+        private void OnDisable() => DunyaYazilari(true);
 
         private static RectTransform PinKutusu(string ad, Transform ebeveyn, Vector2 capa, Vector2 konum, Vector2 boyut)
         {

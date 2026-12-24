@@ -101,7 +101,7 @@ namespace Glowbite.Simulasyon
 
         private void KureFirlat(DusmanVarligi hedef, PatlayanKasa kasa, SimVektor2 yer, List<DalgaOlayi> olaylar)
         {
-            _atesSoguma = AsaPeriyodu / SaldiriHizCarpani;
+            _atesSoguma = AsaPeriyodu / SaldiriTemposu;
             var k = new TohumKuresi { Id = _sonrakiKureId++, Konum = OyuncuKonum, Hedef = hedef, Kasa = kasa, HedefKonum = yer, KalanSekme = KureSekme, Guc = 1f, Pusu = _pusuVurus };
             Kureler.Add(k);
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KureFirlatildi, hedef != null ? hedef.Id : 0, OyuncuKonum, yer, k.Id));
@@ -238,7 +238,7 @@ namespace Glowbite.Simulasyon
             if (hedefId != 0 || !SinifPasifi) _yumrukSayaci++;
             else sira = Math.Min(sira, KomboBoyu - 1);
             _komboBosta = Sabitler.GolgeKomboSuresi;
-            _atesSoguma = EldivenPeriyodu / SaldiriHizCarpani;
+            _atesSoguma = EldivenPeriyodu / SaldiriTemposu;
             NisanAl(yer);
             AnaDonguBaslat();
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YumrukAtildi, hedefId, OyuncuKonum, yer, sira, sira == KomboBoyu));
