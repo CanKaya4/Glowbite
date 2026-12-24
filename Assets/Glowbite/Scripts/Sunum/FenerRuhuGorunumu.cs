@@ -27,6 +27,8 @@ namespace Glowbite.Sunum
         private Vector3[] _taban, _tabanYon, _kose, _yon;
         private Vector3 _hiz, _tepme, _bakis = Vector3.forward;
         private float _aci, _izSayac, _cakma, _belirme = 1f, _hedefBelirme = 1f, _a1, _a2;
+        private float _seviyeOlcek = 1f;
+        private bool _suruBagi;
         private Vector3 _sag = Vector3.right, _ileri = Vector3.forward;
         private bool _yerlesti;
 
@@ -53,6 +55,17 @@ namespace Glowbite.Sunum
         {
             _hedefBelirme = sahada ? 1f : 0f;
             if (aninda) _belirme = _hedefBelirme;
+        }
+
+        public void SeviyeAyarla(int seviye, bool suruBagi)
+        {
+            _seviyeOlcek = 1f + Mathf.Max(0, seviye - 1) * 0.14f + (suruBagi ? 0.10f : 0f);
+            _suruBagi = suruBagi;
+        }
+
+        public void ParlaTepkisi()
+        {
+            _cakma = 1.25f;
         }
 
         /// <summary>Atış: ruh geri teper, çekirdek çakar.</summary>
@@ -106,8 +119,8 @@ namespace Glowbite.Sunum
             Vector3 yatay = _hiz;
             yatay.y = 0f;
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(Mathf.Clamp(yatay.z * 5f, -22f, 22f), 0f, Mathf.Clamp(-yatay.x * 5f, -22f, 22f)), 1f - Mathf.Exp(-8f * dt));
-            transform.localScale = Vector3.one * (_belirme * (1f + 0.22f * _cakma));
-            float hizli = 1f + 3.5f * _cakma;
+            transform.localScale = Vector3.one * (_belirme * _seviyeOlcek * (1f + 0.22f * _cakma));
+            float hizli = (1f + 3.5f * _cakma) * Mathf.Lerp(1f, 1.35f, Mathf.Clamp01((_seviyeOlcek - 1f) / 0.5f));
             _a1 += 150f * hizli * az * dt;
             _a2 -= 112f * hizli * az * dt;
             HalkaYaz(0, Quaternion.Euler(0f, _a1, 0f) * Quaternion.Euler(68f, 0f, 0f));
@@ -115,7 +128,7 @@ namespace Glowbite.Sunum
             _mesh.SetVertices(_kose);
             _mesh.SetNormals(_yon);
 
-            VurusIsiklari.Aktif?.FenerRuhu(transform.position, _iz, _izBas, _izAdet, _belirme, _cakma);
+            VurusIsiklari.Aktif?.FenerRuhu(transform.position, _iz, _izBas, _izAdet, _belirme * Mathf.Lerp(1f, 1.25f, Mathf.Clamp01((_seviyeOlcek - 1f) / 0.5f)), _cakma, _seviyeOlcek, _suruBagi);
         }
 
         private void HalkaYaz(int halka, Quaternion q)

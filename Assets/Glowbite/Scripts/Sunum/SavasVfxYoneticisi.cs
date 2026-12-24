@@ -29,6 +29,15 @@ namespace Glowbite.Sunum
         private float _igneKalan;
         private float _petKalan;
         private readonly List<GameObject> _aktifEfektler = new List<GameObject>();
+        private readonly Stack<TextMeshPro> _bosHasarlar = new Stack<TextMeshPro>(24);
+        private readonly List<TextMeshPro> _acikHasarlar = new List<TextMeshPro>(32);
+        private readonly Stack<Transform> _bosKabuklar = new Stack<Transform>(24);
+        private readonly List<Transform> _acikKabuklar = new List<Transform>(24);
+        private readonly Stack<LineRenderer> _bosIzler = new Stack<LineRenderer>(16);
+        private readonly List<LineRenderer> _acikIzler = new List<LineRenderer>(16);
+        private readonly Stack<VfxHalka> _bosHalkalar = new Stack<VfxHalka>(12);
+        private readonly Stack<XpKristalGorunumu> _bosXp = new Stack<XpKristalGorunumu>(32);
+        private const int MaxHasarHavuz = 32, MaxKabukHavuz = 24, MaxIzHavuz = 16;
         private Material _unlitSaydamMat;
         private Material _kabukMurdumMat;
         private Material _kabukKremMat;
@@ -64,15 +73,13 @@ namespace Glowbite.Sunum
             if (Savurma(merkez, yon, 0.5f, yaricap, aci, NaneRenk)) return;
 
             // Halka dış kenarı çekiç menzilidir: görülen yay vurulan alandır.
-            VfxHalka yay = VfxHalka.Olustur("VFX_CekicYayi", EfektEbeveyni());
+            VfxHalka yay = HalkaAl("VFX_CekicYayi");
             yay.transform.position = ZeminYuksekligi.Oturt(merkez, 0.55f);
             yay.transform.rotation = Quaternion.LookRotation(yon);
             Color ic = NaneRenk; ic.a = 0f;
             Color dis = NaneRenk; dis.a = 0.55f;
             yay.Ciz(yaricap * 0.42f, yaricap, aci, ic, new Color(0.93f, 1f, 0.97f, 0.95f), dis);
-            _aktifEfektler.RemoveAll(o => o == null);
-            _aktifEfektler.Add(yay.gameObject);
-            yay.Oynat(0.12f, 0.9f, 0.45f);
+            yay.Oynat(0.12f, 0.9f, 0.45f, HalkaBirak);
         }
 
         /// <summary>Yay Bıçağı: bakır yay; Hilal turunda nane ve bakır iki halka tam çember süpürür.</summary>
@@ -111,16 +118,31 @@ namespace Glowbite.Sunum
         {
             yon.y = 0f;
             if (yon.sqrMagnitude < 0.0001f) yon = Vector3.forward;
-            VfxHalka yay = VfxHalka.Olustur(ad, EfektEbeveyni());
+            VfxHalka yay = HalkaAl(ad);
             yay.transform.position = ZeminYuksekligi.Oturt(merkez, yukseklik);
             yay.transform.rotation = Quaternion.LookRotation(yon.normalized);
             Color icRenk = renk; icRenk.a = 0f;
             Color disRenk = renk; disRenk.a = 0.8f;
             Color orta = Color.Lerp(renk, Color.white, 0.12f); orta.a = 1f;
             yay.Ciz(ic, dis, aci, icRenk, orta, disRenk);
-            _aktifEfektler.RemoveAll(o => o == null);
-            _aktifEfektler.Add(yay.gameObject);
-            yay.Oynat(sure, 0.9f, supurme);
+            yay.Oynat(sure, 0.9f, supurme, HalkaBirak);
+        }
+
+        private VfxHalka HalkaAl(string ad)
+        {
+            while (_bosHalkalar.Count > 0)
+            {
+                VfxHalka h = _bosHalkalar.Pop();
+                if (h == null) continue;
+                h.name = ad;
+                return h;
+            }
+            return VfxHalka.Olustur(ad, EfektEbeveyni());
+        }
+
+        private void HalkaBirak(VfxHalka h)
+        {
+            if (h != null) _bosHalkalar.Push(h);
         }
 
         public void PirpirYankiYayiGoster(Vector3 pirpirKonum, Vector3 hedefKonum, float sureSn = 0.19f) =>
@@ -148,16 +170,28 @@ namespace Glowbite.Sunum
             Vector3 bas = new Vector3(pirpirKonum.x, Mathf.Max(pirpirKonum.y, ZeminYuksekligi.Al(pirpirKonum.z) + 1.05f), pirpirKonum.z);
             Vector3 son = new Vector3(hedefKonum.x, Mathf.Max(hedefKonum.y, ZeminYuksekligi.Al(hedefKonum.z) + 0.42f), hedefKonum.z);
 
-            GameObject go = new GameObject(ad);
-            go.transform.SetParent(EfektEbeveyni(), false);
-            LineRenderer lr = go.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.positionCount = segmentSayisi + 1;
-            lr.numCapVertices = 4;
-            lr.numCornerVertices = 4;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            lr.sharedMaterial = UnlitSaydamMateryal();
+            LineRenderer lr = null;
+            while (_bosIzler.Count > 0 && lr == null) lr = _bosIzler.Pop();
+            if (lr == null)
+            {
+                GameObject go = new GameObject(ad);
+                go.transform.SetParent(EfektEbeveyni(), false);
+                lr = go.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.positionCount = segmentSayisi + 1;
+                lr.numCapVertices = 4;
+                lr.numCornerVertices = 4;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lr.receiveShadows = false;
+                lr.sharedMaterial = UnlitSaydamMateryal();
+            }
+            else
+            {
+                lr.name = ad;
+                lr.gameObject.SetActive(true);
+                lr.positionCount = segmentSayisi + 1;
+            }
+            DOTween.Kill(lr);
 
             lr.widthCurve = new AnimationCurve(
                 new Keyframe(0f, 0.06f),
@@ -181,7 +215,7 @@ namespace Glowbite.Sunum
                 lr.SetPosition(i, p);
             }
 
-            _aktifEfektler.Add(go);
+            _acikIzler.Add(lr);
             if (sureSn > 0.001f)
             {
                 float guvenliSure = Mathf.Max(0.05f, sureSn);
@@ -194,8 +228,17 @@ namespace Glowbite.Sunum
                         new[] { new GradientColorKey(renk, 0f), new GradientColorKey(renk, 1f) },
                         new[] { new GradientAlphaKey(0.35f * a, 0f), new GradientAlphaKey(1.0f * a, 0.5f), new GradientAlphaKey(0.35f * a, 1f) });
                     lr.colorGradient = g;
-                }, 0f, guvenliSure).SetEase(Ease.OutQuad).OnComplete(() => EfektKaldir(go));
+                }, 0f, guvenliSure).SetEase(Ease.OutQuad).SetTarget(lr).OnComplete(() => IzBirak(lr));
             }
+        }
+
+        private void IzBirak(LineRenderer lr)
+        {
+            _acikIzler.Remove(lr);
+            if (lr == null) return;
+            lr.gameObject.SetActive(false);
+            if (_bosIzler.Count < MaxIzHavuz) _bosIzler.Push(lr);
+            else Destroy(lr.gameObject);
         }
 
         public void KabukSicramaEfekti(Vector3 konum)
@@ -209,15 +252,26 @@ namespace Glowbite.Sunum
 
             for (int i = 0; i < adet; i++)
             {
-                GameObject parca = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                parca.name = "VFX_Kabuk_" + i;
-                Collider col = parca.GetComponent<Collider>();
-                if (col != null) Destroy(col);
-                parca.transform.SetParent(ebeveyn, false);
-                parca.transform.position = konum + Vector3.up * 0.45f;
-                parca.transform.rotation = Random.rotation;
+                Transform parca = null;
+                while (_bosKabuklar.Count > 0 && parca == null) parca = _bosKabuklar.Pop();
+                if (parca == null)
+                {
+                    GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    go.name = "VFX_Kabuk_" + i;
+                    Collider col = go.GetComponent<Collider>();
+                    if (col != null) Destroy(col);
+                    parca = go.transform;
+                    parca.SetParent(ebeveyn, false);
+                }
+                else
+                {
+                    parca.gameObject.SetActive(true);
+                    parca.DOKill();
+                }
+                parca.position = konum + Vector3.up * 0.45f;
+                parca.rotation = Random.rotation;
                 float olcek = Random.Range(0.08f, 0.14f);
-                parca.transform.localScale = new Vector3(olcek * 1.2f, olcek * 0.55f, olcek);
+                parca.localScale = new Vector3(olcek * 1.2f, olcek * 0.55f, olcek);
 
                 Renderer r = parca.GetComponent<Renderer>();
                 if (r != null)
@@ -231,11 +285,20 @@ namespace Glowbite.Sunum
                 Vector3 hedef = konum + new Vector3(Mathf.Cos(aci), 0f, Mathf.Sin(aci)) * Random.Range(0.55f, 1.15f);
                 hedef = ZeminYuksekligi.Oturt(hedef, 0.08f);
 
-                _aktifEfektler.Add(parca);
-                parca.transform.DOJump(hedef, Random.Range(0.45f, 0.85f), 1, 0.34f).SetEase(Ease.OutQuad);
-                parca.transform.DORotate(new Vector3(Random.Range(120f, 300f), Random.Range(120f, 300f), 0f), 0.34f, RotateMode.FastBeyond360);
-                parca.transform.DOScale(Vector3.zero, 0.14f).SetDelay(0.24f).OnComplete(() => EfektKaldir(parca));
+                _acikKabuklar.Add(parca);
+                parca.DOJump(hedef, Random.Range(0.45f, 0.85f), 1, 0.34f).SetEase(Ease.OutQuad);
+                parca.DORotate(new Vector3(Random.Range(120f, 300f), Random.Range(120f, 300f), 0f), 0.34f, RotateMode.FastBeyond360);
+                parca.DOScale(Vector3.zero, 0.14f).SetDelay(0.24f).OnComplete(() => KabukBirak(parca));
             }
+        }
+
+        private void KabukBirak(Transform parca)
+        {
+            _acikKabuklar.Remove(parca);
+            if (parca == null) return;
+            parca.gameObject.SetActive(false);
+            if (_bosKabuklar.Count < MaxKabukHavuz) _bosKabuklar.Push(parca);
+            else Destroy(parca.gameObject);
         }
 
         public void Temizle()
@@ -253,6 +316,34 @@ namespace Glowbite.Sunum
                 m.gameObject.SetActive(false);
             }
 
+            for (int i = _acikHasarlar.Count - 1; i >= 0; i--)
+            {
+                TextMeshPro tmp = _acikHasarlar[i];
+                if (tmp == null) continue;
+                tmp.transform.DOKill();
+                DOTween.Kill(tmp);
+                tmp.gameObject.SetActive(false);
+                _bosHasarlar.Push(tmp);
+            }
+            _acikHasarlar.Clear();
+            for (int i = _acikKabuklar.Count - 1; i >= 0; i--)
+            {
+                Transform t = _acikKabuklar[i];
+                if (t == null) continue;
+                t.DOKill();
+                t.gameObject.SetActive(false);
+                _bosKabuklar.Push(t);
+            }
+            _acikKabuklar.Clear();
+            for (int i = _acikIzler.Count - 1; i >= 0; i--)
+            {
+                LineRenderer lr = _acikIzler[i];
+                if (lr == null) continue;
+                DOTween.Kill(lr);
+                lr.gameObject.SetActive(false);
+                _bosIzler.Push(lr);
+            }
+            _acikIzler.Clear();
             for (int i = _aktifEfektler.Count - 1; i >= 0; i--)
             {
                 GameObject go = _aktifEfektler[i];
@@ -348,8 +439,31 @@ namespace Glowbite.Sunum
         {
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
 
-            GameObject go = new GameObject("Hasar_" + deger);
-            go.transform.SetParent(EfektEbeveyni(), false);
+            TextMeshPro tmp = null;
+            while (_bosHasarlar.Count > 0 && tmp == null) tmp = _bosHasarlar.Pop();
+            if (tmp == null)
+            {
+                if (_acikHasarlar.Count >= MaxHasarHavuz)
+                {
+                    tmp = _acikHasarlar[0];
+                    _acikHasarlar.RemoveAt(0);
+                    tmp.transform.DOKill();
+                    DOTween.Kill(tmp);
+                }
+                else
+                {
+                    GameObject yeni = new GameObject("Hasar_" + deger);
+                    yeni.transform.SetParent(EfektEbeveyni(), false);
+                    tmp = yeni.AddComponent<TextMeshPro>();
+                    if (hasarFont != null) tmp.font = hasarFont;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                }
+            }
+            GameObject go = tmp.gameObject;
+            go.SetActive(true);
+            go.transform.DOKill();
+            DOTween.Kill(tmp);
             go.transform.position = konum + new Vector3(Random.Range(-0.5f, 0.5f), 1.1f, Random.Range(-0.2f, 0.35f));
             Camera cam = Camera.main;
             if (cam != null)
@@ -363,16 +477,13 @@ namespace Glowbite.Sunum
                 _sonSayiSira = (_sonSayiSira + 1) % _sonSayilar.Length;
             }
 
-            TextMeshPro tmp = go.AddComponent<TextMeshPro>();
-            if (hasarFont != null) tmp.font = hasarFont;
-            tmp.text = deger.ToString();
+            tmp.SetText("{0}", deger);
             bool altinVurgu = vurgulu || kritik;
             tmp.fontSize = vurgulu ? 3.2f * 1.35f : (kritik ? 4.2f : 3.2f);
-            tmp.fontStyle = FontStyles.Bold;
             tmp.color = vurgulu ? AltinVurgu : (altinVurgu ? SafranRenk : Color.white);
-            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.alpha = 1f;
 
-            _aktifEfektler.Add(go);
+            _acikHasarlar.Add(tmp);
             // Ekranda yukarı süzülür, sönerken Mira'nın üstünde oyalanmaz.
             Vector3 yukari = cam != null ? cam.transform.up : Vector3.up;
             go.transform.DOMove(go.transform.position + yukari * (vurgulu ? 1.05f : 0.8f), vurgulu ? 0.56f : 0.5f).SetEase(Ease.OutCubic);
@@ -382,7 +493,7 @@ namespace Glowbite.Sunum
                 go.transform.DOScale(1.28f, 0.08f).SetEase(Ease.OutBack)
                     .OnComplete(() =>
                     {
-                        if (go != null) go.transform.DOScale(1.0f, 0.12f).SetEase(Ease.InOutQuad);
+                        if (go != null && go.activeSelf) go.transform.DOScale(1.0f, 0.12f).SetEase(Ease.InOutQuad);
                     });
             }
             else
@@ -390,11 +501,27 @@ namespace Glowbite.Sunum
                 go.transform.localScale = Vector3.one * 0.6f;
                 go.transform.DOScale(vurgulu ? 1.05f : (kritik ? 1.15f : 1.0f), 0.1f).SetEase(Ease.OutBack);
             }
-            DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.3f).SetDelay(vurgulu ? 0.26f : 0.2f).SetTarget(tmp).OnComplete(() => EfektKaldir(go));
+            DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.3f).SetDelay(vurgulu ? 0.26f : 0.2f).SetTarget(tmp).OnComplete(() => HasarBirak(tmp));
+        }
+
+        private void HasarBirak(TextMeshPro tmp)
+        {
+            _acikHasarlar.Remove(tmp);
+            if (tmp == null) return;
+            tmp.gameObject.SetActive(false);
+            if (_bosHasarlar.Count < MaxHasarHavuz) _bosHasarlar.Push(tmp);
+            else Destroy(tmp.gameObject);
         }
 
         public XpKristalGorunumu XpKristaliOlustur(Vector3 konum, bool fiskir = false)
         {
+            while (_bosXp.Count > 0)
+            {
+                XpKristalGorunumu k = _bosXp.Pop();
+                if (k == null) continue;
+                k.Sifirla(konum, fiskir);
+                return k;
+            }
             Material mat = xpKristalMat;
             if (mat == null)
             {
@@ -402,6 +529,12 @@ namespace Glowbite.Sunum
                 mat = _elmasVarsayilanMat;
             }
             return XpKristalGorunumu.Olustur(konum, ElmasMesh(), mat, xpIsiltiMat, xpIzMat != null ? xpIzMat : UnlitSaydamMateryal(), fiskir);
+        }
+
+        public void XpKristalBirak(XpKristalGorunumu k)
+        {
+            if (k == null) return;
+            k.Topla(x => { if (x != null) _bosXp.Push(x); });
         }
 
         private void Update()

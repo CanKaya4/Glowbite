@@ -14,17 +14,34 @@ namespace Glowbite.Sunum
 
         private static readonly Dictionary<string, string> Kisa = new Dictionary<string, string>
         {
-            ["K1"] = "{+25 CAN}, hemen dolar", ["K2"] = "{8 sn}'de bir {+10 KALKAN}", ["K3"] = "Vurulunca çevreye {18 HASAR}",
-            ["K4"] = "Kalkan varken {+%15 HASAR}", ["K5"] = "{6 sn}'de bir iter, {10 HASAR} verir",
-            ["N1"] = "Ana silah {%20 HIZLI} vurur", ["N2"] = "Her vuruşta ek ok: {+10 HASAR}", ["N3"] = "Yakındaki düşmana {%65 SEKME}",
-            ["N4"] = "Her {3.} iğnede ikinci ok: {%70 GÜÇ}", ["N5"] = "Aynı hedefe {3.} iğne {+18 HASAR}",
-            ["P1"] = "Pırpır iner, saniyede {14 HASAR}", ["P2"] = "Her {3.} saldırı ikinci hedefe {%75 GÜÇ}", ["P4"] = "Pırpır {%20 HIZLI} saldırır",
-            ["M1"] = "Çevreni biçen yay: {30 HASAR}", ["M2"] = "Yay {+0,7 m} uzar, {150°} açılır", ["M3"] = "Yayın ucunda {+%35 HASAR}",
-            ["M4"] = "Her {2.} yay iter, irilere {+8 HASAR}", ["M5"] = "Yay {1 sn}'de bir döner",
-            ["E1"] = "{6 sn}'de bir kule, atışı {10 HASAR}", ["E2"] = "Kule yakındakileri {0,8 m ÇEKER}", ["E3"] = "Kule her {4.} atışta {İKİ YAN OK} yollar",
-            ["E4"] = "Kule {+1,5 m MENZİL}, ilk mermi deler", ["E5"] = "Taşınan kule patlar: {20 HASAR}",
-            ["Z1"] = "İsabet {2 sn} işaretler, {%15 YAVAŞLATIR}", ["Z2"] = "İşaretliye {2 sn}'de bir {10 HASAR}", ["Z3"] = "Kıvılcım ikinciye sıçrar: {8 HASAR}",
-            ["Z4"] = "Ölen işaretli {1 sn YAVAŞLATAN} iz bırakır", ["Z5"] = "Her {4.} işarette çevreye {16 HASAR}"
+            ["K1"] = "Azami can {+25} artar ve hemen dolar",
+            ["K2"] = "Her {8 sn}'de {+10 KALKAN} açar",
+            ["K3"] = "Vurulunca çevrene {18 HASAR} diken saçar",
+            ["K4"] = "Kalkan varken ana silah {+%15 HASAR} vurur",
+            ["K5"] = "Her {6 sn}'de küçükleri iter, {10 HASAR} verir",
+            ["N1"] = "Ana silah {%20} daha hızlı vurur",
+            ["N2"] = "Her vuruşta {+10 HASAR} ek ok fırlar",
+            ["N3"] = "Ek ok yakındaki düşmana {%65} güçle seker",
+            ["N4"] = "Her {3.} ek okta {%70} güçlü ikinci ok çıkar",
+            ["N5"] = "Aynı hedefe {3.} ok {+18 HASAR} patlatır",
+            ["P1"] = "Pırpır sahaya iner, saniyede {14 HASAR} vurur",
+            ["P2"] = "Pırpır her {3.} atışta ikinciye {%75} vurur",
+            ["P4"] = "Pırpır {%20} daha sık saldırır",
+            ["M1"] = "Yakın gruba {30 HASAR} biçen yay savurur",
+            ["M2"] = "Yay {+0,7 m} uzar ve {150°} genişler",
+            ["M3"] = "Yayın ucundaki düşman {+%35 HASAR} alır",
+            ["M4"] = "Her {2.} yay iter, irilere {+8 HASAR} vurur",
+            ["M5"] = "Yay Bıçağı her {1 sn}'de bir savrulur",
+            ["E1"] = "Yanına {6 sn}'de bir kule kurar, {10 HASAR} atar",
+            ["E2"] = "Kule kurulunca küçükleri {0,8 m} kendine çeker",
+            ["E3"] = "Kule her {4.} atışta {İKİ YAN OK} yollar",
+            ["E4"] = "Kule menzili {+1,5 m} uzar, ilk ok deler",
+            ["E5"] = "Taşınan kule eski yerde {20 HASAR} patlatır",
+            ["Z1"] = "İsabet {2 sn} dondurup {%15 YAVAŞLATIR}",
+            ["Z2"] = "İşaretliye {2 sn}'de bir {10 ŞİMŞEK} çakar",
+            ["Z3"] = "Şimşek ikinciye sıçrayıp {8 HASAR} verir",
+            ["Z4"] = "Ölen işaretli {1 sn} buz izi bırakır",
+            ["Z5"] = "Her {4.} işarette çevreye {16 HASAR} dolu yağar"
         };
 
         public static string Etki(KartVerisi kart) => Kisa.TryGetValue(kart.Id, out string m)

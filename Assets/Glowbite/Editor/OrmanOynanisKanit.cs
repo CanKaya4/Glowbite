@@ -108,12 +108,21 @@ namespace Glowbite.EditorAraclari
         }
 
         private const string DengeKipi = "OrmanDengeKipi";
+        private const string YukseltmeTur1Kipi = "OrmanYukseltmeTur1Kipi";
 
         /// <summary>Atış ekseni ölçümü, kuşatma kalabalığı, Yumrukçu ve kart ekranı: iki kare, GorselKanit/DengeVeUi.</summary>
         [MenuItem("Glowbite/OrmanGecidi/25 Denge ve Kart Kareleri (Play Mode)")]
         public static void DengeBaslat()
         {
             SessionState.SetBool(DengeKipi, true);
+            Calistir(false);
+        }
+
+        /// <summary>Yükseltme Tur 1: 280/280 Unity testi, kart ekranı önizlemeleri ve evrim töreni: iki kare, GorselKanit/YukseltmeTur1.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/26 Yukseltme Tur 1 Kareleri (Play Mode)")]
+        public static void YukseltmeTur1Baslat()
+        {
+            SessionState.SetBool(YukseltmeTur1Kipi, true);
             Calistir(false);
         }
 
@@ -151,6 +160,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(AksiyonKipi, false);
             SessionState.SetBool(HudKipi, false);
             SessionState.SetBool(DengeKipi, false);
+            SessionState.SetBool(YukseltmeTur1Kipi, false);
             SessionState.SetBool(CevreKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
@@ -194,6 +204,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("AileTas")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(YukseltmeTur1Kipi, false))
+                {
+                    yield return YukseltmeTur1Kareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(DengeKipi, false))
                 {
                     yield return DengeKareleri();
@@ -766,6 +783,74 @@ namespace Glowbite.EditorAraclari
             }
 
             // Kuşatma, atış ve kart paneli oyunun kendisidir; oyuncu jeneratörün yanına taşınır ve canı doldurulur.
+            private IEnumerator YukseltmeTur1Kareleri()
+            {
+                string simSonuc = Glowbite.Tests.SimulasyonDogrulama.TumunuCalistir(Path.Combine(Directory.GetCurrentDirectory(), "TasarimVerisi", "kurallar.json"));
+                Yaz("UNITY_SIM: " + simSonuc);
+                string metinKontrol = KartMetni.Uyusmayan();
+                Yaz("KART_METNI: " + (metinKontrol ?? "OK (28/28 uyumlu)"));
+
+                var kamera = FindAnyObjectByType<AksiyonKamerasi3D>();
+                var son = new WaitForEndOfFrame();
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.IgneTufegi)) k.SilahAl(SilahTuru.IgneTufegi);
+                _oyun.YenidenBaslat();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                sim.SaldiriKapali = true;
+                typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, sim.Harita.Jeneratorler[0].Konum + new SimVektor2(0.4f, -4.2f));
+                yield return null;
+                kamera.HedefeAnindaOdaklan();
+
+                // N1, N2, Z1 ve P1 seçili -> N3 Delici Ark açacak, Z2 Şimşek Moru, E1 Bakır-Altın Cep Kulesi.
+                foreach (string id in new[] { "N1", "N2", "Z1", "P1" })
+                {
+                    sim.ZorlaKartTeklifiAc();
+                    sim.SunulanKartlar.Clear();
+                    Cagir(sim, "TeklifeEkle", id);
+                    sim.KartSec(id);
+                }
+                yield return Bekle(0.35f);
+                typeof(DalgaSavasSimulasyonu).GetProperty("Seviye").SetValue(sim, 5);
+                sim.ZorlaKartTeklifiAc();
+                sim.SunulanKartlar.Clear();
+                foreach (string id in new[] { "N3", "Z2", "E1" }) Cagir(sim, "TeklifeEkle", id);
+                Cagir(_oyun, "KartSeciminiAc");
+                yield return Bekle(0.95f);
+                yield return son;
+                GorselLabKurucu.OrmanKare("../YukseltmeTur1/Kare1_KartSecimi");
+                Yaz($"kare 1: kartlar {string.Join(",", sim.SunulanKartlar.Select(c => c.Id))}, timeScale={Time.timeScale:0.00}");
+                GorselLabKurucu.OrmanButce();
+
+                // N3 seçilir -> Delici Ark 1 saniyelik büyük evrim anı başlar (Time.timeScale=1f!).
+                Cagir(_oyun, "KartSecildi", 0);
+                yield return Bekle(0.38f);
+                yield return son;
+                GorselLabKurucu.OrmanKare("../YukseltmeTur1/Kare2_EvrimToreni");
+                var evrimSeridi = FindAnyObjectByType<EvrimSeridi>();
+                var skil = FindAnyObjectByType<SkilButonu>();
+                Yaz($"kare 2: AnaDal={sim.AnaDal}, evrimSeridiAcik={evrimSeridi != null && evrimSeridi.gameObject.activeInHierarchy}, timeScale={Time.timeScale:0.00}, skilHalka={skil?.HalkaOrani:0.00}");
+                GorselLabKurucu.OrmanButce();
+
+                // Kule (E1), Yay Bıçağı (M1/M2) ve Tokmak ölümü smoke test.
+                sim.ZorlaKartTeklifiAc();
+                sim.SunulanKartlar.Clear();
+                Cagir(sim, "TeklifeEkle", "E1");
+                Cagir(_oyun, "KartSecildi", 0);
+                yield return Bekle(0.25f);
+                sim.ZorlaKartTeklifiAc();
+                sim.SunulanKartlar.Clear();
+                Cagir(sim, "TeklifeEkle", "M1");
+                Cagir(_oyun, "KartSecildi", 0);
+                yield return Bekle(0.25f);
+                Yaz($"kuleVar={sim.KuleVar}, pirpirAktif={sim.PirpirAktif}, yayAktif={sim.YayBicagiAktif}");
+
+                Cagir(_oyun, "OlayIsle", new DalgaOlayi(DalgaOlayTuru.DusmanOldu, 9999, sim.OyuncuKonum, sim.OyuncuKonum + new SimVektor2(1.2f, 1.4f), 20, true));
+                yield return Bekle(0.75f);
+                Yaz($"bossSandik={GameObject.Find("BossOdulSandigi") != null}");
+                GorselLabKurucu.OrmanButce();
+            }
+
             private IEnumerator DengeKareleri()
             {
                 KaliciKayit k = OyuncuProfili.Kayit;

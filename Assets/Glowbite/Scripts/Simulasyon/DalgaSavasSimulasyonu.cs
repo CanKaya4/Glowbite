@@ -706,8 +706,9 @@ namespace Glowbite.Simulasyon
                     _ugultuSoguma = 0f;
                     break;
             }
-            // Her Mühendis kartında kule hemen yeniden kurulur: yeni davranış beklemeden görülür.
+            // Her Mühendis kartında kule hemen yeniden kurulur; Yakın dövüş kartında yay hemen savrulur.
             if (kartId[0] == 'E') _kuleYenileme = 0f;
+            if (kartId[0] == 'M') _yaySoguma = 0f;
         }
 
         public bool KartSecildiMi(string kartId) => _secilenKartlar.Contains(kartId);

@@ -19,7 +19,7 @@ namespace Glowbite.Sunum
         public static VurusIsiklari Aktif { get; private set; }
         public Material Isik => isik;
 
-        private const int NoktaTavan = 24, SeritTavan = 96, KivilcimTavan = 200, ParlakTavan = 32, ParlakDilim = 12;
+        private const int NoktaTavan = 24, SeritTavan = 128, KivilcimTavan = 280, ParlakTavan = 40, ParlakDilim = 12;
         private const float Yercekimi = 9f;
 
         private static readonly Color Camgobegi = new Color(0.95f, 1.85f, 1.85f);
@@ -248,12 +248,29 @@ namespace Glowbite.Sunum
             s.Gecen = -0.035f;
         }
 
-        /// <summary>Kritik/öldürücü vuruşta keskin çakma ve sıcak kıvılcım.</summary>
+        /// <summary>Ölümde böcek temiz ışık kıymıklarına dağılır.</summary>
         public void OlumCakmasi(Vector3 yer, Vector3 itme, bool buyuk)
         {
             Vector3 p = yer + Vector3.up * 0.5f;
-            KivilcimSac(p, itme.sqrMagnitude > 0.0001f ? itme.normalized : Vector3.zero, buyuk ? 26 : 9, Toprak, buyuk ? 5.5f : 3.8f, 0.030f);
-            Parla(p, new Color(1.9f, 1.35f, 0.62f, 0.42f), buyuk ? 1.8f : 0.8f, 0.11f);
+            Vector3 yon = itme.sqrMagnitude > 0.0001f ? itme.normalized : Vector3.zero;
+            KivilcimSac(p, yon, buyuk ? 26 : 11, buyuk ? Altin : Toprak, buyuk ? 5.8f : 4.2f, 0.030f);
+            int kiymik = OyuncuProfili.AzHareket ? 3 : (buyuk ? 10 : 6);
+            for (int i = 0; i < kiymik; i++)
+            {
+                Vector3 d = new Vector3(Random.Range(-1f, 1f), Random.Range(0.25f, 1.1f), Random.Range(-1f, 1f)).normalized;
+                d = (d + yon * 0.55f).normalized;
+                _kivilcim[_kSira] = new Kivilcim
+                {
+                    Yer = p + d * 0.10f,
+                    Hiz = d * (Random.Range(5.5f, 9.5f) * (buyuk ? 1.25f : 1f)),
+                    Renk = i % 2 == 0 ? DarbeBeyazi : Altin,
+                    Sure = Random.Range(0.18f, 0.28f),
+                    Boy = buyuk ? 0.026f : 0.018f,
+                    Cizgi = true
+                };
+                _kSira = (_kSira + 1) % KivilcimTavan;
+            }
+            Parla(p, new Color(1.9f, 1.35f, 0.62f, 0.44f), buyuk ? 1.9f : 0.85f, 0.12f);
         }
 
         /// <summary>Kök Sarsıntısı, patlama ve jeneratör boşalması: halka yerine alanın ucuna yürüyen ince zemin çatlakları.</summary>

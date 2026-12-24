@@ -172,11 +172,18 @@ namespace Glowbite.Sunum
         private float _ruhGuc;
 
         /// <summary>Ruhun çekirdeği ve kuyruğu; her kare yeniden istenir. Yol halka tampondur, <paramref name="bas"/> en yeni noktadır.</summary>
-        public void FenerRuhu(Vector3 yer, Vector3[] yol, int bas, int adet, float guc, float cakma)
+        public void FenerRuhu(Vector3 yer, Vector3[] yol, int bas, int adet, float guc, float cakma, float olcek = 1f, bool suruBagi = false)
         {
-            float nabiz = 1f + 0.08f * Mathf.Sin(Time.time * 6.5f) + 0.45f * cakma;
+            float nabiz = (1f + 0.08f * Mathf.Sin(Time.time * 6.5f) + 0.45f * cakma) * olcek;
             AnlikEkle(new Anlik { Yer = yer, Hale = new Color(1.55f, 0.82f, 0.20f, 0.46f * guc), Cap = 1.02f * nabiz });
             AnlikEkle(new Anlik { Yer = yer, Hale = new Color(2.0f, 1.62f, 0.85f, 1.0f * guc), Cap = 0.36f * nabiz });
+            if (suruBagi)
+            {
+                float a = Time.time * 4.2f;
+                Vector3 yavru = yer + new Vector3(Mathf.Cos(a) * 0.48f, Mathf.Sin(a * 1.4f) * 0.14f, Mathf.Sin(a) * 0.48f);
+                AnlikEkle(new Anlik { Yer = yavru, Hale = new Color(1.75f, 1.15f, 0.32f, 0.72f), Cap = 0.26f });
+                AnlikEkle(new Anlik { Yer = yavru, Hale = new Color(2.0f, 1.85f, 1.1f, 0.95f), Cap = 0.11f });
+            }
             _ruhIz = yol;
             _ruhBas = bas;
             _ruhAdet = adet;

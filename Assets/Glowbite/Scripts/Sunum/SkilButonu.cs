@@ -34,9 +34,11 @@ namespace Glowbite.Sunum
         [SerializeField] private SkilIkonu[] ikonlar;
 
         private static readonly Color HazirIkon = new Color32(0xFF, 0xE2, 0x9A, 0xFF);
+        private static readonly Color HazirAltin = new Color32(0xFF, 0xC8, 0x5C, 0xFF);
         private static readonly Color BekleyenIkon = new Color(0.55f, 0.66f, 0.70f, 0.55f);
         private static readonly Color BekleyenBoyali = new Color(0.50f, 0.56f, 0.62f, 1f);
-        private const float IcIsik = 0.24f, IcIsikNabiz = 0.06f;
+        private const float IcIsik = 0.34f, IcIsikNabiz = 0.16f;
+        private Color _halkaTemelRenk = Color.white;
 
         // Boyalı özel ikon beyazla çizilir; ikon bağlı değilse sahnedeki çizgi fener krem kalır.
         private bool _boyali;
@@ -101,14 +103,30 @@ namespace Glowbite.Sunum
                 if (hazir && govde != null)
                 {
                     govde.DOKill(true);
-                    govde.DOPunchScale(Vector3.one * 0.14f, 0.34f, 5, 0.6f);
+                    govde.DOPunchScale(Vector3.one * 0.16f, 0.36f, 5, 0.6f);
                 }
             }
+            bool az = OyuncuProfili.AzHareket;
+            float nefes = az ? 0.5f : (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.8f));
             if (parilti != null)
             {
                 Color c = parilti.color;
-                c.a = hazir ? IcIsik + (OyuncuProfili.AzHareket ? 0f : IcIsikNabiz * Mathf.Sin(Time.time * 2.6f)) : 0f;
+                c.a = hazir ? IcIsik + IcIsikNabiz * (nefes * 2f - 1f) : 0f;
                 parilti.color = c;
+                parilti.rectTransform.localScale = Vector3.one * (hazir && !az ? 1f + 0.08f * nefes : 1f);
+            }
+            if (halka != null)
+            {
+                halka.color = hazir ? Color.Lerp(_halkaTemelRenk, HazirAltin, az ? 0.35f : (0.20f + 0.30f * nefes)) : _halkaTemelRenk;
+            }
+            if (hazir && !az && govde != null && !DOTween.IsTweening(govde))
+            {
+                float s = 1f + 0.032f * Mathf.Sin(Time.unscaledTime * 2.8f);
+                govde.localScale = new Vector3(s, s, 1f);
+            }
+            else if (!hazir && govde != null && !DOTween.IsTweening(govde))
+            {
+                govde.localScale = Vector3.one;
             }
 
             int saniye = hazir ? 0 : Mathf.CeilToInt(sim.SkilBekleme);
@@ -140,6 +158,7 @@ namespace Glowbite.Sunum
         {
             if (sayac != null) sayac.enabled = false;
             if (ikon != null) ikon.color = HazirIkon;
+            if (halka != null) _halkaTemelRenk = halka.color;
         }
 
         private void OnDisable()

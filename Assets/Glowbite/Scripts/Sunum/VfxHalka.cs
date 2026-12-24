@@ -19,6 +19,7 @@ namespace Glowbite.Sunum
         private float _buyumeBas = 1f;
         private float _supurmeOrani;
         private Color _icRenk, _ortaRenk, _disRenk;
+        private System.Action<VfxHalka> _bitti;
 
         public static VfxHalka Olustur(string ad, Transform ebeveyn)
         {
@@ -64,13 +65,15 @@ namespace Glowbite.Sunum
             Uret(1f, 1f, 1f);
         }
 
-        /// <summary>Süre sonunda kendini yok eder. buyumeBas: başlangıç ölçeği; supurme: yayın açılma süresi oranı.</summary>
-        public void Oynat(float sure, float buyumeBas = 1f, float supurme = 0f)
+        /// <summary>Süre sonunda kendini yok eder (havuz callback'i varsa havuza döner).</summary>
+        public void Oynat(float sure, float buyumeBas = 1f, float supurme = 0f, System.Action<VfxHalka> bitti = null)
         {
             _sure = sure;
             _gecen = 0f;
             _buyumeBas = buyumeBas;
             _supurmeOrani = supurme;
+            _bitti = bitti;
+            gameObject.SetActive(true);
             enabled = true;
             Ilerlet(0f);
         }
@@ -84,7 +87,18 @@ namespace Glowbite.Sunum
             float supurme = _supurmeOrani > 0f ? Mathf.Clamp01(t / _supurmeOrani) : 1f;
             float olcek = Mathf.Lerp(_buyumeBas, 1f, 1f - (1f - t) * (1f - t));
             Uret(olcek, supurme, 1f - t * t);
-            if (_gecen >= _sure) Destroy(gameObject);
+            if (_gecen >= _sure)
+            {
+                if (_bitti != null)
+                {
+                    var cb = _bitti;
+                    _bitti = null;
+                    enabled = false;
+                    gameObject.SetActive(false);
+                    cb(this);
+                }
+                else Destroy(gameObject);
+            }
         }
 
         private void Uret(float olcek, float supurme, float saydamlik)

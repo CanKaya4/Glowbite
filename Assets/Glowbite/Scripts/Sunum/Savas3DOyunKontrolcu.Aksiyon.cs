@@ -17,6 +17,7 @@ namespace Glowbite.Sunum
         private void PasifDarbesi(Vector3 yon, float durma, float durtme)
         {
             _durma = Mathf.Max(_durma, durma);
+            // Yalnız kahraman ve silah yerel olarak duraklar; dünya ve Time.timeScale akar.
             mira3D?.Tut(durma);
             kamera?.Durt(yon, durtme);
         }
@@ -27,6 +28,7 @@ namespace Glowbite.Sunum
             if (Time.time - _sonOlumDurmasi < OlumDurmaAraligi) return;
             _sonOlumDurmasi = Time.time;
             _durma = Mathf.Max(_durma, OlumDurmasi);
+            mira3D?.Tut(OlumDurmasi);
         }
 
         /// <summary>

@@ -22,7 +22,8 @@ namespace Glowbite.Sunum
         private static readonly Color Pirinc = new Color32(0xD9, 0xA4, 0x4E, 0xFF);
         private static readonly Color Bakir = new Color32(0xE0, 0x78, 0x32, 0xFF);
         private static readonly Color Krem = new Color32(0xFF, 0xF4, 0xD6, 0xFF);
-        private static readonly Color Buz = new Color32(0x8F, 0xD0, 0xFF, 0xFF);
+        private static readonly Color Buz = new Color32(0x7C, 0xD4, 0xFF, 0xFF);
+        private static readonly Color SimsekMor = new Color32(0xB8, 0x7C, 0xFF, 0xFF);
 
         // Ok biçimi: ince kuyruk, dolgun baş, sivri uç.
         private static readonly AnimationCurve OkEgrisi = new AnimationCurve(
@@ -35,6 +36,7 @@ namespace Glowbite.Sunum
             public Vector3 Bas, Son;
             public float Sure, Gecen, Ucus, Genislik;
             public Color Renk;
+            public bool Zemin;
         }
 
         private sealed class Isaret
@@ -47,6 +49,10 @@ namespace Glowbite.Sunum
         private static Material _mat;
 
         private readonly List<Iz> _izler = new List<Iz>(48);
+        private readonly Stack<LineRenderer> _bosCizgiler = new Stack<LineRenderer>(24);
+        private readonly Stack<LineRenderer> _bosZeminCizgiler = new Stack<LineRenderer>(16);
+        private readonly Stack<VfxHalka> _bosHalkalar = new Stack<VfxHalka>(16);
+        private readonly Stack<Isaret> _bosIsaretler = new Stack<Isaret>(8);
         private readonly Dictionary<int, Isaret> _isaretler = new Dictionary<int, Isaret>(16);
         private readonly List<int> _biten = new List<int>(16);
         private readonly List<VfxHalka> _kisIzleri = new List<VfxHalka>(8);
@@ -57,6 +63,8 @@ namespace Glowbite.Sunum
         private Material _kuleMat;
         private bool _kuleYerTutucu;
         private Transform _kule;
+        private VfxHalka _kuleTaban;
+        private int _kuleSeviyesi = 1;
         private float _namluY = 1f;
         private float _kuleMenzili = DalgaSavasSimulasyonu.KuleTemelMenzil;
 
@@ -76,6 +84,10 @@ namespace Glowbite.Sunum
                 Destroy(c.gameObject);
             }
             _izler.Clear();
+            _bosCizgiler.Clear();
+            _bosZeminCizgiler.Clear();
+            _bosHalkalar.Clear();
+            _bosIsaretler.Clear();
             _isaretler.Clear();
             _kisIzleri.Clear();
             SinifTemizle();
@@ -83,6 +95,8 @@ namespace Glowbite.Sunum
             _kalkanBel = null;
             _ray = null;
             _kule = null;
+            _kuleTaban = null;
+            _kuleSeviyesi = 1;
         }
 
         // ---- Olaylar ----
@@ -113,12 +127,19 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.KuleKuruldu:
                     KuleKur(hedef);
-                    Dalga(hedef, _kuleMenzili, 0.1f, Pirinc, 0.45f, 0.2f);
-                    Dalga(hedef, 1f, 0.3f, Safran, 0.3f, 0.2f, 0.3f);
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.KuleKurulumParlamasi(hedef, _kuleSeviyesi);
+                    else
+                    {
+                        Dalga(hedef, _kuleMenzili, 0.1f, Pirinc, 0.45f, 0.2f);
+                        Dalga(hedef, 1f, 0.3f, Safran, 0.3f, 0.2f, 0.3f);
+                    }
                     break;
 
                 case DalgaOlayTuru.KuleAtesEtti:
-                    IzEkle(bas + Vector3.up * _namluY, hedef + Vector3.up * 0.45f, o.Kritik ? Bakir : Safran, o.Kritik ? 0.13f : 0.18f, 0.18f, 0.08f, OkEgrisi);
+                    if (VurusIsiklari.Aktif != null)
+                        VurusIsiklari.Aktif.KuleAtisi(bas + Vector3.up * _namluY, hedef + Vector3.up * 0.45f, _kuleSeviyesi, o.Kritik, _kuleSeviyesi >= 2);
+                    else
+                        IzEkle(bas + Vector3.up * _namluY, hedef + Vector3.up * 0.45f, o.Kritik ? Bakir : Safran, o.Kritik ? 0.13f : 0.18f, 0.18f, 0.08f, OkEgrisi);
                     break;
 
                 case DalgaOlayTuru.KulePatladi:
@@ -133,22 +154,28 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.KivilcimCakti:
-                    if ((bas - hedef).sqrMagnitude < 0.01f) Carpma(hedef);
-                    else Simsek(bas + Vector3.up * 0.65f, hedef + Vector3.up * 0.65f);
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.SimsekCakmasi(bas, hedef);
+                    else if ((bas - hedef).sqrMagnitude < 0.01f) Carpma(hedef);
+                    else Simsek(bas + Vector3.up * 0.65f, hedef + Vector3.up * 0.65f, SimsekMor, 0.18f);
                     break;
 
                 case DalgaOlayTuru.KiragiCatladi:
-                    Dalga(hedef, DalgaSavasSimulasyonu.KiragiYaricapi, 0.3f, Buz, 0.36f, 0.25f, 0.25f);
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.BuzCatlamasi(hedef, DalgaSavasSimulasyonu.KiragiYaricapi);
+                    else Dalga(hedef, DalgaSavasSimulasyonu.KiragiYaricapi, 0.3f, Buz, 0.36f, 0.25f, 0.25f);
                     break;
 
                 case DalgaOlayTuru.DoluYagdi:
-                    Dalga(hedef, DalgaSavasSimulasyonu.DoluYaricapi, 0.25f, Buz, 0.4f, 0.55f, 0.2f);
-                    int tane = OyuncuProfili.AzHareket ? 4 : 10;
-                    for (int i = 0; i < tane; i++)
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.DoluYagisi(hedef, DalgaSavasSimulasyonu.DoluYaricapi);
+                    else
                     {
-                        Vector2 r = Random.insideUnitCircle * DalgaSavasSimulasyonu.DoluYaricapi;
-                        Vector3 alt = hedef + new Vector3(r.x, 0.15f, r.y);
-                        IzEkle(alt + Vector3.up * Random.Range(1.8f, 2.6f), alt, Krem, 0.1f, 0.28f, 0.16f, OkEgrisi);
+                        Dalga(hedef, DalgaSavasSimulasyonu.DoluYaricapi, 0.25f, Buz, 0.4f, 0.55f, 0.2f);
+                        int tane = OyuncuProfili.AzHareket ? 4 : 10;
+                        for (int i = 0; i < tane; i++)
+                        {
+                            Vector2 r = Random.insideUnitCircle * DalgaSavasSimulasyonu.DoluYaricapi;
+                            Vector3 alt = hedef + new Vector3(r.x, 0.15f, r.y);
+                            IzEkle(alt + Vector3.up * Random.Range(1.8f, 2.6f), alt, Buz, 0.1f, 0.28f, 0.16f, OkEgrisi);
+                        }
                     }
                     break;
 
@@ -191,6 +218,7 @@ namespace Glowbite.Sunum
 
         private void KuleEsitle(DalgaSavasSimulasyonu sim)
         {
+            _kuleSeviyesi = Mathf.Max(1, sim.DalSeviyesi("E"));
             if (!sim.KuleVar)
             {
                 if (_kule != null) _kule.gameObject.SetActive(false);
@@ -202,6 +230,11 @@ namespace Glowbite.Sunum
             if (_kule == null) return;
             _kule.gameObject.SetActive(true);
             _kule.position = p;
+            float hedefOlcek = 1f + Mathf.Max(0, _kuleSeviyesi - 1) * 0.11f;
+            if (!DOTween.IsTweening(_kule) && Mathf.Abs(_kule.localScale.x - hedefOlcek) > 0.01f)
+            {
+                _kule.DOScale(hedefOlcek, 0.22f).SetEase(Ease.OutBack);
+            }
         }
 
         private void KuleKur(Vector3 konum)
@@ -226,14 +259,21 @@ namespace Glowbite.Sunum
                 _namluY = Mathf.Max(1f, tepe - konum.y) * 0.85f;
 
                 // Taban halkası kuleyi sahne dekorundaki fenerlerden ayırır.
-                VfxHalka taban = Halka("KuleTabani", _kule, 0.95f, 0.22f, Safran, 0.25f);
-                taban.transform.localPosition = new Vector3(0f, ZeminY, 0f);
+                _kuleTaban = Halka("KuleTabani", _kule, 0.95f, 0.22f, Safran, 0.25f);
+                _kuleTaban.transform.localPosition = new Vector3(0f, ZeminY, 0f);
+            }
+            float hedefOlcek = 1f + Mathf.Max(0, _kuleSeviyesi - 1) * 0.11f;
+            if (_kuleTaban != null)
+            {
+                float r = 0.95f + (_kuleSeviyesi - 1) * 0.10f;
+                Color taban = Color.Lerp(Safran, Bakir, Mathf.Clamp01((_kuleSeviyesi - 1) / 4f)).linear;
+                _kuleTaban.Ciz(Mathf.Max(0f, r - 0.22f), r, 360f, Saydam(taban, 0.25f), Saydam(taban, 0.95f), Saydam(taban, 0.6f));
             }
             _kule.gameObject.SetActive(true);
             _kule.position = konum;
             _kule.DOKill();
-            _kule.localScale = Vector3.one * 0.35f;
-            _kule.DOScale(1f, 0.24f).SetEase(Ease.OutBack);
+            _kule.localScale = Vector3.one * (0.35f * hedefOlcek);
+            _kule.DOScale(hedefOlcek, 0.24f).SetEase(Ease.OutBack);
         }
 
         private void RayEsitle(DalgaSavasSimulasyonu sim)
@@ -278,11 +318,22 @@ namespace Glowbite.Sunum
                 if (!d.Hayatta || d.Gomulu || d.IsaretKalan <= 0f) continue;
                 if (!_isaretler.TryGetValue(d.Id, out Isaret i))
                 {
-                    i = new Isaret
+                    if (_bosIsaretler.Count > 0)
                     {
-                        Halka = Halka("SogukIsaret", transform, d.Yaricap + 0.28f, 0.16f, Buz, 0.3f),
-                        Kristal = KarTanesi(0.24f)
-                    };
+                        i = _bosIsaretler.Pop();
+                        i.Halka.gameObject.SetActive(true);
+                        i.Kristal.gameObject.SetActive(true);
+                        Color r = Buz.linear;
+                        i.Halka.Ciz(Mathf.Max(0f, d.Yaricap + 0.28f - 0.16f), d.Yaricap + 0.28f, 360f, Saydam(r, 0.3f), Saydam(r, 1f), Saydam(r, 0.6f));
+                    }
+                    else
+                    {
+                        i = new Isaret
+                        {
+                            Halka = Halka("SogukIsaret", transform, d.Yaricap + 0.28f, 0.16f, Buz, 0.3f),
+                            Kristal = KarTanesi(0.24f)
+                        };
+                    }
                     _isaretler[d.Id] = i;
                 }
                 i.Goruldu = true;
@@ -296,8 +347,10 @@ namespace Glowbite.Sunum
             foreach (KeyValuePair<int, Isaret> kv in _isaretler) if (!kv.Value.Goruldu) _biten.Add(kv.Key);
             foreach (int id in _biten)
             {
-                Destroy(_isaretler[id].Halka.gameObject);
-                Destroy(_isaretler[id].Kristal.gameObject);
+                Isaret eski = _isaretler[id];
+                eski.Halka.gameObject.SetActive(false);
+                eski.Kristal.gameObject.SetActive(false);
+                _bosIsaretler.Push(eski);
                 _isaretler.Remove(id);
             }
         }
@@ -357,7 +410,11 @@ namespace Glowbite.Sunum
                 float t = z.Gecen / z.Sure;
                 if (t >= 1f || z.Cizgi == null)
                 {
-                    if (z.Cizgi != null) Destroy(z.Cizgi.gameObject);
+                    if (z.Cizgi != null)
+                    {
+                        z.Cizgi.gameObject.SetActive(false);
+                        (z.Zemin ? _bosZeminCizgiler : _bosCizgiler).Push(z.Cizgi);
+                    }
                     _izler.RemoveAt(i);
                     continue;
                 }
@@ -390,9 +447,9 @@ namespace Glowbite.Sunum
             for (int i = 0; i < adet; i++)
             {
                 Vector2 r = Random.insideUnitCircle * 0.55f;
-                Simsek(hedef + new Vector3(r.x, 2f, r.y), hedef + Vector3.up * 0.45f);
+                Simsek(hedef + new Vector3(r.x, 2f, r.y), hedef + Vector3.up * 0.45f, SimsekMor, 0.18f);
             }
-            Dalga(hedef, 0.7f, 0.14f, Buz, 0.22f, 0.3f);
+            Dalga(hedef, 0.7f, 0.14f, SimsekMor, 0.22f, 0.3f);
         }
 
         private void Simsek(Vector3 bas, Vector3 son) => Simsek(bas, son, Buz, 0.18f);
@@ -416,20 +473,36 @@ namespace Glowbite.Sunum
 
         private void Kirik(Vector3[] p, Color renk, float genislik)
         {
-            LineRenderer lr = Cizgi("Simsek", renk, genislik, false);
+            LineRenderer lr = CizgiAl("Simsek", renk, genislik, false);
             lr.positionCount = p.Length;
             lr.SetPositions(p);
-            _izler.Add(new Iz { Cizgi = lr, Sure = 0.22f, Genislik = genislik, Renk = renk });
+            _izler.Add(new Iz { Cizgi = lr, Sure = 0.22f, Genislik = genislik, Renk = renk, Zemin = false });
         }
 
         private void IzEkle(Vector3 bas, Vector3 son, Color renk, float genislik, float sure, float ucus, AnimationCurve egri, bool zemin = false)
         {
-            LineRenderer lr = Cizgi("Iz", renk, genislik, zemin);
+            LineRenderer lr = CizgiAl("Iz", renk, genislik, zemin);
+            lr.positionCount = 2;
             lr.widthCurve = egri;
             lr.widthMultiplier = genislik;
             lr.SetPosition(0, bas);
             lr.SetPosition(1, ucus > 0f ? bas : son);
-            _izler.Add(new Iz { Cizgi = lr, Bas = bas, Son = son, Sure = sure, Ucus = ucus, Genislik = genislik, Renk = renk });
+            _izler.Add(new Iz { Cizgi = lr, Bas = bas, Son = son, Sure = sure, Ucus = ucus, Genislik = genislik, Renk = renk, Zemin = zemin });
+        }
+
+        private LineRenderer CizgiAl(string ad, Color renk, float genislik, bool zemin)
+        {
+            Stack<LineRenderer> havuz = zemin ? _bosZeminCizgiler : _bosCizgiler;
+            while (havuz.Count > 0)
+            {
+                LineRenderer lr = havuz.Pop();
+                if (lr == null) continue;
+                lr.gameObject.SetActive(true);
+                lr.widthMultiplier = genislik;
+                Boya(lr, renk);
+                return lr;
+            }
+            return Cizgi(ad, renk, genislik, zemin);
         }
 
         private void Isinlar(Vector3 merkez, int adet, float ic, float dis, Color renk, float genislik, float sure)
@@ -449,9 +522,16 @@ namespace Glowbite.Sunum
             // Yalın efekt dilinde dalga ince ve soluk bir izdir; dolgu yoktur.
             if (VurusIsiklari.Aktif != null) { kalinlik = Mathf.Min(kalinlik * 0.4f, 0.09f); dolgu = 0f; renk = Color.Lerp(renk, Color.black, 0.35f); }
             // Dış kenar saydama söner: alan etkisi sert çizgi yerine yumuşak dalga gibi açılır.
-            VfxHalka h = Halka("Dalga", transform, yaricap, kalinlik, renk, dolgu, 0f);
+            VfxHalka h = null;
+            while (_bosHalkalar.Count > 0 && h == null) h = _bosHalkalar.Pop();
+            if (h != null)
+            {
+                Color r = renk.linear;
+                h.Ciz(Mathf.Max(0f, yaricap - kalinlik), yaricap, 360f, Saydam(r, dolgu), Saydam(r, 1f), Saydam(r, 0f));
+            }
+            else h = Halka("Dalga", transform, yaricap, kalinlik, renk, dolgu, 0f);
             h.transform.position = ZeminYuksekligi.Oturt(konum, ZeminY);
-            h.Oynat(sure, buyumeBas);
+            h.Oynat(sure, buyumeBas, 0f, x => { if (x != null) _bosHalkalar.Push(x); });
         }
 
         private static VfxHalka Halka(string ad, Transform ebeveyn, float yaricap, float kalinlik, Color renk, float dolgu, float disKenar = 0.6f)

@@ -30,6 +30,12 @@ namespace Glowbite.Sunum
 
         private const float HaleOne = 0.16f;
         private float _sag, _sol, _olcekSag, _olcekSol;
+        private float _tutmaKalan;
+        private bool _evrimAktif;
+        private Color _evrimRenk;
+        private MaterialPropertyBlock _evrimBlok;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
         private Transform _kamera;
 
         // Ateşli silahın geri tepmesi: atışta anlık geri çekilir ve namlu kalkar, sonra sönerek yerine oturur.
@@ -67,7 +73,23 @@ namespace Glowbite.Sunum
         private void OnDisable()
         {
             _tepme = TepmeSuresi;
+            _tutmaKalan = 0f;
             if (_silah != null) _silah.SetLocalPositionAndRotation(_silahYer, _silahDonus);
+        }
+
+        /// <summary>Yerel vuruş duraklaması: yalnız silah geri tepmesi ve parlama sönüşü kısa süre bekler.</summary>
+        public void Tut(float sure) => _tutmaKalan = Mathf.Max(_tutmaKalan, sure);
+
+        /// <summary>Evrim sonrası silahtaki zarif yol rengi vurgusu (abartısız).</summary>
+        public void EvrimVurgusuAyarla(Color renk, bool aktif)
+        {
+            _evrimAktif = aktif;
+            _evrimRenk = renk;
+            if (!aktif && _evrimBlok != null)
+            {
+                if (haleSag != null && haleSag.TryGetComponent(out Renderer rs)) rs.SetPropertyBlock(null);
+                if (haleSol != null && haleSol.TryGetComponent(out Renderer rl)) rl.SetPropertyBlock(null);
+            }
         }
 
         public void Ates(bool agir = false)
@@ -112,8 +134,15 @@ namespace Glowbite.Sunum
                 if (c == null) return;
                 _kamera = c.transform;
             }
-            Tep(Time.deltaTime);
-            float dt = Time.deltaTime, soluk = OyuncuProfili.AzHareket ? 0f : 0.05f * Mathf.Sin(Time.time * 3.2f);
+            float dt = Time.deltaTime;
+            if (_tutmaKalan > 0f)
+            {
+                _tutmaKalan -= dt;
+                return;
+            }
+            Tep(dt);
+            float soluk = OyuncuProfili.AzHareket ? 0f : 0.05f * Mathf.Sin(Time.time * 3.2f);
+            if (_evrimAktif) soluk *= 1.45f;
             _sag = Mathf.MoveTowards(_sag, 0f, dt * 5f);
             _sol = Mathf.MoveTowards(_sol, 0f, dt * 5f);
             Isilda(isikSag, haleSag, _olcekSag, _sag, soluk);
@@ -124,7 +153,15 @@ namespace Glowbite.Sunum
         {
             if (isik != null) isik.localScale = Vector3.one * (1f + 0.22f * guc);
             if (hale == null) return;
-            hale.localScale = Vector3.one * (olcek * (1f + soluk + 0.6f * guc));
+            float evrimPay = _evrimAktif ? 1.18f : 1f;
+            hale.localScale = Vector3.one * (olcek * evrimPay * (1f + soluk + 0.6f * guc));
+            if (_evrimAktif && hale.TryGetComponent(out Renderer hr))
+            {
+                if (_evrimBlok == null) _evrimBlok = new MaterialPropertyBlock();
+                _evrimBlok.SetColor(BaseColorId, Color.Lerp(Color.white, _evrimRenk, 0.55f));
+                _evrimBlok.SetColor(ColorId, Color.Lerp(Color.white, _evrimRenk, 0.55f));
+                hr.SetPropertyBlock(_evrimBlok);
+            }
             // Hale silahın içinde kesilmesin diye kameraya doğru biraz öne alınır.
             hale.SetPositionAndRotation(hale.parent.position - _kamera.forward * HaleOne, _kamera.rotation);
         }

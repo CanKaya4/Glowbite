@@ -93,6 +93,7 @@ namespace Glowbite.Sunum
         private Tween _kapatmaTween;
         private Image[] _pinZemin;
         private TMP_Text[] _pinYazi;
+        private KartOnizleme[] _onizlemeler;
 
         private static readonly Color32 PinBosZemin = new Color32(0x67, 0xE5, 0xC8, 0x26);
         private static readonly Color32 PinBosYazi = new Color32(0xFC, 0xE7, 0xBE, 0xE6);
@@ -194,8 +195,13 @@ namespace Glowbite.Sunum
                 k.dalYazi.gameObject.SetActive(!birlesim);
                 k.birlesimEtiketi.SetActive(birlesim);
                 k.zemin.sprite = birlesim ? altinZemin : normalZemin;
-                if (Yalin) EkGuncelle(i, veri.Dal, birlesim ? 3 : DalTuru[dal], yol, sim.DalSeviyesi(veri.Dal));
+                if (Yalin) EkGuncelle(i, veri.Id, veri.Dal, birlesim ? 3 : DalTuru[dal], yol, sim.DalSeviyesi(veri.Dal));
                 k.ikon.sprite = DalIkonu(dal, YolIkonu(dal));
+                if (Yalin && _onizlemeler != null && _onizlemeler[i] != null)
+                {
+                    KartMineRengi(veri.Id, out Color mineKoyu, out Color mineVurgu);
+                    _onizlemeler[i].Ayarla(veri.Id, mineKoyu, mineVurgu, birlesim);
+                }
 
                 k.buton.KorumayiSifirla();
                 Vector2 hedefPos = _kartHedefPos != null ? _kartHedefPos[i] : rt.anchoredPosition;
@@ -231,16 +237,56 @@ namespace Glowbite.Sunum
             YenileGuncelle(sim);
         }
 
-        private void EkGuncelle(int i, string dal, int tur, string yol, int seviye)
+        private static void KartMineRengi(string kartId, out Color koyu, out Color vurgu)
+        {
+            if (string.IsNullOrEmpty(kartId))
+            {
+                koyu = new Color32(0x16, 0x1A, 0x20, 0xFF);
+                vurgu = SicakAltin;
+                return;
+            }
+            if (kartId == "Z2" || kartId == "Z3")
+            {
+                koyu = new Color32(0x20, 0x12, 0x33, 0xFF);
+                vurgu = new Color32(0xB8, 0x7C, 0xFF, 0xFF);
+                return;
+            }
+            switch (kartId[0])
+            {
+                case 'N':
+                    koyu = new Color32(0x10, 0x2B, 0x30, 0xFF);
+                    vurgu = new Color32(0x5B, 0xE0, 0xE5, 0xFF);
+                    break;
+                case 'K':
+                    koyu = new Color32(0x0F, 0x2D, 0x22, 0xFF);
+                    vurgu = new Color32(0x45, 0xD9, 0xA0, 0xFF);
+                    break;
+                case 'P':
+                    koyu = new Color32(0x30, 0x1E, 0x0B, 0xFF);
+                    vurgu = new Color32(0xFF, 0xB8, 0x4D, 0xFF);
+                    break;
+                case 'Z':
+                    koyu = new Color32(0x10, 0x24, 0x36, 0xFF);
+                    vurgu = new Color32(0x7C, 0xD4, 0xFF, 0xFF);
+                    break;
+                default: // M, E yan silahlar: bakır-altın
+                    koyu = new Color32(0x2E, 0x1A, 0x0E, 0xFF);
+                    vurgu = new Color32(0xE8, 0x92, 0x48, 0xFF);
+                    break;
+            }
+        }
+
+        private void EkGuncelle(int i, string kartId, string dal, int tur, string yol, int seviye)
         {
             SecimKartiEki e = ekler[i];
-            Color renk = SicakAltin;
+            KartMineRengi(kartId, out _, out Color vurgu);
+            Color renk = tur == 3 ? (Color)SicakAltin : Color.Lerp(vurgu, SicakAltin, 0.35f);
             e.isik.DOKill();
             e.isik.color = new Color(renk.r, renk.g, renk.b, 0f);
             TMP_Text etiket = kartlar[i].dalYazi;
             etiket.gameObject.SetActive(true);
             etiket.text = TurAdlari[tur] == yol ? yol : TurAdlari[tur] + "  ·  " + yol;
-            etiket.color = tur == 3 ? SicakAltin : PirincYazi;
+            etiket.color = tur == 3 ? (Color)SicakAltin : Color.Lerp(vurgu, PirincYazi, 0.45f);
             int toplam = 0;
             foreach (KartVerisi v in DalgaSavasSimulasyonu.TumKartlar) if (v.Dal == dal) toplam++;
             for (int n = 0; n < e.noktalar.Length; n++)
@@ -333,6 +379,7 @@ namespace Glowbite.Sunum
             _shimmerKlip = new GameObject[kartlar.Length];
             _shimmerSerit = new RectTransform[kartlar.Length];
             _secimParlama = new Image[kartlar.Length];
+            if (Yalin) _onizlemeler = new KartOnizleme[kartlar.Length];
 
             _shimmerDoku = new Texture2D(32, 4, TextureFormat.RGBA32, false)
             {
@@ -396,6 +443,11 @@ namespace Glowbite.Sunum
                 if (kartMaskesi != null) { parlamaImg.sprite = kartMaskesi; parlamaImg.type = Image.Type.Sliced; }
                 parlamaImg.raycastTarget = false;
                 _secimParlama[i] = parlamaImg;
+
+                if (Yalin && kartlar[i].ikonKutusu != null)
+                {
+                    _onizlemeler[i] = KartOnizleme.Kur(kartlar[i].ikonKutusu.rectTransform, kartlar[i].ikon != null ? kartlar[i].ikon.rectTransform : null);
+                }
             }
         }
 
@@ -497,6 +549,7 @@ namespace Glowbite.Sunum
                 if (_shimmerSerit != null && _shimmerSerit[i] != null) _shimmerSerit[i].DOKill();
                 if (_shimmerKlip != null && _shimmerKlip[i] != null) _shimmerKlip[i].SetActive(false);
                 if (_secimParlama != null && _secimParlama[i] != null) _secimParlama[i].DOKill();
+                if (_onizlemeler != null && _onizlemeler[i] != null) _onizlemeler[i].Kapat();
             }
             gameObject.SetActive(false);
         }

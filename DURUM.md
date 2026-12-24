@@ -1,16 +1,16 @@
 # Son durum
 ## Son Çalışan Motor
-Claude Code (2026-12-24). Unity `6000.7.1f1`, URP.
+Antigravity (2026-12-24). Unity `6000.7.1f1`, URP.
 ## Son Commit
-`OrmanGecidi: Atış Kilidi, Yeni Kahramanlar, Sürü Dengesi ve Kart Ekranı` (hash: `git log -1`)
+`OrmanGecidi: Yükseltme Ağacı Adım 1 — 28 Kart Hissi, Evrim Töreni ve VFX Havuzu` (hash: `git log -1`)
 
 ## Tamamlananlar
-- **Atış Kilidi, Kahramanlar, Denge ve Kart Ekranı (yalnız Orman seferi; `DECISIONS.md` 14):**
-  - **Atış:** `AtisKilidi` (sim) atış anında gövde, fener ve oku tek hedef yönüne bağlar; ok izi `VurusIsiklari.Ok` (hızlı, kısa altın-camgöbeği kuyruk, saplanma kıvılcımı). Büyücü topu Orman'da yalpalamaz.
-  - **Kahramanlar (menü `8`):** Eldiven = dövmeli `Barbarian` + pirinç dövüş eldivenleri (`GorselLabKurucu.Yumrukcu.cs`, doku `T_Kahraman_Dovmeli.png`), Sopa = `Knight` + çift elli balta. Prefab adları (`Cevik`, `Barbar`) aynı kaldı.
+- **Yükseltme Ağacı Adım 1 (mevcut 28 kart; yeni yan silah/Ateş yolu/gece kuralı yok):**
+  - **Kartlar, anında tepki & seviye ölçeği (`KartMetni.cs`, `KartOnizleme.cs`, `KartSecimGorunumu.cs`, `VurusIsiklari.Yukseltme.cs`, `YetenekGorunumu.cs`, `FenerRuhuGorunumu.cs`, `Pirpir3DKontrolcu.cs`):** 28 kart tek kısa cümle + altın sayı (`KartMetni.Uyusmayan() == null`); obsidyen/pirinç dil, RenderTexture'sız canlı madalyon önizlemesi, yol mine imzaları (Nişancı altın-camgöbeği, Koruyucu zümrüt, Pırpır kehribar, Buz açık mavi, Şimşek mor, M/E bakır-altın), `0,06 sn` açılış ve `SecimKorumaSn` korundu. İlk 3 sn kart tepkileri (`M*`/`P*`/`K*`/`N*`/`Z*`); `Cep Kulesi`, `Yay Bıçağı`, `Pırpır` seviyeyle büyür.
+  - **Evrim, renk kilidi, skil, boss ve havuz (`EvrimSeridi.cs`, `Mira3DKontrolcu.cs`, `KahramanGorunumu.cs`, `SesSentezleyici.cs`, `SavasVfxYoneticisi.cs`, `XpKristalGorunumu.cs`, `VfxHalka.cs`, `SkilButonu.cs`):** `Time.timeScale` durmadan ~1 sn katmanlı halka + `EVRİM AÇILDI` şeridi + ses + kalıcı vurgu. Şimşek=mor, Buz=açık mavi, Altın=amber, Kırmızı-turuncu yalnız düşman uyarısı; yerel ~35 ms hitstop; nefes alan skil butonu; `Tokmak` sıcak patlama + ödül sandığı + 1,35 sn zafer gecikmesi; hasar/kabuk/iz/halka/XP havuzları.
+  - **Atış & kahramanlar (menü `8`):** `AtisKilidi` gövde/fener/oku tek hedefe bağlar (`VurusIsiklari.Ok`); Büyücü topu Orman'da yalpalamaz. Eldiven = dövmeli `Barbarian` + pirinç eldivenler (`GorselLabKurucu.Yumrukcu.cs`, `T_Kahraman_Dovmeli.png`), Sopa = `Knight` + çift elli balta; prefab adları (`Cevik`, `Barbar`) korundu.
   - **Denge (`DalgaSavasSimulasyonu.Karsilasma.cs`; veri `encounter`, `flow`, `swarmProfile`, `siegePlan`, `pack`):** Bit/Kazıcı sayısı +%47–50, 1–2 vuruşta ölür; üç evre (sürü, karışık, sıkışma); zincir x5+ sürerken +%10 saldırı, +%6 yürüyüş hızı; uzak sürü sahadan kalkar, dönünce geri gelir.
-  - **Kart ekranı (menü `23`, `KartMetni.cs`):** obsidyen zemin, çentikli pirinç çerçeve, oyma madalyon, raptiye; açıkken dünya yazıları gizlenir, `Sv.` başlıkla aynıdır.
-- **İnce HUD, Jeneratör Uyanışı ve Vuruş Hissi (menü `23`; `SavasHudGorunumu.cs`, `BolgeJeneratorGorunumu.Uyanis.cs`):** cam HUD, gecikmeli can izi, pasif noktaları, XP şeridi; çekirdek kalkışı ve hat dalgası; ezilme, geri sekme, 28–35 ms duraklama (`DECISIONS.md` 13).
+  - **Kart ekranı, ince HUD, jeneratör ve vuruş hissi (menü `23`; `KartMetni.cs`, `SavasHudGorunumu.cs`, `BolgeJeneratorGorunumu.Uyanis.cs`):** obsidyen zemin, çentikli pirinç çerçeve, oyma madalyon, raptiye (açıkken dünya yazıları gizli, `Sv.` başlıkla aynı); cam HUD, gecikmeli can izi, pasif noktaları, XP şeridi; çekirdek kalkışı, ezilme, geri sekme, 28–35 ms duraklama (`DECISIONS.md` 13).
 - **Savaş Ritmi & Aksiyon Paketi (yalnız Orman seferi; `DECISIONS.md` 13; `DalgaSavasSimulasyonu.Aksiyon.cs`, veri `classPassives` + `orman_seferi.json`, menü `OrmanGecidi/21`):** dört sınıf pasifi, kuşatma akını ve `KusatmaSeridi.cs`, Pırpır (`FenerRuhuGorunumu.cs`), Dikenli ve Karanlık Güve.
 - **Faz 3A "Gerilim, İklim ve Ertesi Gün" (yalnız Orman; kural `DalgaSavasSimulasyonu.Gerilim.cs`, veri `kurallar.json` `revengeBug`/`nightHunter`, kurucu `GorselLabKurucu.Gerilim.cs`, menü `OrmanGecidi/19`):**
   - **İntikam Böceği:** deviren tür (boss, asit ve avcı hariç) `KaliciKayit.IntikamHedefi`'ne yazılır; sonraki koşuda terasta 1,5x canla, kızıl-altın kabuk ve `İNTİKAM` işaretiyle bekler. Yenince +25 Polen, +20 can, kayıt silinir, özette `İntikam +25`. Derecelide çıkmaz.
@@ -27,15 +27,14 @@ Claude Code (2026-12-24). Unity `6000.7.1f1`, URP.
 - **Önceki:** gerçek CC0 SFX, XP fışkırma, kart töreni, kuşatma gerilimi; oyun hissi turu; oynanabilir dilim; GorselLab şablonu; Tur 1–10 (Cam Sera, dört sınıf, fener konisi, minimalist low-poly, arayüz V3, Paket B/C).
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **280/280** (Unity + `dotnet`; 12 yeni test `SimulasyonDogrulama.Denge.cs`).
-- Bu tur Play Mode (menü `25`; oyuncu taşınır, canı doldurulur): dört sınıfta gövde, fener ve ok sapması en çok **0,03°**, tatar yayı ucu 0,8°. Kareler: `GorselKanit/DengeVeUi/` (2 adet). Balta savuruşu ve ok izi **hareket halinde gözle incelenmedi**. İlk koşuda kart paneli bir kez kendiliğinden kapandı, sonraki 4 koşuda yinelenmedi; nedeni kesinleşmedi (kanıt kipi gerçek fareyi de oyuna verir).
-- Önceki turlar (menü `24`, `22`, `20`, `18`): HUD, pasifler, Dikenli/Güve, Faz 3A ve 2B çalıştı; delici ok, gölge patlaması, çöken köprü ve gizli köşe **gözle incelenmedi**, sesler **dinlenmedi**.
-- Bütçe (Editör, menü `25`): kadrajda en çok **~117 bin üçgen** (sınır 130), **116 çizici** (sınır 120), 2 nokta ışık, bozuk materyal 0, Console 0 hata. Menü `15` sefer turu ve `17` kadraj taraması bu turda **çalıştırılmadı**. Telefonda ölçülmedi.
-- `CamSera_Savas`: ~40 sn oynadı (13 öldürme), seviye 2 paneli eski metin ve düzeniyle açıldı, oyun kaynaklı hata yok; bu turda kart seçimi orada **denenmedi**. Kırılgan sürü, akış ve yeni kart dili orada kapalı.
-- Kareler: `GorselKanit/Faz2A/` (2 adet). Sefer dengesi **elle oynanmadı**, telefonda **denenmedi**; vitrin sahnesi (GorselLab) shader değişikliğinden sonra **gözle bakılmadı**.
+- `SimulasyonDogrulama`: **280/280** (Unity menü `26` + `dotnet run`). `KartMetni.Uyusmayan() == null` (28/28 uyumlu).
+- Play Mode (menü `26`, `GorselKanit/YukseltmeTur1/` 2 kare gözle incelendi): Kare 1 kart ekranı (N3/Z2/E1 mine+canlı önizleme+tek cümle), Kare 2 `EVRİM AÇILDI • DELİCİ ARK` + katmanlı halka + kalıcı vurgu + nefes alan skil butonu (`timeScale=1,00`). `kuleVar=True`, `pirpirAktif=True`, `yayAktif=True`, `bossSandik=True`, `hata=0`.
+- Bütçe (menü `26`): en çok **108.673 üçgen** (<130 bin), **112 çizici** (<120), **2 nokta ışık**, **0 bozuk materyal**, Console **0 hata**.
+- `CamSera_Savas` regresyon: açılış + ~4 sn Play Mode **0 hata**; eski kart düzeni ve `Yalin == false` korundu. Menü `15` ve `17` bu turda **çalıştırılmadı**. Telefonda **ölçülmedi**.
 
 ## Gerçek Eksikler
-- **Yeni sürü dengesi, evreler ve kombo akışı elle oynanmadı** (yalnız benzetim: dört sınıf 98–113 sn, 102–111 öldürme). **Aksiyon paketi dengesi elle oynanmadı** (pasif çarpanları, Tokmak canı, Dikenli ve Güve sıklığı); telefonda denenmedi. **Faz 3A dengesi elle oynanmadı** (75 sn sınırı, avcı hızı ve canı). **Faz 2B:** sürünme geçidi (`DECISIONS.md` 12) kodlanmadı; asit, mantar ve lanet dengesi elle oynanmadı. Kullanılmayan `Orman_AilePatika.mat` bu PC'de kaldı (commit edilmedi, silinebilir).
+- **İlk Yayın Yükseltme Ağacı Adım 1:** Yeni evrim/boss sesleri elle dinlenmedi; `Tokmak` ölümü ve `E1`/`M1`/`P1` canlı büyüme yalnız smoke/olay düzeyinde doğrulandı, uzun oynanışta gözle incelenmedi.
+- **Yeni sürü dengesi, evreler ve kombo akışı elle oynanmadı** (yalnız benzetim). **Faz 3A/2B** ve sürünme geçidi (`DECISIONS.md` 12) elle oynanmadı/kodlanmadı.
 - `Assets/Glowbite/Materials/` içindeki 6 eski materyal (`Mat_Bit25D`, `Mat_Mira25D`, `Mat_Sera{Agac,Fener,Kemer,Yaprak}`) ilk kurulumdan beri depoda olmayan bir shader'a bağlı; hiçbir sahne veya prefab kullanmıyor.
 - **Orman Geçidi:** ilk üç dalga, Koşucu'nun 0,35 sn uyarısı ve sürü dengesi elle ayarlanmadı.
 - **Sınıf ve fener dengesi elle oynanmadı:** arkadan gelen böcek 1,2 birime girmeden vurulamaz. Orman dışındaki sahnelerde tüfek, asa ve eldiven kodla üretilen yer tutucu; ana menüdeki Mira sınıftan bağımsız hep çekiç taşır. Sınıf skil ikonları Blink paketine bağlı. `Vfx_Isabet/Sparks` parçacığında boş materyal yuvası var (Tur 3 paketi).

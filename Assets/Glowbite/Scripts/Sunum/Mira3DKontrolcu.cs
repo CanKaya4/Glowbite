@@ -258,6 +258,20 @@ namespace Glowbite.Sunum
             return transform.position + _yon * 1.15f + Vector3.up * 0.65f;
         }
 
+        public Vector3 OmuzKonumu() => transform.position + Vector3.up * 1.15f;
+
+        /// <summary>Evrim sonrası silahta ve omuz çevresinde zarif yol rengi vurgusu.</summary>
+        public void EvrimVurgusuAyarla(Color anaRenk, Color haleRenk)
+        {
+            _vurguRengi = anaRenk;
+            _kahraman?.EvrimVurgusuAyarla(anaRenk, true);
+        }
+
+        public void EvrimVurgusuTemizle()
+        {
+            _kahraman?.EvrimVurgusuAyarla(Color.white, false);
+        }
+
         public Vector3 PirpirKonumu()
         {
             if (pirpirBone != null) return pirpirBone.position;
@@ -426,6 +440,7 @@ namespace Glowbite.Sunum
             _tutma = 0f;
             _vurgu = _koruma = 0f;
             _hareketli = false;
+            EvrimVurgusuTemizle();
             if (animator != null && animator.isActiveAndEnabled)
             {
                 animator.Rebind();
@@ -501,11 +516,12 @@ namespace Glowbite.Sunum
             transform.position = ZeminYuksekligi.Oturt(hedef + Vector3.ClampMagnitude(fark, EnCokKayma));
         }
 
-        /// <summary>Kritik ve öldürücü vuruşta yerel duraklama: yalnız Mira'nın pozu donar, zaman ve hareket akar.</summary>
+        /// <summary>Kritik ve öldürücü vuruşta yerel duraklama: yalnız Mira'nın pozu ve silahı donar, zaman ve dünya akar.</summary>
         public void Tut(float sure)
         {
-            if (!Akici || animator == null || !animator.isActiveAndEnabled) return;
+            if ((!Akici && !_keskin) || animator == null || !animator.isActiveAndEnabled) return;
             _tutma = Mathf.Max(_tutma, sure);
+            _kahraman?.Tut(sure);
             animator.speed = 0f;
         }
 

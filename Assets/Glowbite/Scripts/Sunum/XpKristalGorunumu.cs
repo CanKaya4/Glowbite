@@ -196,9 +196,53 @@ namespace Glowbite.Sunum
             _isilti.localScale = Vector3.one * (0.95f + 0.1f * Mathf.Sin(t * 2.6f) * hareket);
         }
 
-        /// <summary>Kristal kaybolur; izi kopup kendi süresinde söner.</summary>
-        public void Topla()
+        /// <summary>Havuzdan dönen kristali yeni doğuş için sıfırlar.</summary>
+        public void Sifirla(Vector3 yer, bool fiskir)
         {
+            gameObject.SetActive(true);
+            transform.position = yer;
+            _faz = Random.Range(0f, Mathf.PI * 2f);
+            _donus = Random.Range(0f, 360f);
+            _akis = 0f;
+            _fiskir = fiskir;
+            _fiskirmaGecen = 0f;
+            _yaylanmaBasladi = false;
+            _yaylanmaGecen = 0f;
+            float aci = Random.Range(0f, Mathf.PI * 2f);
+            float mesafe = Random.Range(0.35f, 0.56f);
+            _fiskirmaOfset = new Vector3(Mathf.Cos(aci) * mesafe, 0f, Mathf.Sin(aci) * mesafe);
+            _kavisTaraf = Random.value < 0.5f ? -1f : 1f;
+            _kavisGenlik = Random.Range(0.65f, 1.05f);
+            _sonCizimYer = yer;
+            _olcek = fiskir ? TanecikOlcek : GovdeOlcek;
+            _govde.localScale = _olcek;
+            if (_iz != null)
+            {
+                _iz.Clear();
+                _iz.emitting = false;
+                _iz.startWidth = fiskir ? 1f : 0.24f;
+                _iz.widthMultiplier = fiskir ? TanecikIz : 1f;
+                _iz.startColor = fiskir ? AltinBas : IzBas;
+                _iz.endColor = fiskir ? AltinSon : IzSon;
+                _iz.minVertexDistance = fiskir ? 0.06f : 0.12f;
+            }
+            Guncelle(yer, false, yer, fiskir, 0f);
+        }
+
+        /// <summary>Kristal kaybolur; havuz callback'i varsa Destroy yerine havuza döner.</summary>
+        public void Topla(System.Action<XpKristalGorunumu> iade = null)
+        {
+            if (iade != null)
+            {
+                if (_iz != null)
+                {
+                    _iz.emitting = false;
+                    _iz.Clear();
+                }
+                gameObject.SetActive(false);
+                iade(this);
+                return;
+            }
             if (_iz.positionCount > 1)
             {
                 _iz.transform.SetParent(null, true);

@@ -37,6 +37,18 @@ namespace Glowbite.Sunum
             Govde.localScale = _olcek * _belirme;
         }
 
+        public void SeviyeAyarla(int seviye, bool suruBagi)
+        {
+            if (ruh != null) ruh.SeviyeAyarla(seviye, suruBagi);
+        }
+
+        public void ParlaTepkisi()
+        {
+            if (ruh != null) { ruh.ParlaTepkisi(); return; }
+            transform.DOKill(true);
+            transform.DOPunchScale(Vector3.one * 0.28f, 0.22f, 6, 0.5f);
+        }
+
         /// <summary>Simülasyondaki yer: Kabuk'un arkasına geçerken kemik yörüngesinden buraya uçar.</summary>
         public void DolanmaAyarla(bool dolaniyor, Vector3 konum)
         {

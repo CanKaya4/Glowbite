@@ -54,6 +54,8 @@ namespace Glowbite.Sunum
         private SesGrubu _kartAcilis = new SesGrubu { ses = 0.54f, perde = 1f, perdeOynama = 0f, ara = AntiSpamArasi };
         private SesGrubu _kusatmaAkor = new SesGrubu { ses = 0.62f, perde = 1f, perdeOynama = 0f, ara = 0.40f };
         private SesGrubu _altinCan = new SesGrubu { ses = 0.50f, perde = 1f, perdeOynama = 0f, ara = 0.12f };
+        private SesGrubu _evrimSesi = new SesGrubu { ses = 0.78f, perde = 1f, perdeOynama = 0f, ara = 0.30f };
+        private SesGrubu _bossOlumSesi = new SesGrubu { ses = 0.86f, perde = 1f, perdeOynama = 0f, ara = 0.30f };
         private SesGrubu _uiTikFallback = new SesGrubu { ses = 0.45f, perde = 1f, perdeOynama = 0f, ara = AntiSpamArasi };
 
         private int _xpKomboAdim;
@@ -224,6 +226,22 @@ namespace Glowbite.Sunum
         public void KartSecimCal()
         {
             if (!Cal(ref kartSecimGercek)) UiTikCal();
+        }
+
+        /// <summary>Evrim açıldığında tok, yükselen pirinç-kristal tören sesi.</summary>
+        public void EvrimAcildiCal()
+        {
+            if (_evrimSesi.klipler == null) _evrimSesi.klipler = new[] { Kaydet(SesSentezleyici.EvrimToreni()) };
+            Cal(ref _evrimSesi, 1f);
+            Cal(ref kusatmaAkorGercek, 1.08f);
+        }
+
+        /// <summary>Boss (Tokmak) öldüğünde derin sıcak patlama ve çan yankısı.</summary>
+        public void BossOlumCal()
+        {
+            if (_bossOlumSesi.klipler == null) _bossOlumSesi.klipler = new[] { Kaydet(SesSentezleyici.BossOlum()) };
+            Cal(ref _bossOlumSesi, 1f);
+            Cal(ref patlama, 0.85f);
         }
 
         /// <summary>Jeneratör şarjı başladığında enerji uyanış sesi.</summary>

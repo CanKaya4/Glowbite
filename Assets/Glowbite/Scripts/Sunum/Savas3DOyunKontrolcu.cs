@@ -109,7 +109,12 @@ namespace Glowbite.Sunum
         private Camera _kameraBileseni;
         private string _acilanBolum;
         private HudBanner _banner;
+        private EvrimSeridi _evrimSeridi;
         private ZincirSayaci _zincir;
+        private bool _evrimAktif;
+        private Color _evrimAnaRenk, _evrimHaleRenk;
+        private GameObject _bossSandik;
+        private Material _bossSandikMat;
         private TextMeshProUGUI _lanetYazi;
         private IntikamIsareti _intikam;
         private DusmanHavuzu _havuz;
@@ -220,9 +225,12 @@ namespace Glowbite.Sunum
         {
             DOTween.Kill(this);
             if (_banner != null) _banner.Gizle();
+            if (_evrimSeridi != null) _evrimSeridi.Gizle();
             if (_kusatmaSeridi != null) _kusatmaSeridi.Gizle();
             if (_zincir != null) _zincir.Sifirla();
             if (_intikam != null) _intikam.Birak();
+            _evrimAktif = false;
+            if (_bossSandik != null) { _bossSandik.transform.DOKill(); Destroy(_bossSandik); _bossSandik = null; }
             foreach (var kv in _dusmanObjeleri)
                 if (kv.Value != null && (_havuz == null || !_havuz.Birak(kv.Value))) Destroy(kv.Value.gameObject);
             _dusmanObjeleri.Clear();
@@ -243,7 +251,12 @@ namespace Glowbite.Sunum
             _damlalar.Temizle();
             _yetenek.Temizle();
             _yetenek.KuleModeli(yuvalar != null ? yuvalar.CepKulesiPrefab : null, geciciKule, geciciKuleMat);
-            foreach (var kv in _xpObjeleri) if (kv.Value != null) Destroy(kv.Value.gameObject);
+            foreach (var kv in _xpObjeleri)
+                if (kv.Value != null)
+                {
+                    if (vfx != null) vfx.XpKristalBirak(kv.Value);
+                    else Destroy(kv.Value.gameObject);
+                }
             _xpObjeleri.Clear();
 
             if (kartGorunumu != null) kartGorunumu.Gizle();
@@ -497,13 +510,9 @@ namespace Glowbite.Sunum
             if (niyet.KisaDokunmaOldu) OncelikDokun(niyet.KisaDokunmaKonumPx);
 
             _olaylar.Clear();
-            if (_durma > 0f)
-            {
-                _durma -= dt;
-                // Donan karede de çizim sürer; dt 0 olduğundan hiçbir şey ilerlemez.
-                dt = 0f;
-            }
-            else _sim.Adim(dt, niyet, _olaylar);
+            // Yerel hitstop: simülasyon ve Time.timeScale durmaz; yalnız darbe alan düşman ve silah ~35 ms donar.
+            if (_durma > 0f) _durma = Mathf.Max(0f, _durma - dt);
+            _sim.Adim(dt, niyet, _olaylar);
 
             _buKareOlenler.Clear();
             for (int i = 0; i < _olaylar.Count; i++)
@@ -540,7 +549,12 @@ namespace Glowbite.Sunum
             if (pirpir3D != null)
             {
                 pirpir3D.SahadaAyarla(_sim.PirpirAktif && !_sim.Gizli);
+                pirpir3D.SeviyeAyarla(_sim.DalSeviyesi("P"), _sim.SuruBagiAktif);
                 pirpir3D.DolanmaAyarla(_sim.PetDolaniyor, ZeminYuksekligi.Yer(_sim.PetKonum, 1.15f));
+            }
+            if (_evrimAktif && isiklar != null && mira3D != null && !_sim.Gizli && _sim.Durum == SavasDurumu.DevamEdiyor)
+            {
+                isiklar.EvrimAurasi(mira3D.OmuzKonumu(), mira3D.NamluKonumu(), _evrimAnaRenk, _evrimHaleRenk, Time.time);
             }
             if (mimari != null) mimari.Guncelle(_sim, dt);
             if (calilar != null) calilar.Guncelle(_sim, dt);
@@ -851,7 +865,7 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.KivilcimCakti:
-                    vfx?.BuzKivilcim(ZeminYuksekligi.Yer(o.Hedef, 0.3f));
+                    if (isiklar == null) vfx?.BuzKivilcim(ZeminYuksekligi.Yer(o.Hedef, 0.3f));
                     break;
 
                 case DalgaOlayTuru.KalkanYenilendi:
@@ -977,7 +991,9 @@ namespace Glowbite.Sunum
                         // Hedef yayın ucudur; HedefId açı, Kritik Hilal turu.
                         Vector3 merkez = ZeminYuksekligi.Yer(o.Baslangic);
                         Vector3 uc = ZeminYuksekligi.Yer(o.Hedef) - merkez;
-                        vfx?.YayBicagiGoster(merkez, uc, uc.magnitude, o.Kritik ? o.HedefId : FenerliYay(o.HedefId), o.Kritik);
+                        float aci = o.Kritik ? o.HedefId : FenerliYay(o.HedefId);
+                        if (isiklar != null) isiklar.YayBicagiYayi(merkez, uc, uc.magnitude, aci, o.Kritik, _sim.DalSeviyesi("M"));
+                        else vfx?.YayBicagiGoster(merkez, uc, uc.magnitude, aci, o.Kritik);
                         if (o.Kritik) kamera?.Sars(0.07f, 0.1f);
                         break;
                     }
@@ -1060,7 +1076,17 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.DusmanOldu:
-                    if (isiklar != null)
+                    if (o.Kritik && isiklar != null)
+                    {
+                        Vector3 bossYer = ZeminYuksekligi.Yer(o.Hedef);
+                        isiklar.BossOlumPatlamasi(bossYer);
+                        kamera?.TokSars(0.28f, 0.45f);
+                        kamera?.Yakinlas(0.035f, 0.24f);
+                        ses?.BossOlumCal();
+                        Ayarlar.Titret(65);
+                        if (OrmanCilasi) BossSandikDusur(bossYer);
+                    }
+                    else if (isiklar != null)
                     {
                         isiklar.OlumCakmasi(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik);
                         mira3D?.Tut(YerelTutma);
@@ -1390,8 +1416,10 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.ZaferKazanildi:
                     KosuyuKaydet();
+                    girisKontrolcu?.Sifirla();
                     mira3D?.ZaferTepkisi();
-                    SonucAc(true);
+                    if (OrmanCilasi) DOVirtual.DelayedCall(1.35f, () => SonucAc(true), false).SetTarget(this);
+                    else SonucAc(true);
                     break;
 
                 case DalgaOlayTuru.YenilgiOldu:
@@ -1574,7 +1602,8 @@ namespace Glowbite.Sunum
                 {
                     if (_xpObjeleri.TryGetValue(x.Id, out XpKristalGorunumu eski) && eski != null)
                     {
-                        eski.Topla();
+                        if (vfx != null) vfx.XpKristalBirak(eski);
+                        else eski.Topla();
                         _xpObjeleri.Remove(x.Id);
                     }
                     continue;
@@ -1681,15 +1710,165 @@ namespace Glowbite.Sunum
         private void KartSecildi(int index)
         {
             if (_sim.Durum != SavasDurumu.KartSecimi || index < 0 || index >= _sim.SunulanKartlar.Count) return;
+            string secilenId = _sim.SunulanKartlar[index].Id;
+            string oncekiAna = _sim.AnaDal;
+            string oncekiImza = _sim.Imza;
             ses?.KartSecimCal();
-            _sim.KartSec(_sim.SunulanKartlar[index].Id);
+            _sim.KartSec(secilenId);
             if (OrmanCilasi && _sim.Durum == SavasDurumu.DevamEdiyor) skilButonu?.GorunurAyarla(true);
             if (_sim.Durum == SavasDurumu.DevamEdiyor && kartGorunumu != null)
             {
                 if (OrmanCilasi) kartGorunumu.SecimleGizle(index);
                 else kartGorunumu.Gizle();
             }
+            if (OrmanCilasi && _sim.Durum == SavasDurumu.DevamEdiyor)
+            {
+                KartSecimTepkisi(secilenId);
+                if (oncekiAna == null && _sim.AnaDal != null)
+                {
+                    EvrimToreniBaslat(_sim.AnaDal, false);
+                }
+                else if (oncekiImza == null && _sim.Imza == "MP")
+                {
+                    EvrimToreniBaslat("M", true);
+                }
+            }
             HudGuncelle();
+        }
+
+        private void KartSecimTepkisi(string kartId)
+        {
+            if (string.IsNullOrEmpty(kartId) || mira3D == null) return;
+            Vector3 mira = ZeminYuksekligi.Yer(_sim.OyuncuKonum);
+            Vector3 ileri = mira3D.transform.forward;
+            switch (kartId[0])
+            {
+                case 'M':
+                    isiklar?.YayBicagiYayi(mira, ileri, _sim.YayMenzili, _sim.YayAcisi, false, _sim.DalSeviyesi("M"));
+                    ses?.SavurmaCal();
+                    break;
+                case 'P':
+                    if (pirpir3D != null)
+                    {
+                        pirpir3D.SahadaAyarla(true);
+                        pirpir3D.SeviyeAyarla(_sim.DalSeviyesi("P"), _sim.SuruBagiAktif);
+                        pirpir3D.ParlaTepkisi();
+                    }
+                    isiklar?.RuhBelirme(pirpir3D != null ? pirpir3D.Konum() : mira + Vector3.up * 1.4f);
+                    break;
+                case 'K':
+                    isiklar?.KoruyucuParlamasi(mira);
+                    break;
+                case 'N':
+                    isiklar?.NisanciParlamasi(mira3D.NamluKonumu(), ileri);
+                    break;
+                case 'Z':
+                    isiklar?.ElementParlamasi(mira, kartId == "Z2" || kartId == "Z3");
+                    break;
+            }
+        }
+
+        private void EvrimToreniBaslat(string dal, bool ikizDarbe)
+        {
+            string ad = ikizDarbe ? "İKİZ DARBE" : (DalgaSavasSimulasyonu.EvrimAdi(dal) ?? dal).ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
+            string alt;
+            Color anaRenk, haleRenk;
+            if (ikizDarbe)
+            {
+                alt = "Pırpır her 2. yayı öte yandan yineler";
+                anaRenk = new Color(1.90f, 1.45f, 0.55f);
+                haleRenk = new Color(1.25f, 0.65f, 0.16f);
+            }
+            else switch (dal)
+            {
+                case "N":
+                    alt = "Her 4. atış iki ek hedef deler";
+                    anaRenk = new Color(0.55f, 1.75f, 1.85f);
+                    haleRenk = new Color(0.18f, 0.95f, 1.25f);
+                    break;
+                case "K":
+                    alt = "Kalkanla çevrene çan dalgası yayılır";
+                    anaRenk = new Color(0.55f, 1.75f, 1.15f);
+                    haleRenk = new Color(0.18f, 1.05f, 0.65f);
+                    break;
+                case "P":
+                    alt = "Yavru her 4. atışta ikinci hedefi vurur";
+                    anaRenk = new Color(1.95f, 1.45f, 0.55f);
+                    haleRenk = new Color(1.30f, 0.72f, 0.14f);
+                    break;
+                case "Z":
+                    alt = "Soğuk mühür 3. darbede kırağı çatlatır";
+                    anaRenk = new Color(0.85f, 1.45f, 2.0f);
+                    haleRenk = new Color(0.45f, 0.45f, 1.75f);
+                    break;
+                case "E":
+                    alt = "Kule her kurulumda enerji rayı çizer";
+                    anaRenk = new Color(1.90f, 1.18f, 0.46f);
+                    haleRenk = new Color(1.25f, 0.58f, 0.16f);
+                    break;
+                default: // M: Hilal
+                    alt = "Her 3. yay tam tur dönüp çevreyi biçer";
+                    anaRenk = new Color(1.90f, 1.18f, 0.46f);
+                    haleRenk = new Color(1.25f, 0.58f, 0.16f);
+                    break;
+            }
+            _evrimAktif = true;
+            _evrimAnaRenk = anaRenk;
+            _evrimHaleRenk = haleRenk;
+
+            Vector3 mira = ZeminYuksekligi.Yer(_sim.OyuncuKonum);
+            // Time.timeScale durdurulmaz!
+            isiklar?.EvrimToreni(mira, anaRenk, haleRenk);
+            mira3D?.EvrimVurgusuAyarla(anaRenk, haleRenk);
+            kamera?.Yakinlas(0.025f, 0.25f);
+            ses?.EvrimAcildiCal();
+            Ayarlar.Titret(30);
+
+            if (_evrimSeridi == null)
+            {
+                Transform ebeveyn = safeAreaUyarlayici != null ? safeAreaUyarlayici.transform : dalgaYazi != null ? dalgaYazi.canvas.transform : null;
+                if (ebeveyn != null) _evrimSeridi = EvrimSeridi.Olustur(ebeveyn, dalgaYazi != null ? dalgaYazi.font : null);
+            }
+            if (_banner != null) _banner.Gizle();
+            Color uiRenk = new Color(Mathf.Clamp01(anaRenk.r * 0.65f), Mathf.Clamp01(anaRenk.g * 0.65f), Mathf.Clamp01(anaRenk.b * 0.65f), 1f);
+            _evrimSeridi?.Goster("EVRİM AÇILDI  •  " + ad, alt, uiRenk);
+        }
+
+        private void BossSandikDusur(Vector3 yer)
+        {
+            if (_bossSandik != null) { _bossSandik.transform.DOKill(); Destroy(_bossSandik); }
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "BossOdulSandigi";
+            if (go.TryGetComponent(out Collider c)) Destroy(c);
+            if (_bossSandikMat == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                _bossSandikMat = new Material(sh) { name = "M_BossOdulSandigi" };
+                Color pirinc = new Color32(0xD9, 0xA4, 0x4E, 0xFF);
+                if (_bossSandikMat.HasProperty("_BaseColor")) _bossSandikMat.SetColor("_BaseColor", pirinc);
+                if (_bossSandikMat.HasProperty("_Metallic")) _bossSandikMat.SetFloat("_Metallic", 0.72f);
+                if (_bossSandikMat.HasProperty("_Smoothness")) _bossSandikMat.SetFloat("_Smoothness", 0.42f);
+                if (_bossSandikMat.HasProperty("_EmissionColor"))
+                {
+                    _bossSandikMat.EnableKeyword("_EMISSION");
+                    _bossSandikMat.SetColor("_EmissionColor", new Color(0.95f, 0.62f, 0.16f));
+                }
+            }
+            if (go.TryGetComponent(out Renderer r))
+            {
+                r.sharedMaterial = _bossSandikMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            go.transform.position = yer + Vector3.up * 0.35f;
+            go.transform.localScale = new Vector3(0.68f, 0.46f, 0.50f);
+            _bossSandik = go;
+            Vector3 hedef = ZeminYuksekligi.Oturt(yer, 0.24f);
+            go.transform.DOJump(hedef, 1.35f, 1, 0.55f).SetEase(Ease.OutBounce).OnComplete(() =>
+            {
+                if (go == null) return;
+                isiklar?.BossSandikParlamasi(hedef);
+            });
+            go.transform.DORotate(new Vector3(0f, 360f, 0f), 0.55f, RotateMode.FastBeyond360).SetEase(Ease.OutCubic);
         }
 
         private void KartSabitle(int index)

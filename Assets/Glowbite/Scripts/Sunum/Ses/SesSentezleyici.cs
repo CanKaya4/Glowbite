@@ -346,6 +346,51 @@ namespace Glowbite.Sunum
             return KlipOlustur("KusatmaAkor", d);
         }
 
+        /// <summary>Evrim töreni: sıcak derin pirinç gövde ve yükselen beşli/oktav kristal çınlama (~0,95 sn).</summary>
+        public static AudioClip EvrimToreni()
+        {
+            const float Sure = 0.95f;
+            int n = Mathf.RoundToInt(Sure * Hz);
+            var d = new float[n];
+            float[] notalar = { 220f, 330f, 440f, 659.25f };
+            float[] gecikme = { 0f, 0.06f, 0.14f, 0.22f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz;
+                float s = Mathf.Sin(t * 110f * 6.2832f) * Mathf.Exp(-t * 4.5f) * 0.42f;
+                for (int k = 0; k < notalar.Length; k++)
+                {
+                    float tk = t - gecikme[k];
+                    if (tk <= 0f) continue;
+                    float f = notalar[k];
+                    s += (Mathf.Sin(tk * f * 6.2832f) + 0.25f * Mathf.Sin(tk * f * 2.01f * 6.2832f)) * Mathf.Exp(-tk * (3.2f + k * 0.4f)) * 0.28f;
+                }
+                d[i] = (float)Math.Tanh(s * 1.2f) * 0.80f * Zarf(t, Sure, 0.008f, 0.18f);
+            }
+            return KlipOlustur("EvrimToreni", d);
+        }
+
+        /// <summary>Boss (Tokmak) ölümü: ağır tok düşüş patlaması ve sıcak zafer çanı yankısı (~0,90 sn).</summary>
+        public static AudioClip BossOlum()
+        {
+            const float Sure = 0.92f;
+            int n = Mathf.RoundToInt(Sure * Hz);
+            var d = new float[n];
+            var rnd = new System.Random(8842);
+            float faz = 0f, alcak = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz;
+                faz += Mathf.Lerp(42f, 148f, Mathf.Exp(-t * 16f)) / Hz;
+                alcak += (Gurultu(rnd) - alcak) * 0.18f;
+                float bas = Mathf.Sin(faz * 6.2832f) * Mathf.Exp(-t * 5.2f) * 0.72f;
+                float gurultu = alcak * Mathf.Exp(-t * 7.5f) * 0.78f;
+                float can = t > 0.10f ? (Mathf.Sin((t - 0.10f) * 587.33f * 6.2832f) + 0.35f * Mathf.Sin((t - 0.10f) * 880f * 6.2832f)) * Mathf.Exp(-(t - 0.10f) * 3.8f) * 0.32f : 0f;
+                d[i] = (float)Math.Tanh((bas + gurultu + can) * 1.35f) * 0.84f * Zarf(t, Sure, 0.003f, 0.18f);
+            }
+            return KlipOlustur("BossOlum", d);
+        }
+
         /// <summary>UI tık klibi atanmamışsa kullanılacak kısa pirinç tık.</summary>
         public static AudioClip UiTikFallback() =>
             TokSes("UiTikFallback", 0.06f, 680f, 420f, 65f, 0.15f, 0.45f);
