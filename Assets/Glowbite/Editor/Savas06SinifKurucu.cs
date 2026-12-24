@@ -14,7 +14,7 @@ namespace Glowbite.Editor
     {
         private const string SahneYolu = "Assets/Glowbite/Scenes/CamSera_Savas.unity";
         private const string Mat = "Assets/Glowbite/Materials/Savas06/MatSavas06_Silah";
-        private const string Ikon = "Assets/Blink/Art/Icons/Classes/";
+        private const string Ikon = "Assets/Glowbite/Ikonlar/";
 
         [MenuItem("Glowbite/GorselV2/20 Dort Sinif Silahi, Efekti ve Sesleri")]
         public static void Uygula()
@@ -46,16 +46,34 @@ namespace Glowbite.Editor
             Debug.Log("SINIF_KURULDU");
         }
 
-        /// <summary>RPG Fantasy Spell Icons eşlemesi. Paket yoksa null: buton çizgi feneri, Atölye boş ikonu gösterir.</summary>
-        public static Sprite SkilIkonu(SkilTuru tur)
+        /// <summary>Skilin özel ikonu: savaş butonu, Atölye sınıf kartı ve skil şeridi aynı resmi kullanır.</summary>
+        public static Sprite SkilIkonu(SkilTuru tur) =>
+            OzelIkon(tur == SkilTuru.KokSarsintisi ? "skill_kok_sarsintisi"
+                : tur == SkilTuru.IsikKapani ? "skill_isik_kapani"
+                : tur == SkilTuru.ParlakHucum ? "skill_parlak_hucum"
+                : "skill_fener_parlamasi");
+
+        /// <summary>Gece camı disk ve pirinç çember (menü 19 üretir): ikonların ortak yuvarlak rozeti.</summary>
+        public static Sprite Rozet() => AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Glowbite/Art/UI/ArayuzV3/UI_V3_SkilZemin.png");
+
+        /// <summary>Assets/Glowbite/Ikonlar altındaki şeffaf ikon; içe aktarma ayarı yanlışsa düzeltilir.</summary>
+        public static Sprite OzelIkon(string ad)
         {
-            string yol = tur == SkilTuru.KokSarsintisi ? "Elementalist/Geomancer/Geomancer5.png"
-                : tur == SkilTuru.IsikKapani ? "Symbiose/Druid/Druid2.png"
-                : tur == SkilTuru.ParlakHucum ? "Assassin/Brawler/Brawler1.png"
-                : "HolyDarkness/Medium/Medium10.png";
-            var s = AssetDatabase.LoadAssetAtPath<Sprite>(Ikon + yol);
-            if (s == null) Debug.LogWarning("Skil ikonu yok, çizgi simge kalir: " + yol);
-            return s;
+            string yol = Ikon + ad + ".png";
+            var ti = AssetImporter.GetAtPath(yol) as TextureImporter;
+            if (ti == null) { Debug.LogError("IKON_HATA: dosya yok " + yol); return null; }
+            if (ti.textureType != TextureImporterType.Sprite || ti.spriteImportMode != SpriteImportMode.Single || !ti.alphaIsTransparency || ti.mipmapEnabled || ti.maxTextureSize != 512)
+            {
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.alphaIsTransparency = true;
+                ti.mipmapEnabled = false;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                // Kaynak 2048 px; ekranda en çok 264 px çizilir.
+                ti.maxTextureSize = 512;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(yol);
         }
 
         public static Color SkilRengi(SkilTuru tur)

@@ -6,21 +6,19 @@ namespace Glowbite.Sunum
 {
     /// <summary>
     /// Böcek yuvaları, kırmızı kasalar ve hedef önceliği işareti. Kuralı değiştirmez; simülasyonu gösterir.
-    /// ModelYuvalari'ndaki kasa/yuva alanı boşken mevcut sandık ve saksı modeli yer tutucudur.
+    /// ModelYuvalari'ndaki kasa alanı boşken mevcut sandık yer tutucudur; yuva alanı boşsa yalnız zemin gölgesi çizilir.
     /// </summary>
     public sealed class SektorGorunumu : MonoBehaviour
     {
         [Header("Yer tutucular (mevcut modeller)")]
         [SerializeField] private GameObject geciciKasa;
         [SerializeField] private Material geciciKasaMat;
-        [SerializeField] private GameObject geciciYuva;
-        [SerializeField] private Material geciciYuvaMat;
 
-        private static readonly Color Mercan = new Color32(0xFF, 0x4F, 0x5A, 0xFF);
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
         // Halka mesh'i köşe rengini doğrusal okur; çevrilmezse mercan soluk pembeye döner.
         private static readonly Color SicakMercan = ((Color)new Color32(0xFF, 0x7A, 0x52, 0xFF)).linear;
         private static readonly Color SicakSafran = Safran.linear;
+        private const float NabizKalinlik = 0.07f;
         private const float FitilAtimi = 2.5f; // son parlama patlama anına denk gelir
         private static readonly Color Koyu = new Color(0.004f, 0.012f, 0.018f, 1f);
 
@@ -70,8 +68,8 @@ namespace Glowbite.Sunum
             {
                 var g = new YuvaGorseli { Kok = Kok("BocekYuvasi_" + y.Id, y.Konum) };
                 VfxHalka cukur = Halka("Cukur", g.Kok, 0.025f);
-                cukur.Ciz(0f, 1.05f, 360f, Renk(Koyu, 0.9f), Renk(Koyu, 0.6f), Renk(Koyu, 0f));
-                g.Model = Model(g.Kok, yuvaModel, geciciYuva, geciciYuvaMat, new Vector3(1.35f, 1.35f, 0.42f));
+                cukur.Ciz(0f, 1.05f, 360f, Renk(Koyu, 0.78f), Renk(Koyu, 0.30f), Renk(Koyu, 0f));
+                g.Model = Model(g.Kok, yuvaModel, null, null, Vector3.one);
                 g.Uyari = Halka("YuvaUyari", g.Kok, 0.05f);
                 g.Uyari.gameObject.SetActive(false);
                 _yuvalar.Add(g);
@@ -138,8 +136,9 @@ namespace Glowbite.Sunum
             float genlik = 0.03f + 0.07f * oran;
             g.Model.localPosition = new Vector3(Mathf.Sin(t * 47f) * genlik, 0f, Mathf.Cos(t * 39f) * genlik);
             g.Model.localScale = new Vector3(1f, 1f + 0.35f * oran + 0.1f * Mathf.Sin(t * 26f), 1f);
-            float dis = Mathf.Lerp(2.3f, 1.35f, oran);
-            g.Uyari.Ciz(dis * 0.72f, dis, 360f, Renk(Mercan, 0f), Renk(Mercan, 0.5f + 0.45f * oran), Renk(Safran, 0.25f));
+            // İnce halka uyarı boyunca çukura kapanır: süre okunur, zemin açık kalır.
+            float dis = Mathf.Lerp(1.45f, 0.75f, oran);
+            g.Uyari.Ciz(dis - NabizKalinlik, dis, 360f, Renk(SicakMercan, 0f), Renk(SicakMercan, 0.45f + 0.45f * oran), Renk(SicakMercan, 0f));
         }
 
         private void IsaretGuncelle(DalgaSavasSimulasyonu sim)
@@ -167,7 +166,7 @@ namespace Glowbite.Sunum
             Dalga(yer, yaricap * 1.15f, SicakMercan, 0.36f, 0.93f);
         }
 
-        public void YuvadanCikti(Vector3 yer) => Dalga(yer, 1.7f, Mercan, 0.3f, 0.4f);
+        public void YuvadanCikti(Vector3 yer) => Dalga(yer, 1.15f, SicakMercan, 0.26f, 1f - NabizKalinlik / 1.15f);
 
         /// <summary>Kabuk'un ön zırhı vuruşu kesti: vuruş yönünde kısa krem kalkan yayı.</summary>
         public void ZirhYayi(Vector3 merkez, Vector3 kaynak, float yayDerece)

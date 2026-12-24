@@ -17,6 +17,7 @@ Shader "Glowbite/BocekKitin"
         _EmissionMap ("Isima Maskesi", 2D) = "black" {}
         [HDR] _EmissionColor ("Isima", Color) = (1, 1, 1, 1)
         [HDR] _GozRenk ("Dokudaki Sicak Goz", Color) = (1.7, 0.42, 0.14, 1)
+        _HitFlash ("Isabet Parlamasi", Range(0, 1)) = 0
     }
 
     SubShader
@@ -37,6 +38,7 @@ Shader "Glowbite/BocekKitin"
             half _LosTaban;
             half _Parlaklik;
             half _KenarGuc;
+            half _HitFlash;
         CBUFFER_END
         ENDHLSL
 
@@ -140,6 +142,7 @@ Shader "Glowbite/BocekKitin"
                 half3 isima = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).rgb * _EmissionColor.rgb;
                 renk = renk * (1.0 - 0.88 * saturate(isima.r * 1.6 - 0.10)) + isima;
                 renk = lerp(renk, _GozRenk.rgb, goz);
+                renk = lerp(renk, half3(1.25, 0.82, 0.48), _HitFlash);
                 renk = MixFog(renk, i.fogCoord);
                 return half4(clamp(renk, half3(0.0, 0.0, 0.0), half3(2.0, 2.0, 2.0)), 1.0);
             }

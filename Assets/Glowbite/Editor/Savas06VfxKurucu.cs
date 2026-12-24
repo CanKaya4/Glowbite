@@ -24,9 +24,7 @@ namespace Glowbite.Editor
         private const string Slash = "Assets/Free Slash VFX/Prefabs/Slash VFX.prefab";
         private const string Hit = "Assets/Travis Game Assets/Hit Impact Effects/Prefabs/Hits/";
         private const string Quick = "Assets/GabrielAguiarProductions/FreeQuickEffectsVol1/Prefabs/";
-        private const string Cfxr = "Assets/JMO Assets/Cartoon FX Remaster/CFXR Prefabs/Explosions/";
         private const string Zap = "Assets/Vefects/Zap VFX URP/VFX/Zap/Particles/";
-        private const string Ikon = "Assets/Blink/Art/Icons/Classes/";
         // Uyarı çizgileri 0 ve üstündedir: efekt hiçbir zaman tehlike işaretinin üstüne çizilmez.
         private const int Sira = -1;
 
@@ -56,8 +54,7 @@ namespace Glowbite.Editor
             Bagla(so, "olumFx", Uret("Vfx_Olum", Quick + "vfx_Impact_01.prefab", g => { Sil(g, "Darkback"); TekAtim(g, 0.5f); }));
             Bagla(so, "namluFx", Uret("Vfx_Namlu", Quick + "vfx_MuzzleFlash_01.prefab", g => TekAtim(g, 0.3f)));
             Bagla(so, "kalkanFx", Uret("Vfx_Kalkan", Quick + "vfx_Shield_01.prefab", KalkanAyarla));
-            Bagla(so, "patlamaFx", Uret("Vfx_Patlama", Cfxr + "CFXR Explosion 1.prefab", g => PatlamaAyarla(g, false)));
-            Bagla(so, "sokFx", Uret("Vfx_SokDalgasi", Cfxr + "CFXR Explosion 1.prefab", g => PatlamaAyarla(g, true)));
+            AlanEfektleri(so);
             Bagla(so, "kivilcimBakirFx", Uret("Vfx_KivilcimBakir", Zap + "VFX_Zap_03_Yellow.prefab", ZapAyarla));
             Bagla(so, "kivilcimBuzFx", Uret("Vfx_KivilcimBuz", Zap + "VFX_Zap_02_Blue.prefab", ZapAyarla));
             SinifEfektleri(so);
@@ -75,6 +72,133 @@ namespace Glowbite.Editor
         /// <summary>Tohum Asası ve Işık Kapanı'nın yeşil arkı; diğer sınıflar mevcut efektleri kullanır.</summary>
         public static void SinifEfektleri(SerializedObject so) =>
             Bagla(so, "kivilcimYesilFx", Uret("Vfx_KivilcimYesil", Zap + "VFX_Zap_04_Green.prefab", ZapAyarla));
+
+        /// <summary>Alan etkileri: paket patlamasının sivri yıldızı yerine yere yatık yumuşak halka ve kısa kıvılcım.</summary>
+        public static void AlanEfektleri(SerializedObject so)
+        {
+            Directory.CreateDirectory(Mat);
+            Bagla(so, "patlamaFx", SokUret("Vfx_Patlama", new Color(1f, 0.46f, 0.20f), 26));
+            Bagla(so, "sokFx", SokUret("Vfx_SokDalgasi", new Color(1f, 0.62f, 0.26f), 20));
+        }
+
+        // Halkanın parlak çizgisi yarıçapın bu oranındadır; dışında yumuşakça söner.
+        private const float HalkaTepe = 0.86f;
+
+        private static GameObject SokUret(string ad, Color halka, int kivilcim)
+        {
+            // Eski prefab dosyasının üstüne yazılır: kimliği (GUID) ve sahne bağı korunur.
+            var g = new GameObject(ad);
+            try
+            {
+                Material halkaMat = Toplamali("Vfx_SokHalkasi", u =>
+                {
+                    float d = u - HalkaTepe;
+                    float s = d < 0f ? 0.20f : 0.055f;
+                    return Mathf.Exp(-d * d / (2f * s * s)) * Mathf.Clamp01((1f - u) * 14f);
+                });
+                Material noktaMat = Toplamali("Vfx_YumusakNokta", u => (1f - u) * (1f - u));
+
+                ParticleSystem h = Atim(g, halkaMat, 1, 0.46f);
+                ParticleSystem.MainModule m = h.main;
+                m.startSize = 2f / HalkaTepe;
+                m.startColor = halka;
+                ParticleSystem.ShapeModule sekil = h.shape;
+                sekil.enabled = false;
+                ParticleSystem.SizeOverLifetimeModule boy = h.sizeOverLifetime;
+                boy.enabled = true;
+                boy.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.10f, 0f, 3.2f), new Keyframe(0.7f, 1f, 0.25f, 0f), new Keyframe(1f, 1f)));
+                h.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+
+                var alt = new GameObject("Kivilcim");
+                alt.transform.SetParent(g.transform, false);
+                alt.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                ParticleSystem k = Atim(alt, noktaMat, kivilcim, 0.5f);
+                m = k.main;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(0.24f, 0.5f);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(0.7f, 1.7f);
+                m.startSize = new ParticleSystem.MinMaxCurve(0.032f, 0.065f);
+                m.startColor = new ParticleSystem.MinMaxGradient(new Color(0.72f, 0.38f, 0.16f), new Color(1f, 0.74f, 0.34f));
+                m.gravityModifier = 0.6f;
+                sekil = k.shape;
+                sekil.enabled = true;
+                sekil.shapeType = ParticleSystemShapeType.Cone;
+                sekil.angle = 62f;
+                sekil.radius = 0.22f;
+                var r = k.GetComponent<ParticleSystemRenderer>();
+                r.renderMode = ParticleSystemRenderMode.Stretch;
+                r.lengthScale = 2.2f;
+                r.velocityScale = 0.03f;
+                return PrefabUtility.SaveAsPrefabAsset(g, Prefab + ad + ".prefab");
+            }
+            finally { Object.DestroyImmediate(g); }
+        }
+
+        private static ParticleSystem Atim(GameObject g, Material mat, int adet, float omur)
+        {
+            var ps = g.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule m = ps.main;
+            m.duration = 0.6f;
+            m.loop = false;
+            m.playOnAwake = false;
+            m.startSpeed = 0f;
+            m.startLifetime = omur;
+            m.maxParticles = 32;
+            m.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            ParticleSystem.EmissionModule e = ps.emission;
+            e.rateOverTime = 0f;
+            e.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)adet) });
+            var solma = new Gradient();
+            solma.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.65f, 0.45f), new GradientAlphaKey(0f, 1f) });
+            ParticleSystem.ColorOverLifetimeModule renk = ps.colorOverLifetime;
+            renk.enabled = true;
+            renk.color = solma;
+            var r = g.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = mat;
+            r.sortingOrder = Sira;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return ps;
+        }
+
+        // Yumuşak toplamalı materyal; doku merkezden uzaklığa göre (0-1) kodla çizilir.
+        private static Material Toplamali(string ad, Func<float, float> profil)
+        {
+            const int N = 256;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            var px = new Color[N * N];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float x = (i % N + 0.5f) / N * 2f - 1f, y = (i / N + 0.5f) / N * 2f - 1f;
+                px[i] = new Color(1f, 1f, 1f, Mathf.Clamp01(profil(Mathf.Min(1f, Mathf.Sqrt(x * x + y * y)))));
+            }
+            t.SetPixels(px);
+            string yol = Mat + "T_" + ad + ".png";
+            File.WriteAllBytes(yol, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(yol);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(yol);
+            ti.alphaIsTransparency = true;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.SaveAndReimport();
+
+            var k = AssetDatabase.LoadAssetAtPath<Material>(Mat + ad + ".mat");
+            if (k == null) { k = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(k, Mat + ad + ".mat"); }
+            k.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(yol));
+            k.SetColor("_BaseColor", Color.white);
+            k.SetFloat("_Surface", 1f);
+            k.SetFloat("_Blend", 2f);
+            k.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            k.SetFloat("_DstBlend", (float)BlendMode.One);
+            k.SetFloat("_SrcBlendAlpha", (float)BlendMode.Zero);
+            k.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
+            k.SetFloat("_ZWrite", 0f);
+            k.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            k.SetOverrideTag("RenderType", "Transparent");
+            k.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(k);
+            return k;
+        }
 
         // ---- Prefab ----
 
@@ -263,26 +387,6 @@ namespace Glowbite.Editor
             }
         }
 
-        // Paket patlamasının parlak gövdesi yaklaşık 3,2 birim yarıçaplıdır; prefab 1 birime indirilir.
-        private static void PatlamaAyarla(GameObject g, bool sok)
-        {
-            // Paketin halkası küçük ölçekte köşeli görünür; hasar sınırını oyunun kendi halkası çizer.
-            Sil(g, "Smoke", "Ring");
-            if (sok) Sil(g, "Impact small");
-            foreach (ParticleSystem ps in g.GetComponentsInChildren<ParticleSystem>(true))
-            {
-                ParticleSystem.MainModule m = ps.main;
-                BoyCarp(m, sok ? 0.3f : 0.36f);
-                m.startSpeed = Carp(m.startSpeed, 0.2f);
-                // Kıvılcımlar merkezden çıkar ve hasar dairesini belirgin aşmaz.
-                ParticleSystem.ShapeModule s = ps.shape;
-                s.radius *= 0.15f;
-                // Yere yatık çizilir: zemine gömülüp kesilmez, Mira'nın önüne geçmez, hasar dairesiyle aynı elipsi doldurur.
-                var r = ps.GetComponent<ParticleSystemRenderer>();
-                if (r.renderMode == ParticleSystemRenderMode.Billboard) r.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
-            }
-        }
-
         private static void ZapAyarla(GameObject g)
         {
             Sil(g, "Scorch", "Zap BG", "Light Spawn", "Zap Add Floor");
@@ -301,26 +405,24 @@ namespace Glowbite.Editor
 
         // ---- Kart ikonları ----
 
-        // İkon, kutunun yırtık kâğıt biçimiyle kırpılır; dal rengi çevresinde çerçeve olarak kalır.
-        private static void MaskeKur(SerializedObject so)
+        // İkon kendi şeffaf biçimiyle, gece camı rozetin (skil butonuyla aynı disk) ortasında durur.
+        private static void RozetKur(SerializedObject so)
         {
+            Sprite rozet = Savas06SinifKurucu.Rozet();
             SerializedProperty kartlar = so.FindProperty("kartlar");
             for (int i = 0; i < kartlar.arraySize; i++)
             {
                 SerializedProperty k = kartlar.GetArrayElementAtIndex(i);
                 var kutu = (Image)k.FindPropertyRelative("ikonKutusu").objectReferenceValue;
                 var ikon = (Image)k.FindPropertyRelative("ikon").objectReferenceValue;
-                if (ikon.transform.parent.name == "IkonMaske") continue;
-                var maske = new GameObject("IkonMaske", typeof(RectTransform), typeof(Image), typeof(Mask));
-                maske.layer = kutu.gameObject.layer;
-                maske.transform.SetParent(kutu.transform, false);
-                Doldur((RectTransform)maske.transform, 16f);
-                var g = maske.GetComponent<Image>();
-                g.sprite = kutu.sprite;
-                g.raycastTarget = false;
-                maske.GetComponent<Mask>().showMaskGraphic = false;
-                ikon.transform.SetParent(maske.transform, false);
-                Doldur(ikon.rectTransform, 0f);
+                kutu.sprite = rozet;
+                kutu.color = Color.white;
+                kutu.preserveAspect = true;
+                Transform maske = ikon.transform.parent;
+                ikon.transform.SetParent(kutu.transform, false);
+                if (maske.name == "IkonMaske") Object.DestroyImmediate(maske.gameObject);
+                ikon.preserveAspect = true;
+                Doldur(ikon.rectTransform, 40f);
             }
         }
 
@@ -334,23 +436,15 @@ namespace Glowbite.Editor
             rt.localScale = Vector3.one;
         }
 
-        private static void IkonBagla(SerializedObject so)
+        public static void IkonBagla(SerializedObject so)
         {
             // Sıra KartSecimGorunumu.DalKodlari ile aynıdır: K, N, P, M, E, Z.
-            string[] yollar =
-            {
-                "HolyDarkness/Paladin/Paladin14.png", "Assassin/Ranger/Ranger7.png", "Symbiose/Druid/Druid2.png",
-                "Warrior/Barbarian/Barbarian14.png", "HolyDarkness/Priest/Priest8.png", "Elementalist/Cryomancer/Cryomancer4.png"
-            };
+            string[] yollar = { "yol_koruyucu", "yol_nisanci", "yol_yoldas", "yol_yakin", "yol_muhendis", "yol_element" };
             SerializedProperty dizi = so.FindProperty("yolIkonlari");
             dizi.arraySize = yollar.Length;
             for (int i = 0; i < yollar.Length; i++)
-            {
-                var s = AssetDatabase.LoadAssetAtPath<Sprite>(Ikon + yollar[i]);
-                if (s == null) Debug.LogWarning("Yol ikonu yok, eski simge kalir: " + yollar[i]);
-                dizi.GetArrayElementAtIndex(i).objectReferenceValue = s;
-            }
-            MaskeKur(so);
+                dizi.GetArrayElementAtIndex(i).objectReferenceValue = Savas06SinifKurucu.OzelIkon(yollar[i]);
+            RozetKur(so);
             Bagla(so, "seviyeYildizi", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Skyden_Games/Free_Casual_GUI/Demo/Sprites/Colored Vectors/Star.png"));
             so.ApplyModifiedPropertiesWithoutUndo();
         }

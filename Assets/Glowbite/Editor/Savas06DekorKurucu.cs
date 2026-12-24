@@ -55,7 +55,7 @@ namespace Glowbite.Editor
             kamera.HedefeAnindaOdaklan();
         }
 
-        /// <summary>Kasa ve yuva görünümünü bağlar. Yer tutucular mevcut sandık ve saksı modelidir.</summary>
+        /// <summary>Kasa ve yuva görünümünü bağlar. Kasanın yer tutucusu mevcut sandıktır; yuva modelsizdir.</summary>
         public static void SektorBagla(Savas3DOyunKontrolcu ctrl)
         {
             var g = ctrl.GetComponent<SektorGorunumu>();
@@ -63,8 +63,6 @@ namespace Glowbite.Editor
             var so = new SerializedObject(g);
             so.FindProperty("geciciKasa").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Sandik.fbx");
             so.FindProperty("geciciKasaMat").objectReferenceValue = Savas06MimariKurucu.Turev("MatSavas06_KirmiziKasa", "MatSavas06_BitPalet", new Color(1.7f, 0.30f, 0.26f, 1f));
-            so.FindProperty("geciciYuva").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Saksi.fbx");
-            so.FindProperty("geciciYuvaMat").objectReferenceValue = Savas06MimariKurucu.Turev("MatSavas06_BocekYuvasi", "MatSavas06_BitPalet", new Color(0.62f, 0.34f, 0.72f, 1f));
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var c = new SerializedObject(ctrl);

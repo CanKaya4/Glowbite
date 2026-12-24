@@ -36,14 +36,16 @@ namespace Glowbite.Sunum
         private float _faz;
 
         private const float ParlamaSuresi = 0.08f;
+        // Sıcak tonla karışım tavanı: böcek kendi kitinini korur, beyaz silüete dönmez.
+        private const float ParlamaGucu = 0.33f;
+        private static readonly int HitFlashId = Shader.PropertyToID("_HitFlash");
         // Mira'nın saldırı pozundaki tutmayla aynı süre (DECISIONS.md madde 6).
         private const float TutmaSuresi = 0.035f;
         private const float YetismeHizi = 26f;
         private const float GeriEgim = 17f, HucumEgim = 11f;
         private const float OlumSuresi = 0.18f;
-        private static Material _parlamaMat;
+        private static MaterialPropertyBlock _parlamaBlok;
         private Renderer[] _parlayan;
-        private Material[][] _asilMat;
         private float _parlamaKalan;
         private float _tutmaKalan;
         private float _olumKalan;
@@ -88,8 +90,6 @@ namespace Glowbite.Sunum
         private void OnDestroy()
         {
             transform.DOKill();
-            // Ölüm sırasında silinirse paylaşılan materyal geri kalmasın.
-            Parlama(false);
             // Halka ayrı bir köktür; uyarı sırasında ölen veya silinen düşman onu yetim bırakmasın.
             if (uyariHalkasi != null) Destroy(uyariHalkasi);
             if (_hamleHatti != null) Destroy(_hamleHatti.gameObject);
@@ -156,7 +156,7 @@ namespace Glowbite.Sunum
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             _parlamaKalan = 0f;
             _tutmaKalan = 0f;
-            Parlama(false);
+            Parlama(0f);
             if (animator != null) animator.speed = 1f;
             if (animator != null && animator.isActiveAndEnabled && _hizVar)
             {
@@ -298,7 +298,7 @@ namespace Glowbite.Sunum
             }
 
             _parlamaKalan = ParlamaSuresi;
-            Parlama(true);
+            Parlama(ParlamaGucu);
 
             transform.DOKill(true);
             _ezilmeGenlik = (agir ? AgirEzilme : HafifEzilme) * (OyuncuProfili.AzHareket ? 0.5f : 1f);
@@ -343,7 +343,7 @@ namespace Glowbite.Sunum
             _olumItme = itmeYonu * 0.6f;
             _olumKalan = OlumSuresi;
             _parlamaKalan = ParlamaSuresi;
-            Parlama(true);
+            Parlama(ParlamaGucu);
         }
 
         private void Update()
@@ -352,7 +352,7 @@ namespace Glowbite.Sunum
             if (_parlamaKalan > 0f)
             {
                 _parlamaKalan -= dt;
-                if (_parlamaKalan <= 0f) Parlama(false);
+                Parlama(ParlamaGucu * Mathf.Clamp01(_parlamaKalan / ParlamaSuresi));
             }
             if (_tutmaKalan > 0f)
             {
@@ -373,31 +373,21 @@ namespace Glowbite.Sunum
             if (_olumKalan <= 0f) Destroy(gameObject);
         }
 
-        // Emission anahtarı olmayan materyalde de görünsün diye kısa süre düz beyaz materyale geçer.
-        private void Parlama(bool acik)
+        // Materyal değişmez: kitin shader'ının _HitFlash değeri kısa süre yükselip söner.
+        private void Parlama(float guc)
         {
             if (_parlayan == null)
             {
-                if (!acik) return;
+                if (guc <= 0f) return;
                 _parlayan = rendererlar != null && rendererlar.Length > 0 ? rendererlar : GetComponentsInChildren<Renderer>();
-                _asilMat = new Material[_parlayan.Length][];
-                for (int i = 0; i < _parlayan.Length; i++)
-                {
-                    if (_parlayan[i] != null) _asilMat[i] = _parlayan[i].sharedMaterials;
-                }
             }
-            if (_parlamaMat == null)
-            {
-                _parlamaMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-                _parlamaMat.SetColor("_BaseColor", Color.white);
-            }
+            if (_parlamaBlok == null) _parlamaBlok = new MaterialPropertyBlock();
+            _parlamaBlok.SetFloat(HitFlashId, guc);
             for (int i = 0; i < _parlayan.Length; i++)
             {
                 if (_parlayan[i] == null || !(_parlayan[i] is MeshRenderer || _parlayan[i] is SkinnedMeshRenderer)) continue;
-                if (!acik) { _parlayan[i].sharedMaterials = _asilMat[i]; continue; }
-                var beyaz = new Material[_asilMat[i].Length];
-                for (int j = 0; j < beyaz.Length; j++) beyaz[j] = _parlamaMat;
-                _parlayan[i].sharedMaterials = beyaz;
+                // Blok kalkınca SRP Batcher yeniden devreye girer.
+                _parlayan[i].SetPropertyBlock(guc > 0f ? _parlamaBlok : null);
             }
         }
 

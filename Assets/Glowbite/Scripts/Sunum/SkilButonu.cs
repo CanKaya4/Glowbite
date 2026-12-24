@@ -37,7 +37,7 @@ namespace Glowbite.Sunum
         private static readonly Color BekleyenIkon = new Color(0.55f, 0.66f, 0.70f, 0.55f);
         private static readonly Color BekleyenBoyali = new Color(0.50f, 0.56f, 0.62f, 1f);
 
-        // Boyalı paket ikonu beyazla çizilir; paket yoksa sahnedeki çizgi ikon krem kalır.
+        // Boyalı özel ikon beyazla çizilir; ikon bağlı değilse sahnedeki çizgi fener krem kalır.
         private bool _boyali;
 
         private int _sonSaniye = -1;

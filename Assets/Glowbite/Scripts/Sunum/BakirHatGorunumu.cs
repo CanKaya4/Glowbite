@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Glowbite.Sunum
 {
     /// <summary>
-    /// Bakır hattın kuşatma sonundaki parlaması ve geç kalan oyuncuya jeneratör yön oku. Yalnız çizgi
-    /// efektidir; parlama genişliği simülasyonun vurduğu genişliktir. Sönük tel zemin mesh'idir (menü 12).
+    /// Bakır hattın kuşatma sonundaki ince amber parlaması ve geç kalan oyuncuya jeneratör yön oku. Hat yalnız
+    /// düşmana vurur; bu yüzden vurulan genişlik değil, telin kendisi parlar. Sönük tel zemin mesh'idir (menü 12).
     /// </summary>
     public sealed class BakirHatGorunumu : MonoBehaviour
     {
@@ -13,16 +13,21 @@ namespace Glowbite.Sunum
         private const float AkisSuresi = 0.3f;
         private const int UcNokta = 10;
         private const int OkSayisi = 3;
-        private const float Yukseklik = 0.045f;
+        private const float Yukseklik = 0.02f;
+        // Kenarı sönen doku yüzünden görünen çekirdek bunun yaklaşık yarısıdır.
+        private const float HatGenislik = 0.18f;
+        private const float AkisDongusu = 1.3f;
+        private const float KivilcimBoyu = 0.09f;
 
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
-        private static readonly Color Kor = new Color32(0xFF, 0xF1, 0xC9, 0xFF);
+        private static readonly Color Amber = new Color32(0xF2, 0x8A, 0x2E, 0xFF);
+        private static readonly Color Kor = new Color32(0xFF, 0xD9, 0x9A, 0xFF);
+        private static Material _yumusakMat;
 
         private Vector3[][] _hatlar;
         private float[] _boylar;
-        private LineRenderer[] _tel, _isima, _uc;
+        private LineRenderer[] _tel, _uc;
         private LineRenderer[] _ok;
-        private float _genislik;
         private float _bosalmaKalan;
         private float _uyari = -1f;
         private System.Action<Vector3> _kivilcim;
@@ -41,12 +46,10 @@ namespace Glowbite.Sunum
         private void Kur(DalgaSavasSimulasyonu sim)
         {
             SimVektor2[][] kaynak = sim.Harita != null ? sim.Harita.BakirHatlar : new SimVektor2[0][];
-            _genislik = sim.Sabitler.HatYariGenislik * 2f;
             int n = kaynak.Length;
             _hatlar = new Vector3[n][];
             _boylar = new float[n];
             _tel = new LineRenderer[n];
-            _isima = new LineRenderer[n];
             _uc = new LineRenderer[n];
             for (int i = 0; i < n; i++)
             {
@@ -56,10 +59,11 @@ namespace Glowbite.Sunum
                     _hatlar[i][k] = new Vector3(kaynak[i][k].X, Yukseklik, kaynak[i][k].Y);
                     if (k > 0) _boylar[i] += Vector3.Distance(_hatlar[i][k - 1], _hatlar[i][k]);
                 }
-                _isima[i] = TamHat("Isima" + i, i, 0);
                 _tel[i] = TamHat("Tel" + i, i, 1);
                 _uc[i] = UyariHatti.CizgiKur("Uc" + i, transform, 2);
                 _uc[i].positionCount = UcNokta;
+                _uc[i].sharedMaterial = YumusakMat();
+                _uc[i].widthMultiplier = HatGenislik;
                 _uc[i].enabled = false;
             }
 
@@ -79,6 +83,8 @@ namespace Glowbite.Sunum
         {
             LineRenderer lr = UyariHatti.CizgiKur(ad, transform, sira);
             lr.numCornerVertices = 6;
+            lr.sharedMaterial = YumusakMat();
+            lr.widthMultiplier = HatGenislik;
             lr.positionCount = _hatlar[hat].Length;
             lr.SetPositions(_hatlar[hat]);
             return lr;
@@ -125,42 +131,46 @@ namespace Glowbite.Sunum
         {
             bool uyari = _uyari >= 0f;
             bool bosalma = _bosalmaKalan > 0f;
-            // Atım son saniyelere doğru sıklaşır.
-            float nabiz = uyari ? 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(7f, 24f, _uyari)) : 0f;
+            // Atım son saniyelere doğru hafifçe sıklaşır; hiçbir an düz sarı şeride dönmez.
+            float nabiz = !uyari || OyuncuProfili.AzHareket ? 0.5f : 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(4f, 11f, _uyari));
             float sonme = _bosalmaKalan / BosalmaSuresi;
+            // Kıvılcım uyarıda sürekli dolaşır, boşalmada bir kez hızla uca koşar.
+            float t = bosalma ? (BosalmaSuresi - _bosalmaKalan) / AkisSuresi : Mathf.Repeat(Time.time / AkisDongusu, 1f + KivilcimBoyu);
+            bool akis = bosalma ? t <= 1f + KivilcimBoyu : uyari && !OyuncuProfili.AzHareket;
             for (int i = 0; i < _hatlar.Length; i++)
             {
-                _isima[i].enabled = uyari || bosalma;
                 _tel[i].enabled = uyari || bosalma;
-                if (uyari)
-                {
-                    _isima[i].widthMultiplier = _genislik;
-                    Boya(_isima[i], Safran, 0.1f + 0.18f * _uyari + 0.14f * nabiz);
-                    _tel[i].widthMultiplier = 0.16f + 0.1f * _uyari;
-                    Boya(_tel[i], Color.Lerp(Safran, Kor, nabiz), 0.95f);
-                }
-                else if (bosalma)
-                {
-                    _isima[i].widthMultiplier = _genislik * (1f + 0.25f * sonme);
-                    Boya(_isima[i], Kor, 0.75f * sonme);
-                    _tel[i].widthMultiplier = 0.16f + 0.2f * sonme;
-                    Boya(_tel[i], Kor, 1f);
-                }
+                if (uyari) Boya(_tel[i], Color.Lerp(Amber, Safran, 0.35f * nabiz), 0.30f + 0.30f * _uyari + 0.15f * nabiz);
+                else if (bosalma) Boya(_tel[i], Color.Lerp(Amber, Kor, sonme), 0.9f * sonme);
 
-                float t = (BosalmaSuresi - _bosalmaKalan) / AkisSuresi;
-                _uc[i].enabled = bosalma && t <= 1.3f;
-                if (!_uc[i].enabled) continue;
+                _uc[i].enabled = akis;
+                if (!akis) continue;
                 for (int k = 0; k < UcNokta; k++)
                 {
-                    float u = Mathf.Clamp01(t - 0.3f + 0.3f * k / (UcNokta - 1));
-                    _uc[i].SetPosition(k, Nokta(i, u) + Vector3.up * 0.03f);
+                    float u = Mathf.Clamp01(t - KivilcimBoyu + KivilcimBoyu * k / (UcNokta - 1));
+                    _uc[i].SetPosition(k, Nokta(i, u) + Vector3.up * 0.01f);
                 }
-                _uc[i].widthMultiplier = 0.6f;
-                Color kuyruk = Safran;
+                Color kuyruk = Amber;
                 kuyruk.a = 0f;
                 _uc[i].startColor = kuyruk;
-                _uc[i].endColor = Color.white;
+                _uc[i].endColor = Kor;
             }
+        }
+
+        // Çizginin iki kenarı saydama söner: tel zemine gömülü ısı gibi okunur, düz bant gibi değil.
+        private static Material YumusakMat()
+        {
+            if (_yumusakMat != null) return _yumusakMat;
+            const int N = 32;
+            var doku = new Texture2D(1, N, TextureFormat.RGBA32, false) { name = "YumusakHat", wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < N; y++)
+            {
+                float d = Mathf.Abs((y + 0.5f) / N * 2f - 1f);
+                doku.SetPixel(0, y, new Color(1f, 1f, 1f, (1f - d) * (1f - d) * (1f + 2f * d)));
+            }
+            doku.Apply();
+            _yumusakMat = new Material(Shader.Find("Sprites/Default")) { mainTexture = doku };
+            return _yumusakMat;
         }
 
         private Vector3 Nokta(int hat, float u)

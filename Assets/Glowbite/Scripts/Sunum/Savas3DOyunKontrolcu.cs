@@ -421,7 +421,7 @@ namespace Glowbite.Sunum
 
                 case SkilTuru.KokSarsintisi:
                     mira3D?.SarsintiTepkisi();
-                    vfx?.Sarsinti(mira, Skiller.SarsintiYaricapi);
+                    vfx?.SokDalgasi(mira, Skiller.SarsintiYaricapi);
                     kamera?.Sars(0.30f, 0.28f);
                     ses?.SarsintiCal();
                     Ayarlar.Titret(45);

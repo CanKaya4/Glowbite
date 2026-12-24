@@ -72,6 +72,7 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _GlossinessSource: 0
+    - _HitFlash: 0
     - _KenarGuc: 0.8
     - _LosTaban: 0.36
     - _Parlaklik: 46

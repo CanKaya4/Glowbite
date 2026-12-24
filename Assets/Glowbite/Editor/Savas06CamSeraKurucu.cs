@@ -32,8 +32,8 @@ namespace Glowbite.Editor
         private const float YuksekOlcek = 1.2f, AlcakOlcek = 0.4f;
         private const float ZeminParca = 5f, TasDoseme = 5f, BakirDoseme = 3.4f;
         private const float KenarPayi = 0.75f;
-        // Dinlenen bakır hat: ince tel ve onu zemine gömen, zeminden az koyu oluk (yarı genişlik).
-        private const float TelYari = 0.045f, OlukYari = 0.085f, JeneratorBilezik = 0.92f;
+        // Dinlenen bakır hat: 14 cm'lik koyu tel ve onu zemine gömen, zeminden az koyu oluk (yarı genişlik).
+        private const float TelYari = 0.07f, OlukYari = 0.10f, JeneratorBilezik = 0.92f;
 
         private static readonly Color Amber = new Color32(0xFF, 0xB6, 0x45, 0xFF);
 
@@ -73,7 +73,7 @@ namespace Glowbite.Editor
             // Sakin arduvaz: doku ortalamasına çekilir, karakterler ve uyarı çizgileri öne çıkar.
             SakinZemin("Mat_CamSera_TapinakTasi", Boyama + "free_templeStone_diff.png", new Color(0.27f, 0.39f, 0.46f), 0.2f);
             Lit("Mat_CamSera_GeceTasi", Boyama + "free_templeStone_diff.png", new Color(0.24f, 0.36f, 0.42f), new Color(0.008f, 0.022f, 0.030f));
-            Lit("Mat_CamSera_BakirPlaka", Boyama + "free_copperPlates_diff.png", new Color(0.86f, 0.66f, 0.48f), Color.black);
+            BakirPlaka();
             SakinZemin("Mat_CamSera_BakirCerceve", Boyama + "free_templeStone_diff.png", new Color(0.20f, 0.30f, 0.35f), 0.2f);
 
             Material metal = Lit("Mat_CamSera_SeraMetal", SeraDoku, new Color(0.78f, 1.00f, 1.00f), Color.black);
@@ -155,6 +155,22 @@ namespace Glowbite.Editor
 
         // ---------------------------------------------------------------- Zemin
 
+        private static void BakirPlaka() =>
+            Lit("Mat_CamSera_BakirPlaka", Boyama + "free_copperPlates_diff.png", new Color(0.46f, 0.29f, 0.19f), Color.black);
+
+        /// <summary>Yalnız bakır tel: mesh'ler yerinde yeniden yazılır, sahnedeki bağlar değişmez.</summary>
+        public static void BakirHatlariYenile(SektorHaritasi h)
+        {
+            BakirPlaka();
+            for (int i = 0; i < h.BakirHatlar.Length; i++)
+            {
+                MeshKaydet($"CamSera_BakirCerceve_{i}", SeritMesh(h.BakirHatlar[i], OlukYari));
+                MeshKaydet($"CamSera_BakirPlaka_{i}", SeritMesh(h.BakirHatlar[i], TelYari));
+            }
+            MeshKaydet("CamSera_JeneratorCerceve", BilezikMesh(h.Jenerator, JeneratorBilezik, OlukYari));
+            MeshKaydet("CamSera_JeneratorPlaka", BilezikMesh(h.Jenerator, JeneratorBilezik, TelYari));
+        }
+
         private static void ZeminKur(SektorHaritasi h, Transform kok)
         {
             Mesh parca = MeshKaydet("CamSera_ZeminParca", KareMesh(ZeminParca, ZeminParca / TasDoseme));
@@ -168,7 +184,7 @@ namespace Glowbite.Editor
                 for (int x = -4; x <= 4; x++)
                     Yuzey(kok, $"Dis_{x}_{z}", new Vector3(x * 10f, -0.06f, z * 10f), disParca, "Mat_CamSera_GeceTasi");
 
-            // Sönük ince tel. Vurulan genişliği yalnız kuşatmanın son saniyelerinde BakirHatGorunumu çizer.
+            // Sönük ince tel; kuşatmanın son saniyelerinde aynı tel BakirHatGorunumu ile parlar.
             for (int i = 0; i < h.BakirHatlar.Length; i++)
             {
                 Yuzey(kok, $"BakirCerceve_{i}", Vector3.up * 0.004f, MeshKaydet($"CamSera_BakirCerceve_{i}", SeritMesh(h.BakirHatlar[i], OlukYari)), "Mat_CamSera_BakirCerceve");

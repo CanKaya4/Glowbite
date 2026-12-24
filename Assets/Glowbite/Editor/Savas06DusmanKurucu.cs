@@ -168,6 +168,7 @@ namespace Glowbite.Editor
 
         private const float IsimaGucu = 1.7f;
         private const float GozYaricap = 0.042f;
+        private const float KorYaricap = 0.085f;
 
         // Paket iskeletinde göz kemiği yok: başın önünde, iki yanda en ileri ve en yüksek köşe göz yeri sayılır.
         private static Vector3 GozYeri(Vector3[] v, float yan)
@@ -185,8 +186,8 @@ namespace Glowbite.Editor
         }
 
         /// <summary>
-        /// Gövde konumunu UV'ye çizen küçük maske. Kabuk'ta arka yüz sıcak turuncu, ön zırh soğuk açık ton;
-        /// diğerlerinde yalnız karnın altına yakın hafif kor. Paket dokusundan piksel içermez.
+        /// Gövde konumunu UV'ye çizen küçük maske: gözler ve Kabuk'un arkasında zayıf noktayı gösteren tek küçük kor.
+        /// Gövdenin geri kalanı kendi kitinini korur. Paket dokusundan piksel içermez.
         /// </summary>
         private static Texture2D IsimaMaskesi(Tanim t, SkinnedMeshRenderer smr, Transform model)
         {
@@ -197,15 +198,9 @@ namespace Glowbite.Editor
             Vector3[] v = poz.vertices;
             Vector2[] uv = poz.uv;
             int[] ucgen = poz.triangles;
-            float zMin = float.MaxValue, zMax = float.MinValue;
-            for (int i = 0; i < v.Length; i++)
-            {
-                v[i] = model.InverseTransformPoint(smr.transform.TransformPoint(v[i]));
-                zMin = Mathf.Min(zMin, v[i].z);
-                zMax = Mathf.Max(zMax, v[i].z);
-            }
+            for (int i = 0; i < v.Length; i++) v[i] = model.InverseTransformPoint(smr.transform.TransformPoint(v[i]));
 
-            Vector3 solGoz = GozYeri(v, -1f), sagGoz = GozYeri(v, 1f);
+            Vector3 solGoz = GozYeri(v, -1f), sagGoz = GozYeri(v, 1f), kor = KorYeri(v);
             var px = new Color[N * N];
             var dolu = new bool[N * N];
             for (int i = 0; i < ucgen.Length; i += 3)
@@ -224,7 +219,12 @@ namespace Glowbite.Editor
                         // Yarım piksel pay: ince adacıkların kenarı boş kalmasın.
                         if (w1 < -0.15f || w2 < -0.15f || w1 + w2 > 1.15f) continue;
                         Vector3 yer = v[ucgen[i]] * (1f - w1 - w2) + v[ucgen[i + 1]] * w1 + v[ucgen[i + 2]] * w2;
-                        Color isima = Isima(t, Mathf.InverseLerp(zMin, zMax, yer.z)) / IsimaGucu;
+                        Color isima = Taban;
+                        if (t.SicakArka)
+                        {
+                            float k = 1f - Mathf.Clamp01(Vector3.Distance(yer, kor) / KorYaricap);
+                            isima = Color.Lerp(isima, new Color(1f, 0.42f, 0.12f), k * k * (3f - 2f * k));
+                        }
                         float goz = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(GozYaricap * 0.55f, GozYaricap, Mathf.Min(Vector3.Distance(yer, solGoz), Vector3.Distance(yer, sagGoz))));
                         isima = Color.Lerp(isima, new Color(1f, 0.46f, 0.20f), goz);
                         Color eski = px[y * N + x];
@@ -260,13 +260,20 @@ namespace Glowbite.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(yol);
         }
 
-        // z: 0 kuyruk, 1 baş.
-        private static Color Isima(Tanim t, float z)
+        private static readonly Color Taban = new Color(0.018f, 0.012f, 0.029f);
+
+        // Orta çizgide en geri ve yukarı bakan köşe: kor üstten bakan kamerada görünür.
+        private static Vector3 KorYeri(Vector3[] v)
         {
-            if (!t.SicakArka) return new Color(0.03f, 0.02f, 0.05f);
-            float arka = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.24f, 0.46f, z));
-            float on = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.78f, z));
-            return new Color(0.03f, 0.03f, 0.05f) + new Color(1.08f, 0.38f, 0.06f) * arka + new Color(0.04f, 0.05f, 0.09f) * on;
+            Vector3 en = Vector3.zero;
+            float puan = float.MinValue;
+            foreach (Vector3 p in v)
+            {
+                if (Mathf.Abs(p.x) > 0.05f) continue;
+                float q = p.y * 0.7f - p.z;
+                if (q > puan) { puan = q; en = p; }
+            }
+            return en;
         }
 
         // ---------------------------------------------------------------- Animasyon

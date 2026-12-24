@@ -188,7 +188,7 @@ namespace Glowbite.Editor
 
         // ---- Skil butonu ----
 
-        private static SkilButonu SkilButonuKur()
+        public static SkilButonu SkilButonuKur()
         {
             Dictionary<string, Sprite> s = SpriteUret();
             Transform hud = GameObject.Find("SavasCanvas").transform.Find("SafeArea/HudKatman");
@@ -212,10 +212,9 @@ namespace Glowbite.Editor
 
             Image parilti = Kat("Parilti", govde, s["SkilParilti"], new Color(1f, 0.72f, 0.18f, 0.32f), 292f);
             Kat("Zemin", govde, s["SkilZemin"], Color.white, 212f);
-            // Boyalı paket ikonu daireye kırpılır. Sahnede çizgi fener durur: paket yoksa buton boş kalmaz.
-            Image maske = Kat("IkonMaske", govde, s["SkilDaire"], Color.white, 180f);
-            maske.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            Image ikon = Kat("Ikon", maske.transform, s["SkilFener"], new Color32(0xFF, 0xE2, 0x9A, 0xFF), 184f);
+            // Şeffaf ikon maskesiz, cam diskin içine sığar. Dosya yoksa çizgi fener kalır.
+            Image ikon = Kat("Ikon", govde, s["SkilFener"], new Color32(0xFF, 0xE2, 0x9A, 0xFF), 154f);
+            ikon.preserveAspect = true;
             Image karartma = Kat("Karartma", govde, s["SkilDaire"], new Color(0.01f, 0.05f, 0.08f, 0.62f), 180f);
             Dolgu(karartma, false);
             Image halka = Kat("Halka", govde, s["SkilHalka"], V3.Safran, 212f);

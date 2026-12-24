@@ -48,13 +48,7 @@ namespace Glowbite.Sunum
         private static readonly string[] DalKodlari = { "K", "N", "P", "M", "E", "Z" };
         private static readonly string[] DalAdlari = { "KORUYUCU", "NİŞANCI", "YOLDAŞ", "YAKIN DÖVÜŞ", "MÜHENDİS", "ELEMENT" };
         private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
-        // Kutu boyası ve aynı dalın krem üstünde okunan koyu yazı tonu.
-        private static readonly Color32[] DalKutu =
-        {
-            new Color32(0x54, 0x83, 0x72, 0xFF), new Color32(0x2E, 0x4D, 0x5A, 0xFF),
-            new Color32(0x5F, 0x4E, 0x6E, 0xFF), new Color32(0x9A, 0x62, 0x3A, 0xFF),
-            new Color32(0x6E, 0x66, 0x30, 0xFF), new Color32(0x2F, 0x5E, 0x8A, 0xFF)
-        };
+        // Dalın krem üstünde okunan koyu yazı tonu; ikon rozeti bütün dallarda aynı gece camıdır.
         private static readonly Color32[] DalYaziRengi =
         {
             new Color32(0x2F, 0x5C, 0x4C, 0xFF), new Color32(0x2E, 0x4D, 0x5A, 0xFF),
@@ -169,7 +163,6 @@ namespace Glowbite.Sunum
                 k.dalYazi.gameObject.SetActive(!birlesim);
                 k.birlesimEtiketi.SetActive(birlesim);
                 k.zemin.sprite = birlesim ? altinZemin : normalZemin;
-                k.ikonKutusu.color = DalKutu[dal];
                 k.ikon.sprite = YolIkonu(dal);
 
                 k.buton.KorumayiSifirla();

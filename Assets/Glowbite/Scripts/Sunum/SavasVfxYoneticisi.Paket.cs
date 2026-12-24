@@ -26,6 +26,7 @@ namespace Glowbite.Sunum
 
         private const int KopyaSiniri = 10;
         private const float SavurmaIcOran = 0.42f;
+        private const float SokYukseklik = 0.08f;
         private static readonly Color BuzRenk = new Color32(0x8F, 0xD0, 0xFF, 0xFF);
 
         private readonly EfektHavuzu _havuz = new EfektHavuzu(KopyaSiniri);
@@ -72,17 +73,17 @@ namespace Glowbite.Sunum
             _havuz.Oynat(kalkanFx, EfektEbeveyni(), mira + Vector3.up * 0.8f, Quaternion.identity, 1f, 0.6f);
         }
 
-        /// <summary>Patlama: prefab yarıçapı 1 birimdir, ölçek doğrudan hasar yarıçapıdır.</summary>
+        /// <summary>Patlama ve şok yere yatık yumuşak halkadır: prefab yarıçapı 1 birim, ölçek doğrudan hasar yarıçapıdır.</summary>
         public void Patlama(Vector3 konum, float yaricap)
         {
             if (EfektKapali) return;
-            _havuz.Oynat(patlamaFx, EfektEbeveyni(), konum + Vector3.up * 0.35f, Quaternion.identity, yaricap, 0.8f);
+            _havuz.Oynat(patlamaFx, EfektEbeveyni(), konum + Vector3.up * SokYukseklik, Quaternion.identity, yaricap, 0.8f);
         }
 
         public void SokDalgasi(Vector3 konum, float yaricap)
         {
             if (EfektKapali) return;
-            _havuz.Oynat(sokFx, EfektEbeveyni(), konum + Vector3.up * 0.35f, Quaternion.identity, yaricap, 0.8f);
+            _havuz.Oynat(sokFx, EfektEbeveyni(), konum + Vector3.up * SokYukseklik, Quaternion.identity, yaricap, 0.8f);
         }
 
         public void BakirKivilcim(Vector3 konum) => Kivilcim(kivilcimBakirFx, konum, 0.9f);
@@ -96,19 +97,6 @@ namespace Glowbite.Sunum
         {
             if (EfektKapali) return;
             _havuz.Oynat(fx, EfektEbeveyni(), konum, Quaternion.identity, olcek, 0.5f);
-        }
-
-        /// <summary>Kök Sarsıntısı: hasar yarıçapında tam çember savurma, merkezde yere yatık şok ve çemberde dört ark.</summary>
-        public void Sarsinti(Vector3 mira, float yaricap)
-        {
-            if (EfektKapali) return;
-            // Şokun kızıl gövdesi merkezde kalır: düşman uyarısıyla karışmaz.
-            SokDalgasi(mira, yaricap * 0.45f);
-            Savurma(mira, Vector3.forward, 0.4f, yaricap, 360f, BakirRenk);
-            Savurma(mira, Vector3.back, 0.55f, yaricap * 0.66f, 360f, SafranRenk);
-            int ark = OyuncuProfili.AzHareket ? 0 : 4;
-            for (int i = 0; i < ark; i++)
-                BakirKivilcim(mira + Quaternion.Euler(0f, 45f + i * 90f, 0f) * Vector3.forward * (yaricap * 0.72f));
         }
 
         /// <summary>Yumruk izi: ilk iki vuruş dar ve ters yönlü, üçüncü itme yayının tamamıdır.</summary>

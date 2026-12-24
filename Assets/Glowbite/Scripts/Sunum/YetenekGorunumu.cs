@@ -118,8 +118,7 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.KulePatladi:
-                    Dalga(hedef, DalgaSavasSimulasyonu.KulePatlamaYaricapi, 0.4f, Safran, 0.38f, 0.2f, 0.35f);
-                    Isinlar(hedef, 9, 0.3f, DalgaSavasSimulasyonu.KulePatlamaYaricapi, Krem, 0.16f, 0.32f);
+                    // Yumuşak şok halkasını SavasVfxYoneticisi.Patlama çizer.
                     break;
 
                 case DalgaOlayTuru.KuleCekti:
@@ -136,7 +135,6 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.KiragiCatladi:
                     Dalga(hedef, DalgaSavasSimulasyonu.KiragiYaricapi, 0.3f, Buz, 0.36f, 0.25f, 0.25f);
-                    Isinlar(hedef, 6, 0.15f, DalgaSavasSimulasyonu.KiragiYaricapi, Krem, 0.18f, 0.34f);
                     break;
 
                 case DalgaOlayTuru.DoluYagdi:
@@ -159,8 +157,7 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.DikenPatladi:
-                    Isinlar(hedef, OyuncuProfili.AzHareket ? 8 : 14, 0.45f, DalgaSavasSimulasyonu.DikenYaricapi, Yaprak, 0.2f, 0.36f);
-                    Dalga(hedef, DalgaSavasSimulasyonu.DikenYaricapi, 0.16f, Yaprak, 0.3f, 0.35f);
+                    Dalga(hedef, DalgaSavasSimulasyonu.DikenYaricapi, 0.45f, Yaprak, 0.34f, 0.3f);
                     break;
 
                 case DalgaOlayTuru.UgultuItti:
@@ -443,17 +440,18 @@ namespace Glowbite.Sunum
 
         private void Dalga(Vector3 konum, float yaricap, float kalinlik, Color renk, float sure, float buyumeBas, float dolgu = 0f)
         {
-            VfxHalka h = Halka("Dalga", transform, yaricap, kalinlik, renk, dolgu);
+            // Dış kenar saydama söner: alan etkisi sert çizgi yerine yumuşak dalga gibi açılır.
+            VfxHalka h = Halka("Dalga", transform, yaricap, kalinlik, renk, dolgu, 0f);
             h.transform.position = new Vector3(konum.x, ZeminY, konum.z);
             h.Oynat(sure, buyumeBas);
         }
 
-        private static VfxHalka Halka(string ad, Transform ebeveyn, float yaricap, float kalinlik, Color renk, float dolgu)
+        private static VfxHalka Halka(string ad, Transform ebeveyn, float yaricap, float kalinlik, Color renk, float dolgu, float disKenar = 0.6f)
         {
             VfxHalka h = VfxHalka.Olustur(ad, ebeveyn);
             h.GetComponent<MeshRenderer>().sortingOrder = ZeminSira;
             Color r = renk.linear;
-            h.Ciz(Mathf.Max(0f, yaricap - kalinlik), yaricap, 360f, Saydam(r, dolgu), Saydam(r, 1f), Saydam(r, 0.6f));
+            h.Ciz(Mathf.Max(0f, yaricap - kalinlik), yaricap, 360f, Saydam(r, dolgu), Saydam(r, 1f), Saydam(r, disKenar));
             return h;
         }
 

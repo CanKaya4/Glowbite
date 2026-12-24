@@ -116,7 +116,7 @@ namespace Glowbite.Editor
             for (int i = 0; i < Siniflar.Tumu.Length; i++)
             {
                 SinifTanimi s = Siniflar.Tumu[i];
-                Button b = SilahKarti("Sinif_" + s.Id, panel, sp, SinifIkonu(sp, s.Silah), s.Ad, s.Tarz, i * 223f, out Image zemin);
+                Button b = SilahKarti("Sinif_" + s.Id, panel, sp, Savas06SinifKurucu.SkilIkonu(s.Skil.Tur), s.Ad, s.Tarz, i * 223f, out Image zemin);
                 Resim("KilitIsareti", zemin.transform, sp["Kilit"], Color.white, 8f, 8f, 44f, 44f).preserveAspect = true;
                 SerializedProperty k = kartlar.GetArrayElementAtIndex(i);
                 k.FindPropertyRelative("buton").objectReferenceValue = b;
@@ -176,22 +176,12 @@ namespace Glowbite.Editor
             buton.transition = Selectable.Transition.None;
 
             // Simge üstte, ad ve kısa not altında.
-            Resim("Ikon", zemin.transform, ikon, Color.white, 58f, 12f, 91f, 91f).preserveAspect = true;
+            Resim("Rozet", zemin.transform, Savas06SinifKurucu.Rozet(), Color.white, 53f, 6f, 101f, 101f);
+            Resim("Ikon", zemin.transform, ikon, Color.white, 67f, 20f, 73f, 73f).preserveAspect = true;
             Yazi("Ad", zemin.transform, isim, EkKalin, 27f, Krem, TextAlignmentOptions.Center, 10f, 106f, 187f, 38f);
             Yazi("Alt", zemin.transform, aciklama, Kalin, 21f, KremSoluk, TextAlignmentOptions.Center, 10f, 144f, 187f, 30f);
             Resim("SecimIsareti", zemin.transform, sp["Onay"], Color.white, 155f, 8f, 44f, 44f).gameObject.SetActive(false);
             return buton;
-        }
-
-        private static Sprite SinifIkonu(Dictionary<string, Sprite> sp, SilahTuru silah)
-        {
-            switch (silah)
-            {
-                case SilahTuru.KokCekici: return SecimSprite("IkonCekic");
-                case SilahTuru.TohumAsasi: return sp["Asa"];
-                case SilahTuru.IsikEldiveni: return sp["Eldiven"];
-                default: return SecimSprite("IkonIgne");
-            }
         }
 
         // ---- SERA ve İSTASYON: aynı aktif/kilitli kart dili ----
@@ -267,7 +257,7 @@ namespace Glowbite.Editor
                 if (i == 2)
                 {
                     foreach (SinifTanimi s in Siniflar.Tumu)
-                        Resim("Ikon_" + s.Id, t, SinifIkonu(sp, s.Silah), Color.white, 22f, 36f, 84f, 84f).preserveAspect = true;
+                        Resim("Ikon_" + s.Id, t, Savas06SinifKurucu.SkilIkonu(s.Skil.Tur), Color.white, 22f, 36f, 84f, 84f).preserveAspect = true;
                 }
                 else
                 {

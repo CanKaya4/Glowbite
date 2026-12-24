@@ -71,21 +71,11 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.SkilKullanildi:
-                    if ((SkilTuru)o.HedefId == SkilTuru.KokSarsintisi) SarsintiIzi(hedef);
-                    else if ((SkilTuru)o.HedefId == SkilTuru.IsikKapani) KapanIzi(bas, hedef);
+                    // Kök Sarsıntısı'nın yere yatık şok halkasını SavasVfxYoneticisi oynatır.
+                    if ((SkilTuru)o.HedefId == SkilTuru.IsikKapani) KapanIzi(bas, hedef);
                     else if ((SkilTuru)o.HedefId == SkilTuru.ParlakHucum) HucumIzi(bas, hedef);
                     break;
             }
-        }
-
-        // Dış halka hasar yarıçapıdır; kök ışınları merkezden dışarı fırlar.
-        private void SarsintiIzi(Vector3 mira)
-        {
-            const float R = Skiller.SarsintiYaricapi;
-            Dalga(mira, R, 0.5f, Bakir, 0.55f, 0.12f, 0.24f);
-            Dalga(mira, R * 0.72f, 0.24f, SafranAcik, 0.42f, 0.1f);
-            Isinlar(mira, OyuncuProfili.AzHareket ? 8 : 16, 0.5f, R, Pirinc, 0.36f, 0.5f);
-            Isinlar(mira, OyuncuProfili.AzHareket ? 4 : 8, 0.4f, R * 0.7f, Yaprak, 0.2f, 0.42f);
         }
 
         private void KapanIzi(Vector3 bas, Vector3 uc)
