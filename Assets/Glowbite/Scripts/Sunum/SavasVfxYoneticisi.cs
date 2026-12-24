@@ -318,7 +318,33 @@ namespace Glowbite.Sunum
 
         private static readonly Color AltinVurgu = new Color32(0xFF, 0xCA, 0x45, 0xFF);
 
-        public void HasarSayisiGoster(Vector3 konum, int deger, bool kritik, bool vurgulu = false)
+        private readonly Transform[] _sonSayilar = new Transform[8];
+        private int _sonSayiSira;
+
+        // Ekran düzleminde rastgele kayar; havadaki sayılara yapışan aday atlanır ("2" ve "5" yan yana "25" okunmasın).
+        private Vector3 AyrikSayiYeri(Vector3 merkez, Transform cam)
+        {
+            const float yatay = 0.72f, dikey = 0.42f;
+            Vector3 secilen = merkez;
+            float enIyi = -1f;
+            for (int i = 0; i < 9; i++)
+            {
+                float acilma = 1f + i * 0.12f;
+                Vector3 aday = merkez + cam.right * Random.Range(-0.6f, 0.6f) * acilma + cam.up * Random.Range(-0.22f, 0.42f) * acilma;
+                float ayrim = float.MaxValue;
+                for (int k = 0; k < _sonSayilar.Length; k++)
+                {
+                    if (_sonSayilar[k] == null) continue;
+                    Vector3 fark = _sonSayilar[k].position - aday;
+                    ayrim = Mathf.Min(ayrim, Mathf.Max(Mathf.Abs(Vector3.Dot(fark, cam.right)) / yatay, Mathf.Abs(Vector3.Dot(fark, cam.up)) / dikey));
+                }
+                if (ayrim > enIyi) { enIyi = ayrim; secilen = aday; }
+                if (ayrim >= 1f) break;
+            }
+            return secilen;
+        }
+
+        public void HasarSayisiGoster(Vector3 konum, int deger, bool kritik, bool vurgulu = false, bool ayrik = false)
         {
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
 
@@ -326,7 +352,16 @@ namespace Glowbite.Sunum
             go.transform.SetParent(EfektEbeveyni(), false);
             go.transform.position = konum + new Vector3(Random.Range(-0.5f, 0.5f), 1.1f, Random.Range(-0.2f, 0.35f));
             Camera cam = Camera.main;
-            if (cam != null) go.transform.rotation = cam.transform.rotation;
+            if (cam != null)
+            {
+                go.transform.rotation = cam.transform.rotation;
+                if (ayrik) go.transform.position = AyrikSayiYeri(konum + Vector3.up * 1.1f, cam.transform);
+            }
+            if (ayrik)
+            {
+                _sonSayilar[_sonSayiSira] = go.transform;
+                _sonSayiSira = (_sonSayiSira + 1) % _sonSayilar.Length;
+            }
 
             TextMeshPro tmp = go.AddComponent<TextMeshPro>();
             if (hasarFont != null) tmp.font = hasarFont;

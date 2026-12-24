@@ -314,7 +314,7 @@ namespace Glowbite.EditorAraclari
                     m.shader = s;
                     m.SetTexture("_DamarMap", damar);
                     m.SetColor("_DamarRenk", Renk(0.60f, 0.20f, 1.10f));
-                    m.SetColor("_UyariRenk", Renk(1.35f, 0.07f, 0.48f));
+                    m.SetColor("_UyariRenk", Renk(0.55f, 0.008f, 0.065f));
                     m.SetFloat("_DamarGuc", 0.82f);
                 });
                 if (kitin.GetFloat("_DamarGuc") < 0.5f || kitin.GetTexture("_DamarMap") == null) throw new InvalidOperationException("Damar yazilmadi: " + kitin.name);
@@ -346,6 +346,54 @@ namespace Glowbite.EditorAraclari
             Yaz(yuva, ("tukurenPrefab", prefab));
             EditorSceneManager.MarkSceneDirty(yuva.gameObject.scene);
             EditorSceneManager.SaveScene(yuva.gameObject.scene);
+        }
+
+        /// <summary>
+        /// Altın Ateşböceği: Bit'in gövdesi altın kitinle, yerden biraz yukarıda süzülür; ayrı mesh üretmez.
+        /// Açık Orman sahnesindeki model yuvasına bağlar, sahnenin kalanına dokunmaz.
+        /// </summary>
+        [MenuItem("Glowbite/OrmanGecidi/10 Altin Atesbocegini kur ve bagla")]
+        public static void AltinKur()
+        {
+            var yuva = Tek<ModelYuvalari>();
+            if (yuva == null || !yuva.gameObject.scene.path.EndsWith("OrmanGecidi_Savas.unity")) throw new InvalidOperationException("OrmanGecidi_Savas acik olmali");
+            Yaz(yuva, ("altinPrefab", AltinPrefab()));
+            EditorSceneManager.MarkSceneDirty(yuva.gameObject.scene);
+            EditorSceneManager.SaveScene(yuva.gameObject.scene);
+        }
+
+        private static GameObject AltinPrefab()
+        {
+            GameObject go = PrefabUtility.LoadPrefabContents(OrmanKok + "Prefabs/PF_Bit_Orman.prefab");
+            try
+            {
+                go.name = "PF_AltinBocek_Orman";
+                var govde = go.GetComponentInChildren<SkinnedMeshRenderer>();
+                Material kaynak = govde.sharedMaterial;
+                Material kitin = OrmanMat("Kitin_Altin", "Glowbite/GorselLabKitin", m =>
+                {
+                    m.CopyPropertiesFromMaterial(kaynak);
+                    m.SetColor("_KoyuRenk", Renk(0.30f, 0.13f, 0.02f));
+                    m.SetColor("_BaseColor", Renk(0.95f, 0.56f, 0.13f));
+                    m.SetColor("_KenarRenk", Renk(1.00f, 0.66f, 0.22f));
+                    m.SetFloat("_KenarGuc", 1.1f);
+                    m.SetFloat("_LosTaban", 0.42f);
+                    m.SetFloat("_Smoothness", 0.55f);
+                    m.SetColor("_EmissionColor", Renk(1.60f, 1.10f, 0.40f));
+                    m.SetColor("_GozRenk", Renk(1.60f, 1.10f, 0.40f));
+                    m.SetColor("_DamarRenk", Renk(1.55f, 0.95f, 0.24f));
+                    m.SetColor("_UyariRenk", Renk(1.55f, 0.95f, 0.24f));
+                    m.SetFloat("_DamarGuc", 1.1f);
+                });
+                govde.sharedMaterials = Enumerable.Repeat(kitin, govde.sharedMaterials.Length).ToArray();
+                var k = go.GetComponent<Dusman3DKontrolcu>();
+                go.transform.localScale = Vector3.one * 1.2f;
+                k.temelOlcek = go.transform.localScale;
+                // Uçar: gövde temas gölgesinden ayrılır.
+                k.animator.transform.localPosition += Vector3.up * 0.26f;
+                return PrefabUtility.SaveAsPrefabAsset(go, OrmanKok + "Prefabs/PF_AltinBocek_Orman.prefab");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(go); }
         }
 
         private static GameObject TukurenPrefab()
@@ -561,7 +609,7 @@ namespace Glowbite.EditorAraclari
             ys.FindProperty("temalar").arraySize = 0;
             ys.ApplyModifiedPropertiesWithoutUndo();
             Yaz(yuva, ("mevcutZemin", null), ("zeminPrefab", null), ("duvarPrefab", null), ("jeneratorPrefab", null),
-                ("kosucuPrefab", Bocek_("Kosucu")), ("kabukPrefab", Bocek_("Kabuk")), ("kaziciPrefab", Bocek_("Kazici")), ("anacPrefab", Bocek_("Anac")), ("tukurenPrefab", TukurenPrefab()));
+                ("kosucuPrefab", Bocek_("Kosucu")), ("kabukPrefab", Bocek_("Kabuk")), ("kaziciPrefab", Bocek_("Kazici")), ("anacPrefab", Bocek_("Anac")), ("tukurenPrefab", TukurenPrefab()), ("altinPrefab", AltinPrefab()));
 
             // Yükseklik ve derin sis.
             var zemin = new GameObject("KademeliZemin").AddComponent<KademeliZemin>();

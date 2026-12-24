@@ -135,7 +135,7 @@ namespace Glowbite.Sunum
         }
 
         // Parlak çizgi halkanın dış sınırındadır; içe doğru kısa ve sönük bir hale bırakır.
-        private static void IncecikHalka(VfxHalka h, float yaricap, float en, Color renk, float saydamlik) =>
+        internal static void IncecikHalka(VfxHalka h, float yaricap, float en, Color renk, float saydamlik) =>
             h.Ciz(yaricap - en * 2.6f, yaricap, 360f, Saydam(renk, 0f), Saydam(renk, saydamlik), Saydam(renk, saydamlik));
 
         public void Gizle()

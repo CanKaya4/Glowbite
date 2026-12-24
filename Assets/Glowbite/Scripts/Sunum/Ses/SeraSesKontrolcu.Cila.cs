@@ -53,6 +53,7 @@ namespace Glowbite.Sunum
         private SesGrubu _sopaDarbeFallback = new SesGrubu { ses = 0.68f, perde = 1f, perdeOynama = 0f, ara = 0.08f };
         private SesGrubu _kartAcilis = new SesGrubu { ses = 0.54f, perde = 1f, perdeOynama = 0f, ara = AntiSpamArasi };
         private SesGrubu _kusatmaAkor = new SesGrubu { ses = 0.62f, perde = 1f, perdeOynama = 0f, ara = 0.40f };
+        private SesGrubu _altinCan = new SesGrubu { ses = 0.50f, perde = 1f, perdeOynama = 0f, ara = 0.12f };
         private SesGrubu _uiTikFallback = new SesGrubu { ses = 0.45f, perde = 1f, perdeOynama = 0f, ara = AntiSpamArasi };
 
         private int _xpKomboAdim;
@@ -173,11 +174,30 @@ namespace Glowbite.Sunum
             Cal(ref _tufekIsabet);
         }
 
-        /// <summary>Böcek ölümü: kısa çıtır kabuk dağılma sesi.</summary>
-        public void BocekOlumCal()
+        private const float ZincirPerdeAdimi = 0.6f;
+        private const int ZincirPerdeTavani = 8;
+
+        /// <summary>Böcek ölümü: kısa çıtır kabuk dağılma sesi. Zincir büyüdükçe perde en çok beş yarım ses tırmanır.</summary>
+        public void BocekOlumCal(int zincir = 0)
         {
-            if (!Cal(ref bocekOlum)) Cal(ref kabukCatirti);
+            float artis = zincir < 3 ? 0f : Mathf.Pow(2f, Mathf.Min(zincir - 2, ZincirPerdeTavani) * ZincirPerdeAdimi / 12f) * Random.Range(0.98f, 1.02f);
+            if (!Cal(ref bocekOlum, artis * bocekOlum.perde)) Cal(ref kabukCatirti, artis * kabukCatirti.perde);
         }
+
+        private void AltinCanCal(float perde)
+        {
+            if (_altinCan.klipler == null) _altinCan.klipler = new[] { Kaydet(SesSentezleyici.AltinCan()) };
+            Cal(ref _altinCan, perde);
+        }
+
+        /// <summary>Altın Ateşböceği yakalandı: kısa, sıcak çan.</summary>
+        public void AltinYakalaCal() => AltinCanCal(1f);
+
+        /// <summary>Altın Ateşböceği belirdi: aynı çanın alçak, uzaktan gelen hali.</summary>
+        public void AltinBelirCal() => AltinCanCal(0.75f);
+
+        /// <summary>Beşli zincir ödülü: çanın ince hali.</summary>
+        public void ZincirOduluCal() => AltinCanCal(1.34f);
 
         /// <summary>Seviye kartı açılışı: 3 kart 0,06 sn arayla hafif yükselen tok sesle açılır.</summary>
         public void KartAcilisCal(int kartIndeks)

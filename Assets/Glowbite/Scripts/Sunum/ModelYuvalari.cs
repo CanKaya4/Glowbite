@@ -33,6 +33,7 @@ namespace Glowbite.Sunum
         [SerializeField] private GameObject tukurenPrefab;
         [SerializeField] private GameObject kaziciPrefab;
         [SerializeField] private GameObject anacPrefab;
+        [SerializeField] private GameObject altinPrefab;
 
         [Header("Tohum Yayı: pivot kabzada, namlu +Z. Boşsa İğne Tüfeği modeli yer tutucudur")]
         [SerializeField] private GameObject tohumYayiPrefab;
@@ -64,6 +65,7 @@ namespace Glowbite.Sunum
         public GameObject TukurenPrefab => Dolu(tukurenPrefab);
         public GameObject KaziciPrefab => Dolu(kaziciPrefab);
         public GameObject AnacPrefab => Dolu(anacPrefab);
+        public GameObject AltinPrefab => Dolu(altinPrefab);
         public GameObject TohumYayiPrefab => tohumYayiPrefab;
         public GameObject CepKulesiPrefab => cepKulesiPrefab;
 

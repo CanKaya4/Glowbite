@@ -1,7 +1,9 @@
 using System;
+using DG.Tweening;
 using Glowbite.Simulasyon;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Glowbite.Sunum
 {
@@ -27,6 +29,16 @@ namespace Glowbite.Sunum
         [SerializeField] private TMP_Text kayitYazi;
         [SerializeField] private TMP_Text tekrarYazi;
 
+        // Sıradaki ödül satırı çalışma anında kurulur; istenmeyen sahnede panel eski yerleşiminde kalır.
+        private static readonly string[] YukseltmeAdlari = { "Hasar", "Menzil ve hız", "Can" };
+        private static readonly string[] SaksiAdlari = { "Altın Filiz", "Nane Yaprağı", "Altın Çiçek" };
+        private static readonly Color CubukZemin = new Color(1f, 0.93f, 0.78f, 0.16f);
+        private const float SiradakiPay = 76f, CubukEn = 640f, CubukBoy = 10f;
+        private TMP_Text _siradakiYazi;
+        private RectTransform _siradakiCubuk;
+        private GameObject _altinSatir;
+        private TMP_Text _altinYazi;
+
         /// <summary>Yenilgide "kayıttan devam" seçildi.</summary>
         public event Action KayittanDevamTiklandi;
 
@@ -36,7 +48,7 @@ namespace Glowbite.Sunum
         }
 
         /// <param name="kayitDalgasi">Devam edilebilecek dalga; kayıt yoksa 0.</param>
-        public void Goster(bool kazandi, KosuOdulu odul, string kosuBilgisi, int cuzdandakiPolen, string acilanBolum, int kayitDalgasi = 0)
+        public void Goster(bool kazandi, KosuOdulu odul, string kosuBilgisi, int cuzdandakiPolen, string acilanBolum, int kayitDalgasi = 0, SiradakiOdul? siradaki = null)
         {
             bool devam = !kazandi && kayitDalgasi > 0;
             if (kayitButon != null) kayitButon.gameObject.SetActive(devam);
@@ -51,12 +63,101 @@ namespace Glowbite.Sunum
             zafer.text = $"+{odul.Zafer + odul.BolumEki}";
             sera.text = $"+{odul.SeraEki}";
             seraSatir.SetActive(odul.SeraEki > 0);
+            AltinGoster(odul.Altin);
             toplam.text = $"+{odul.Toplam} Polen";
             cuzdan.text = $"Cüzdanda {cuzdandakiPolen} Polen";
 
             bool acildi = kazandi && !string.IsNullOrEmpty(acilanBolum);
             yeniBolumRozet.SetActive(acildi);
             if (acildi) yeniBolumYazi.text = $"Yeni bölüm açıldı: {acilanBolum}";
+            if (siradaki.HasValue) SiradakiGoster(siradaki.Value);
+        }
+
+        // Toplam, görünen kalemlerle tutsun diye altın ayrı satırdır; Sera satırının kopyasıdır.
+        private void AltinGoster(int altin)
+        {
+            if (_altinSatir == null)
+            {
+                if (altin <= 0) return;
+                _altinSatir = Instantiate(seraSatir, seraSatir.transform.parent);
+                _altinSatir.name = "AltinSatir";
+                _altinSatir.transform.SetSiblingIndex(seraSatir.transform.GetSiblingIndex() + 1);
+                _altinYazi = _altinSatir.transform.Find(sera.name).GetComponent<TMP_Text>();
+                foreach (TMP_Text t in _altinSatir.GetComponentsInChildren<TMP_Text>(true)) if (t != _altinYazi) t.text = "Altın Ateşböceği";
+            }
+            _altinSatir.SetActive(altin > 0);
+            _altinYazi.text = $"+{altin}";
+            // İki ek satır birlikteyken döküm kutusuna sığması için aralık daralır.
+            if (seraSatir.transform.parent.TryGetComponent(out VerticalLayoutGroup duzen)) duzen.spacing = altin > 0 && seraSatir.activeSelf ? -9f : 0f;
+        }
+
+        private void SiradakiGoster(SiradakiOdul s)
+        {
+            if (_siradakiYazi == null)
+            {
+                if (s.Tur == SiradakiOdulTuru.Yok) return;
+                SiradakiKur();
+            }
+            bool var = s.Tur != SiradakiOdulTuru.Yok;
+            _siradakiYazi.text = var ? SiradakiMetni(s) : "Atölye ve saksılar tamam";
+            _siradakiCubuk.DOKill();
+            _siradakiCubuk.sizeDelta = new Vector2(0f, CubukBoy);
+            _siradakiCubuk.DOSizeDelta(new Vector2(CubukEn * Mathf.Clamp01(s.Oran), CubukBoy), 0.7f).SetDelay(0.25f).SetEase(Ease.OutCubic).SetUpdate(true);
+        }
+
+        private static string SiradakiMetni(SiradakiOdul s)
+        {
+            switch (s.Tur)
+            {
+                case SiradakiOdulTuru.SeraDalga: return $"Sıradaki: {SaksiAdlari[s.Sira - 1]} saksısı  •  {s.Kalan} dalga kaldı";
+                case SiradakiOdulTuru.SeraZafer: return $"Sıradaki: {SaksiAdlari[s.Sira - 1]} saksısı  •  ilk zaferle açılır";
+                default:
+                    string ad = $"{YukseltmeAdlari[(int)s.Yukseltme]} {s.Sira}. seviye";
+                    return s.Kalan > 0 ? $"Sıradaki: {ad}  •  {s.Kalan} Polen kaldı" : $"Atölye'de hazır: {ad}";
+            }
+        }
+
+        // Kart biraz uzar, cüzdanın altındaki rozet ve butonlar aynı aralıkla aşağı kayar.
+        private void SiradakiKur()
+        {
+            var kart = (RectTransform)cuzdan.transform.parent;
+            RectTransform cuzdanYer = cuzdan.rectTransform;
+            float sinir = cuzdanYer.anchoredPosition.y;
+            foreach (Transform t in kart)
+            {
+                var r = (RectTransform)t;
+                if (r != cuzdanYer && r.anchorMin == cuzdanYer.anchorMin && r.anchorMax == cuzdanYer.anchorMax && r.anchoredPosition.y < sinir)
+                    r.anchoredPosition -= new Vector2(0f, SiradakiPay);
+            }
+            kart.sizeDelta += new Vector2(0f, SiradakiPay);
+
+            _siradakiYazi = Instantiate(cuzdan, kart);
+            _siradakiYazi.name = "SiradakiOdul";
+            _siradakiYazi.color = ZaferRengi;
+            _siradakiYazi.rectTransform.anchoredPosition = new Vector2(cuzdanYer.anchoredPosition.x, sinir - 46f);
+
+            RectTransform zemin = Cubuk("SiradakiZemin", kart, CubukZemin);
+            zemin.anchorMin = zemin.anchorMax = new Vector2(0.5f, 1f);
+            zemin.pivot = new Vector2(0.5f, 1f);
+            zemin.anchoredPosition = new Vector2(0f, sinir - 94f);
+            zemin.sizeDelta = new Vector2(CubukEn, CubukBoy);
+            _siradakiCubuk = Cubuk("Dolgu", zemin, ZaferRengi);
+            _siradakiCubuk.anchorMin = _siradakiCubuk.anchorMax = _siradakiCubuk.pivot = new Vector2(0f, 0.5f);
+            _siradakiCubuk.anchoredPosition = Vector2.zero;
+        }
+
+        private static RectTransform Cubuk(string ad, Transform ebeveyn, Color renk)
+        {
+            var img = new GameObject(ad, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            img.transform.SetParent(ebeveyn, false);
+            img.color = renk;
+            img.raycastTarget = false;
+            return img.rectTransform;
+        }
+
+        private void OnDestroy()
+        {
+            if (_siradakiCubuk != null) _siradakiCubuk.DOKill();
         }
     }
 }

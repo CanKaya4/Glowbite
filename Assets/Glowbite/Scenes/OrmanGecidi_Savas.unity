@@ -28011,6 +28011,7 @@ MonoBehaviour:
   tukurenPrefab: {fileID: 750203742165520773, guid: 9c8df7763f41bb0428a75031d6c71eec, type: 3}
   kaziciPrefab: {fileID: 5653382648294215243, guid: c212bc41122b2f642b45cd2b630986d0, type: 3}
   anacPrefab: {fileID: 4003327914961050178, guid: b73ff90f1b48622498f7528aea11c881, type: 3}
+  altinPrefab: {fileID: 7623672465722566219, guid: bf3e691545c986f4bb96c1bf2a982e83, type: 3}
   tohumYayiPrefab: {fileID: 0}
   cepKulesiPrefab: {fileID: 0}
   temalar: []

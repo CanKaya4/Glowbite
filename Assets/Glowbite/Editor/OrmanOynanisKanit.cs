@@ -23,7 +23,7 @@ namespace Glowbite.EditorAraclari
     public static class OrmanOynanisKanit
     {
         private const string Sahne = "Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity";
-        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
+        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
         private const string Rapor = "Temp/OrmanOynanis.txt";
 
         [MenuItem("Glowbite/OrmanGecidi/4 Oynanis Denemesi (Play Mode)")]
@@ -46,6 +46,14 @@ namespace Glowbite.EditorAraclari
         public static void ButunlukBaslat()
         {
             SessionState.SetBool(ButunlukKipi, true);
+            Calistir(false);
+        }
+
+        /// <summary>Altın Ateşböceği, ince uyarılar ve zincir; ardından koşu sonu: iki kare, GorselKanit/Bagimlilik.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/11 Bagimlilik Kareleri (Play Mode)")]
+        public static void BagimlilikBaslat()
+        {
+            SessionState.SetBool(BagimlilikKipi, true);
             Calistir(false);
         }
 
@@ -76,6 +84,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(Bekliyor, false);
             SessionState.SetBool(HisKipi, false);
             SessionState.SetBool(ButunlukKipi, false);
+            SessionState.SetBool(BagimlilikKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
             typeof(OyuncuProfili).GetField("_kayit", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
@@ -118,6 +127,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("Patika") || f.name.Contains("Basamak")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(BagimlilikKipi, false))
+                {
+                    yield return BagimlilikKareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(ButunlukKipi, false))
                 {
                     yield return ButunlukKareleri();
@@ -365,6 +381,109 @@ namespace Glowbite.EditorAraclari
                     yield return null;
                 }
                 if (!alindi) Yaz("kare 2 alinamadi");
+            }
+
+            private static void AlanYaz(object hedef, string ad, object deger) =>
+                hedef.GetType().GetField(ad, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(hedef, deger);
+
+            private static T AlanOku<T>(object hedef, string ad) =>
+                (T)hedef.GetType().GetField(ad, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hedef);
+
+            private DusmanVarligi Dogur(DalgaSavasSimulasyonu sim, DusmanTuru tur, SimVektor2 yer)
+            {
+                Cagir(sim, "TekDogur", tur, yer);
+                DusmanVarligi d = sim.Dusmanlar[sim.Dusmanlar.Count - 1];
+                d.SaldiriSoguma = 100f;
+                return d;
+            }
+
+            // Doğuş yerleri kare için sahnelenir; altının çıkışı, kasa patlaması, zincir, uyarılar ve sonuç ekranı oyunun kendisidir.
+            private IEnumerator BagimlilikKareleri()
+            {
+                _oyun.YenidenBaslat();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                HasarKis();
+                sim.SaldiriKapali = true;
+                AlanOku<System.Collections.IList>(sim, "_gruplar").Clear();
+                PatlayanKasa kasa = sim.Kasalar[1];
+                var durak = new Vector2(0.3f, -2.6f);
+                float son = Time.time + 8f;
+                while (Time.time < son && (durak - new Vector2(sim.OyuncuKonum.X, sim.OyuncuKonum.Y)).magnitude > 0.25f)
+                {
+                    foreach (DusmanVarligi d in sim.Dusmanlar) d.TemasHasari = 0;
+                    Surukle((durak - new Vector2(sim.OyuncuKonum.X, sim.OyuncuKonum.Y)).normalized);
+                    yield return null;
+                }
+                Birak();
+                foreach (DusmanVarligi d in sim.Dusmanlar) d.Konum = new SimVektor2(-4.5f, -14.5f);
+                SimVektor2 o = sim.OyuncuKonum;
+                DusmanVarligi kosucu = Dogur(sim, DusmanTuru.Kosucu, o + new SimVektor2(-1.9f, 3.4f));
+                DusmanVarligi tukuren = Dogur(sim, DusmanTuru.Tukuren, o + new SimVektor2(-1.4f, -3.6f));
+                AlanYaz(sim, "_altinDalga1", sim.DalgaNo);
+                yield return null;
+                for (int i = 0; i < 5; i++) Dogur(sim, DusmanTuru.Bit, kasa.Konum + new SimVektor2(-0.9f + 0.45f * i, i % 2 == 0 ? 0.95f : -0.95f));
+                kasa.Durum = KasaDurumu.Fitil;
+                kasa.FitilKalan = 0.35f;
+                tukuren.SaldiriSoguma = 0f;
+                bool alindi = false;
+                son = Time.time + 9f;
+                float patladi = -1f;
+                while (Time.time < son && !alindi)
+                {
+                    if (patladi < 0f && kasa.Durum == KasaDurumu.Patladi) patladi = Time.time;
+                    if (patladi > 0f && Time.time - patladi > 0.35f && !kosucu.HucumHazirligi) kosucu.SaldiriSoguma = 0f;
+                    // Zincir kare gelene dek sürsün: süresi tazelenir, sayısı kasanın verdiğidir.
+                    if (sim.ZincirGorunur) typeof(DalgaSavasSimulasyonu).GetProperty("ZincirKalan").SetValue(sim, Mathf.Max(sim.ZincirKalan, 0.9f));
+                    DusmanVarligi altin = sim.Dusmanlar.LastOrDefault(d => d.Hayatta && d.Tur == DusmanTuru.AltinBocek);
+                    yield return new WaitForEndOfFrame();
+                    if (kosucu.HucumHazirligi && kosucu.UyariKalan < kosucu.UyariSuresi * 0.5f && altin != null)
+                    {
+                        GorselLabKurucu.OrmanKare("../Bagimlilik/Kare1_AltinVeInceUyari");
+                        Yaz($"kare 1: zincir x{sim.ZincirSayisi}, altin {SimVektor2.Mesafe(altin.Konum, sim.OyuncuKonum):0.0} uzakta, omur {altin.OmurKalan:0.0}, kosucu {SimVektor2.Mesafe(kosucu.Konum, sim.OyuncuKonum):0.0}, tukuren hazirlik {tukuren.SaldiriHazirliyor}, damla {sim.Damlalar.Count}");
+                        GorselLabKurucu.OrmanButce();
+                        alindi = true;
+                    }
+                    yield return null;
+                }
+                if (!alindi) Yaz($"kare 1 alinamadi: kosucu {kosucu.Hayatta} {kosucu.SaldiriSoguma:0.0} {SimVektor2.Mesafe(kosucu.Konum, sim.OyuncuKonum):0.0}, altin {sim.Dusmanlar.Any(d => d.Tur == DusmanTuru.AltinBocek)}, zincir {sim.ZincirSayisi}");
+
+                // Altın dokunularak yakalanır, sonra koşu yenilgiyle biter; kayıt iş bitince geri konur.
+                DusmanVarligi yakala = sim.Dusmanlar.LastOrDefault(d => d.Hayatta && d.Tur == DusmanTuru.AltinBocek);
+                if (yakala != null) yakala.Konum = sim.OyuncuKonum;
+                son = Time.time + 1.2f;
+                while (Time.time < son)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi)
+                    {
+                        yield return new WaitForSecondsRealtime(0.7f);
+                        CanvasGroup g = FindAnyObjectByType<SkilButonu>().GetComponent<CanvasGroup>();
+                        Yaz($"kart acikken skil butonu saydamligi {(g != null ? g.alpha : 1f):0.00}");
+                        Cagir(_oyun, "KartSecildi", 0);
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        Yaz($"kart sonrasi skil butonu saydamligi {(g != null ? g.alpha : 1f):0.00}");
+                    }
+                    yield return null;
+                }
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 10;
+                son = Time.time + 6f;
+                while (Time.time < son && sim.Durum != SavasDurumu.Yenilgi)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) Cagir(_oyun, "KartSecildi", 0);
+                    else if (sim.HasarKorumaKalan <= 0f) Cagir(sim, "OyuncuyaHasarVer", 100000, sim.OyuncuKonum, _olaylar);
+                    if (sim.Durum != SavasDurumu.Yenilgi) yield return null;
+                }
+                Yaz($"durum {sim.Durum}, odul {sim.Odul.Toplam} (altin {sim.Odul.Altin})");
+                Cagir(_oyun, "KosuyuKaydet");
+                Cagir(_oyun, "SonucAc", false);
+                yield return new WaitForSecondsRealtime(1.6f);
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../Bagimlilik/Kare2_SiradakiOdul");
+                SiradakiOdul s = k.Siradaki(sim.ToplamDalga);
+                Yaz($"kare 2: {s.Tur} {s.Yukseltme} {s.Sira}, kalan {s.Kalan}, oran {s.Oran:0.00}, cuzdan {k.Polen}");
+                _oyun.YenidenBaslat();
+                yield return null;
+                Yaz($"tekrar: durum {sim.Durum}, dalga {sim.DalgaNo}, altin polen {sim.AltinPoleni}");
             }
 
             // Aday: ark çizilirken yakında uyarı veren böcek var ve gövdeler kadrajda.

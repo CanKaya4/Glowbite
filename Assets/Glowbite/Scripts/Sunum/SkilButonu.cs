@@ -44,12 +44,28 @@ namespace Glowbite.Sunum
         private int _sonSaniye = -1;
         private int _sonTur = -1;
         private bool _hazir = true;
+        private CanvasGroup _grup;
+        private bool _gorunur = true;
+        private const float SonmeSuresi = 0.2f;
 
         public event Action Basildi;
         public float HalkaOrani => halka != null ? halka.fillAmount : 0f;
         public string SayacMetni => sayac != null && sayac.enabled ? sayac.text : string.Empty;
 
         public void OnPointerDown(PointerEventData eventData) => Basildi?.Invoke();
+
+        /// <summary>Kart ve sonuç panelinde buton arka planla birlikte söner; koşu sürünce geri gelir.</summary>
+        public void GorunurAyarla(bool gorunur, bool aninda = false)
+        {
+            if (_gorunur == gorunur && !aninda) return;
+            _gorunur = gorunur;
+            if (_grup == null && !TryGetComponent(out _grup)) _grup = gameObject.AddComponent<CanvasGroup>();
+            _grup.DOKill();
+            _grup.interactable = _grup.blocksRaycasts = gorunur;
+            float hedef = gorunur ? 1f : 0f;
+            if (aninda) _grup.alpha = hedef;
+            else _grup.DOFade(hedef, SonmeSuresi).SetEase(Ease.OutQuad).SetUpdate(true);
+        }
 
         /// <summary>Simülasyon isteği kabul etti.</summary>
         public void KullanildiTepkisi()
@@ -129,6 +145,7 @@ namespace Glowbite.Sunum
         private void OnDisable()
         {
             if (govde != null) govde.DOKill(true);
+            if (_grup != null) _grup.DOKill(true);
         }
     }
 }

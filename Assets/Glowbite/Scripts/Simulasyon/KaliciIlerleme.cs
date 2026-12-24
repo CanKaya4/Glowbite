@@ -31,7 +31,9 @@ namespace Glowbite.Simulasyon
         /// <summary>Bölüm ödül çarpanının eklediği pay.</summary>
         public int BolumEki;
         public int SeraEki;
-        public int Toplam => Dalga + Dusman + Jenerator + Zafer + BolumEki + SeraEki;
+        /// <summary>Altın Ateşböceği; hiçbir çarpan uygulanmaz.</summary>
+        public int Altin;
+        public int Toplam => Dalga + Dusman + Jenerator + Zafer + BolumEki + SeraEki + Altin;
 
         /// <summary>Daha önce ödenenin üstünde kalan pay; hiçbir kalem eksiye düşmez.</summary>
         public KosuOdulu Kalan(KosuOdulu odenen) => Birlestir(odenen, (a, b) => Math.Max(0, a - b));
@@ -44,8 +46,33 @@ namespace Glowbite.Simulasyon
             Jenerator = f(Jenerator, o.Jenerator),
             Zafer = f(Zafer, o.Zafer),
             BolumEki = f(BolumEki, o.BolumEki),
-            SeraEki = f(SeraEki, o.SeraEki)
+            SeraEki = f(SeraEki, o.SeraEki),
+            Altin = f(Altin, o.Altin)
         };
+    }
+
+    public enum SiradakiOdulTuru
+    {
+        /// <summary>Alınacak bir şey kalmadı.</summary>
+        Yok = 0,
+        /// <summary>Kalan: Polen. 0 ise yükseltme hemen alınabilir.</summary>
+        Yukseltme = 1,
+        /// <summary>Kalan: ulaşılacak dalga sayısı.</summary>
+        SeraDalga = 2,
+        /// <summary>İlk zaferle açılan son yuva. Kalan: zafere kadar geçilecek dalga.</summary>
+        SeraZafer = 3
+    }
+
+    /// <summary>Koşu sonunda gösterilen en yakın somut hedef.</summary>
+    public struct SiradakiOdul
+    {
+        public SiradakiOdulTuru Tur;
+        public YukseltmeTuru Yukseltme;
+        /// <summary>Yükseltmenin çıkacağı seviye veya Sera yuvası.</summary>
+        public int Sira;
+        public int Kalan;
+        /// <summary>0..1 tamamlanan pay.</summary>
+        public float Oran;
     }
 
     /// <summary>
@@ -195,6 +222,42 @@ namespace Glowbite.Simulasyon
                 case 3: return ZaferSayisi > 0;
                 default: return false;
             }
+        }
+
+        /// <summary>Tamamlanmaya en yakın hedef: Atölye yükseltmesi (Polen) veya sıradaki Sera yuvası (dalga, ilk zafer).</summary>
+        public SiradakiOdul Siradaki(int toplamDalga)
+        {
+            var en = new SiradakiOdul { Oran = -1f };
+            for (int i = 0; i < _seviyeler.Length; i++)
+            {
+                int fiyat = Fiyat((YukseltmeTuru)i);
+                if (fiyat < 0) continue;
+                SiradakiSec(ref en, new SiradakiOdul
+                {
+                    Tur = SiradakiOdulTuru.Yukseltme, Yukseltme = (YukseltmeTuru)i, Sira = _seviyeler[i] + 1,
+                    Kalan = Math.Max(0, fiyat - Polen), Oran = Math.Min(1f, Polen / (float)fiyat)
+                });
+            }
+            for (int yuva = 1; yuva <= KaliciKurallar.SeraYuvaSayisi; yuva++)
+            {
+                if (SeraYuvasiAcikMi(yuva)) continue;
+                bool zafer = yuva == KaliciKurallar.SeraYuvaSayisi;
+                int hedef = yuva == 1 ? KaliciKurallar.SeraYuva1Dalga : yuva == 2 ? KaliciKurallar.SeraYuva2Dalga : toplamDalga + 1;
+                SiradakiSec(ref en, new SiradakiOdul
+                {
+                    Tur = zafer ? SiradakiOdulTuru.SeraZafer : SiradakiOdulTuru.SeraDalga, Sira = yuva,
+                    Kalan = Math.Max(1, hedef - EnIyiDalga), Oran = Math.Min(0.95f, EnIyiDalga / (float)hedef)
+                });
+                break;
+            }
+            if (en.Tur == SiradakiOdulTuru.Yok) en.Oran = 1f;
+            return en;
+        }
+
+        // Eşitlikte önce gelen (ucuz ve hemen alınabilir yükseltme) kalır.
+        private static void SiradakiSec(ref SiradakiOdul en, SiradakiOdul aday)
+        {
+            if (aday.Oran > en.Oran) en = aday;
         }
 
         /// <summary>Açık yuvayı aktif eder; aktif yuvaya yeniden basmak kapatır. Aynı anda tek bonus.</summary>

@@ -57,6 +57,8 @@ namespace Glowbite.Simulasyon
                 BagimsizNisan = true,
                 KeskinHareket = true,
                 TurRitmi = true,
+                AltinBocek = true,
+                ZincirSayaci = true,
                 DalgaPlani = OrmanDalgalari,
                 GirislerOrtulu = true,
                 TokmakGirisAdedi = 1,

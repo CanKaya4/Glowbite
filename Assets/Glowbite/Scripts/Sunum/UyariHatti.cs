@@ -5,7 +5,8 @@ namespace Glowbite.Sunum
 {
     /// <summary>
     /// Yerde mercan hücum hattı (Boss Böcek ve Koşucu). Başlangıç, bitiş ve genişlik simülasyondan gelir:
-    /// çizilen alan vurulan alandır. Koşucu hattı incedir: vurulan alanın iki kenarı kesik çizgiyle gösterilir.
+    /// çizilen alan vurulan alandır. Kademeli haritada hepsi zemine oturan ince kızıl-amber çerçevedir;
+    /// düz haritada Koşucu hattının iki kenarı kesik çizgiyle gösterilir.
     /// </summary>
     public sealed class UyariHatti : MonoBehaviour
     {
@@ -52,7 +53,7 @@ namespace Glowbite.Sunum
             bool acik = (d.SaldiriHazirliyor && d.HucumHazirligi) || d.Hucumda;
             _alan.enabled = acik;
             _dolgu.enabled = acik;
-            if (_ince) _digerKenar.enabled = acik;
+            if (_ince) _digerKenar.enabled = acik && ZeminYuksekligi.Duz;
             if (_hale != null) _hale.enabled = acik;
             if (!acik) return;
 
@@ -60,14 +61,14 @@ namespace Glowbite.Sunum
             float nabiz = 0.5f + 0.5f * Mathf.Sin(Time.time * (d.SaldiriHazirliyor ? 14f : 4f));
             Vector3 bas = ZeminYuksekligi.Yer(d.HucumBaslangic, 0.07f);
             Vector3 son = ZeminYuksekligi.Yer(d.HedefNokta, 0.07f);
-            if (_ince)
-            {
-                InceCiz(bas, son, oran, nabiz);
-                return;
-            }
             if (!ZeminYuksekligi.Duz)
             {
                 CerceveCiz(bas, son, oran, nabiz);
+                return;
+            }
+            if (_ince)
+            {
+                InceCiz(bas, son, oran, nabiz);
                 return;
             }
             Ciz(_alan, bas, son, _yariGenislik * 2f, Mercan, 0.32f + 0.12f * nabiz);
@@ -84,6 +85,9 @@ namespace Glowbite.Sunum
                 foreach (LineRenderer lr in new[] { _alan, _hale })
                 {
                     lr.loop = true;
+                    lr.sharedMaterial = _mat;
+                    lr.textureMode = LineTextureMode.Stretch;
+                    lr.textureScale = Vector2.one;
                     lr.numCapVertices = 0;
                     lr.numCornerVertices = 2;
                     lr.positionCount = CerceveNokta;
@@ -103,13 +107,15 @@ namespace Glowbite.Sunum
             for (int i = 0; i < CerceveNokta; i++) _cerceve[i] = ZeminYuksekligi.Oturt(_cerceve[i], pay);
 
             Color renk = Color.Lerp(Amber, Kizil, 0.35f + 0.65f * oran);
-            Boya(_alan, renk, CerceveEn * (1f + 0.35f * nabiz * oran), 0.62f + 0.24f * nabiz);
-            Boya(_hale, renk, CerceveHale, 0.07f + 0.07f * nabiz);
+            // Koşucu'nun çerçevesi Tokmak'ınkinden daha incedir: tehdit büyüklüğü çizgiden okunur.
+            float incelik = _ince ? 0.72f : 1f;
+            Boya(_alan, renk, CerceveEn * incelik * (1f + 0.35f * nabiz * oran), 0.62f + 0.24f * nabiz);
+            Boya(_hale, renk, CerceveHale * incelik, 0.07f + 0.07f * nabiz);
             _alan.SetPositions(_cerceve);
             _hale.SetPositions(_cerceve);
 
             Vector3 cephe = Vector3.Lerp(bas, son, oran);
-            _dolgu.widthMultiplier = 0.045f;
+            _dolgu.widthMultiplier = 0.045f * incelik;
             ZeminiIzle(_dolgu, ZeminYuksekligi.Oturt(cephe - yan * (_yariGenislik * 0.94f), pay), ZeminYuksekligi.Oturt(cephe + yan * (_yariGenislik * 0.94f), pay));
             Color c = Amber;
             c.a = 0.55f;

@@ -59,8 +59,10 @@ namespace Glowbite.Sunum
                 g.Model = Model(g.Kok, kasaModel, geciciKasa, geciciKasaMat, Vector3.one);
                 g.Kok.rotation = Quaternion.Euler(0f, k.Id * 53f, 0f);
                 // Dinlenmede halka yok: kasa kırmızı gövdesiyle ayrılır, alan yalnız fitil yanarken görünür.
-                g.Alan = Halka("PatlamaAlani", g.Kok, 0.05f);
-                g.Sayac = Halka("PatlamaSayaci", g.Kok, 0.06f);
+                // Kabartmalı karoda alçak halka zemine gömülüp kesik çizgi gibi görünür.
+                float pay = ZeminYuksekligi.Duz ? 0f : 0.09f;
+                g.Alan = Halka("PatlamaAlani", g.Kok, 0.05f + pay);
+                g.Sayac = Halka("PatlamaSayaci", g.Kok, 0.06f + pay);
                 g.Alan.gameObject.SetActive(false);
                 g.Sayac.gameObject.SetActive(false);
                 _kasalar.Add(g);
@@ -72,7 +74,7 @@ namespace Glowbite.Sunum
                 VfxHalka cukur = Halka("Cukur", g.Kok, 0.025f);
                 cukur.Ciz(0f, 1.05f, 360f, Renk(Koyu, 0.78f), Renk(Koyu, 0.30f), Renk(Koyu, 0f));
                 g.Model = Model(g.Kok, yuvaModel, null, null, Vector3.one);
-                g.Uyari = Halka("YuvaUyari", g.Kok, 0.05f);
+                g.Uyari = Halka("YuvaUyari", g.Kok, ZeminYuksekligi.Duz ? 0.05f : 0.14f);
                 g.Uyari.gameObject.SetActive(false);
                 _yuvalar.Add(g);
             }

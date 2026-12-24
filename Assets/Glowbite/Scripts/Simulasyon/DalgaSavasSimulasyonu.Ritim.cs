@@ -93,7 +93,9 @@ namespace Glowbite.Simulasyon
             return en == null || _nisanKilit > 0f || enKisa > eskiUzaklik - Sabitler.NisanDegistirmePayi ? eski : en;
         }
 
-        private float NisanUzakligi(DusmanVarligi d) => SimVektor2.Mesafe(d.Konum, OyuncuKonum) - d.Yaricap;
+        // Altın yalnız tehditler yakında değilken hedef olur: ödül oyuncuyu savunmasız bırakmaz.
+        private float NisanUzakligi(DusmanVarligi d) =>
+            SimVektor2.Mesafe(d.Konum, OyuncuKonum) - d.Yaricap + (d.Tur == DusmanTuru.AltinBocek ? Sabitler.AltinNisanPayi : 0f);
 
         // ---- Tür ritmi ----
 

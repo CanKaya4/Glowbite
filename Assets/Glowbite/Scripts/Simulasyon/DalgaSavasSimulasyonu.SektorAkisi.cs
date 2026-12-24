@@ -108,9 +108,12 @@ namespace Glowbite.Simulasyon
         private int CanliDusmanSayisi()
         {
             int say = 0;
-            for (int i = 0; i < Dusmanlar.Count; i++) if (Dusmanlar[i].Hayatta) say++;
+            for (int i = 0; i < Dusmanlar.Count; i++) if (DalgayaSayilir(Dusmanlar[i])) say++;
             return say;
         }
+
+        /// <summary>Altın Ateşböceği dalgayı bekletmez: sayaca, takviyeye ve dalga sonuna girmez.</summary>
+        private static bool DalgayaSayilir(DusmanVarligi d) => d.Hayatta && d.Tur != DusmanTuru.AltinBocek;
 
         private void BakirHattiBosalt(List<DalgaOlayi> olaylar)
         {
@@ -309,6 +312,9 @@ namespace Glowbite.Simulasyon
             KayitNoktasi k = _kayit;
             bool odulAlindi = OdulAlindi;
             int yenileme = KalanYenileme;
+            // Çıkmış altın ve kazandırdığı Polen geri gelmez; bekleyen çıkış yerinde kalır.
+            int altinPoleni = AltinPoleni, altinDalga1 = _altinDalga1, altinDalga2 = _altinDalga2;
+            uint altinRng = _altinRng;
             var patlayan = new HashSet<int>();
             for (int i = 0; i < Kasalar.Count; i++) if (Kasalar[i].Durum == KasaDurumu.Patladi) patlayan.Add(Kasalar[i].Id);
 
@@ -336,6 +342,10 @@ namespace Glowbite.Simulasyon
             JeneratorTamamlandi = true;
             JeneratorSarj = JeneratorSarjSuresi;
             OdulAlindi = odulAlindi;
+            AltinPoleni = altinPoleni;
+            _altinDalga1 = altinDalga1;
+            _altinDalga2 = altinDalga2;
+            _altinRng = altinRng;
             for (int i = 0; i < Kasalar.Count; i++) if (patlayan.Contains(Kasalar[i].Id)) Kasalar[i].Durum = KasaDurumu.Patladi;
 
             DalgaDogur(DalgaNo, olaylar);

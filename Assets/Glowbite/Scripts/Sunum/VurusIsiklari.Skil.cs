@@ -40,6 +40,45 @@ namespace Glowbite.Sunum
         public void AsitDolumu(Vector3 yer, float oran) =>
             AnlikEkle(new Anlik { Yer = yer, Hale = new Color(0.60f, 1.35f, 0.08f, 0.25f + 0.45f * oran), Cap = Mathf.Lerp(0.45f, 1.05f, oran) });
 
+        /// <summary>Altın Ateşböceği'nin gövdesinde nabız atan sıcak hale; her kare yeniden istenir.</summary>
+        public void AltinIsigi(Vector3 yer, float guc)
+        {
+            AnlikEkle(new Anlik { Yer = yer, Hale = new Color(1.55f, 0.95f, 0.26f, 0.42f * guc), Cap = 1.35f });
+            AnlikEkle(new Anlik { Yer = yer, Hale = new Color(1.9f, 1.55f, 0.75f, 0.50f * guc), Cap = 0.55f });
+        }
+
+        /// <summary>Kaçan altının ardında asılı kalan tek toz tanesi.</summary>
+        public void AltinToz(Vector3 yer)
+        {
+            _kivilcim[_kSira] = new Kivilcim
+            {
+                Yer = yer + Random.insideUnitSphere * 0.16f, Hiz = Vector3.up * Random.Range(0.1f, 0.5f), Renk = AltinHale,
+                Sure = Random.Range(0.45f, 0.8f), Boy = Random.Range(0.030f, 0.052f), Donus = Random.Range(0f, Mathf.PI * 2f), Yaprak = true
+            };
+            _kSira = (_kSira + 1) % KivilcimTavan;
+        }
+
+        /// <summary>Altın yakalandı: yıldız, iki ince altın dalga ve geniş kıvılcım yağmuru.</summary>
+        public void AltinPatlama(Vector3 yer)
+        {
+            Vector3 p = yer + Vector3.up * 0.6f;
+            Yildiz(p, 1.25f, 0.22f, Altin, AltinHale);
+            InceDalga(yer, 2.2f, 0.42f, 0.055f, Altin, AltinHale);
+            Dalga(yer, Vector3.forward, 360f, 1.3f, 0.34f, 0.026f, Altin, AltinHale, 0.05f, 0.10f);
+            Dikenler(p, Vector3.up * 0.5f, 8, 0.95f, Altin, AltinHale);
+            KivilcimSac(p, Vector3.up * 1.1f, 26, Altin, 6.2f, 0.034f);
+            Parla(p, new Color(1.9f, 1.35f, 0.50f, 0.60f), 1.7f, 0.26f);
+        }
+
+        /// <summary>Zincir ödülü: son ölümün yerinde küçük altın parıltı.</summary>
+        public void ZincirPariltisi(Vector3 yer)
+        {
+            Vector3 p = yer + Vector3.up * 0.6f;
+            Yildiz(p, 0.62f, 0.18f, Altin, AltinHale);
+            KivilcimSac(p, Vector3.up * 0.8f, 9, Altin, 3.8f, 0.024f);
+            Parla(p, new Color(1.7f, 1.15f, 0.42f, 0.42f), 0.8f, 0.16f);
+        }
+
         private void AnlikEkle(in Anlik a)
         {
             if (_anlikAdet < AnlikTavan) _anlik[_anlikAdet++] = a;

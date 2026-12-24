@@ -101,6 +101,7 @@ namespace Glowbite.Sunum
         private Camera _kameraBileseni;
         private string _acilanBolum;
         private HudBanner _banner;
+        private ZincirSayaci _zincir;
         private TMP_Text _bossAd;
         private int _sonBossCan = -1;
         private static readonly Color BannerMercan = new Color32(0xFF, 0x6B, 0x6B, 0xFF);
@@ -207,6 +208,7 @@ namespace Glowbite.Sunum
         {
             DOTween.Kill(this);
             if (_banner != null) _banner.Gizle();
+            if (_zincir != null) _zincir.Sifirla();
             foreach (var kv in _dusmanObjeleri) if (kv.Value != null) Destroy(kv.Value.gameObject);
             _dusmanObjeleri.Clear();
             vfx?.Temizle();
@@ -255,6 +257,7 @@ namespace Glowbite.Sunum
                 _sim.Bonus = OyuncuProfili.Kayit.Bonus();
                 _sim.Bolum = OyuncuProfili.Kayit.SeciliBolum;
                 if (yuvalar != null) yuvalar.TemaSec(_sim.Bolum.Id);
+                _sim.AltinTohumu = (uint)UnityEngine.Random.Range(1, int.MaxValue);
                 _sim.Baslat(OyuncuProfili.SeciliSilah, _olaylar);
                 _sim.IkizDarbeAyarla(ikizDarbeBaslangicAcik);
             }
@@ -278,6 +281,7 @@ namespace Glowbite.Sunum
                 fener.Sifirla();
                 fener.Guncelle(_sim, 0f);
             }
+            if (OrmanCilasi) skilButonu?.GorunurAyarla(true, true);
             HudGuncelle();
             if (kayittan) BannerGoster(_sim.DalgaNo + ". DALGADAN DEVAM", BannerNane);
         }
@@ -375,6 +379,22 @@ namespace Glowbite.Sunum
             _banner.Goster(metin, renk);
         }
 
+        // Zincir yalnız savaş sürerken görünür; kart ve sonuç panelinde söner, dönüşte zincir sürüyorsa geri gelir.
+        private void ZincirGuncelle(bool savasta)
+        {
+            bool gorunur = savasta && _sim.ZincirGorunur;
+            if (_zincir == null)
+            {
+                if (!gorunur) return;
+                Transform ebeveyn = safeAreaUyarlayici != null ? safeAreaUyarlayici.transform : dalgaYazi != null ? dalgaYazi.canvas.transform : null;
+                if (ebeveyn == null) return;
+                _zincir = ZincirSayaci.Olustur(ebeveyn, dalgaYazi != null ? dalgaYazi.font : null);
+                // Kart ve sonuç panelinin altında kalır.
+                if (skilButonu != null && skilButonu.transform.parent == ebeveyn) _zincir.transform.SetSiblingIndex(skilButonu.transform.GetSiblingIndex());
+            }
+            _zincir.Guncelle(gorunur, _sim.ZincirSayisi, _sim.ZincirKalan / _sim.Sabitler.ZincirSuresi);
+        }
+
         private void OnDestroy() => DOTween.Kill(this);
 
         private void Update()
@@ -466,6 +486,7 @@ namespace Glowbite.Sunum
                 bool sarjAktif = _sim.Durum == SavasDurumu.DevamEdiyor && !_sim.Duraklatildi && _sim.JeneratorUyandi && !_sim.JeneratorTamamlandi;
                 ses?.JeneratorSarjGuncelle(sarjAktif, _sim.JeneratorSarjOrani);
             }
+            ZincirGuncelle(_sim.Durum == SavasDurumu.DevamEdiyor);
             HudGuncelle();
         }
 
@@ -484,7 +505,7 @@ namespace Glowbite.Sunum
             for (int i = 0; i < _sim.Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = _sim.Dusmanlar[i];
-                if (!d.Hayatta) continue;
+                if (!d.Hayatta || d.Tur == DusmanTuru.AltinBocek) continue;
                 canli++;
                 if (d.Tur == DusmanTuru.Tokmak) bossVar = true;
             }
@@ -836,7 +857,7 @@ namespace Glowbite.Sunum
                     }
                     if (_sim.KapanAcik && isiklar == null) vfx?.YesilKivilcim(ZeminYuksekligi.Yer(o.Hedef), 0.7f);
                     bool vurgulu = OrmanCilasi && (o.Kritik || _buKareOlenler.Contains(o.HedefId));
-                    vfx?.HasarSayisiGoster(ZeminYuksekligi.Yer(o.Hedef), o.Deger, o.Kritik, vurgulu);
+                    vfx?.HasarSayisiGoster(ZeminYuksekligi.Yer(o.Hedef), o.Deger, o.Kritik, vurgulu, OrmanCilasi);
                     if (_sim.TurRitmi && dk != null && dk.tur == DusmanTuru.Kabuk)
                     {
                         isiklar?.MetalKivilcim(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y));
@@ -868,7 +889,7 @@ namespace Glowbite.Sunum
                         }
                         else if (OrmanCilasi)
                         {
-                            ses?.BocekOlumCal();
+                            ses?.BocekOlumCal(_sim.ZincirSayisi);
                         }
                         Vector3 itme = new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y).normalized;
                         olu.Ol(itme);
@@ -876,6 +897,41 @@ namespace Glowbite.Sunum
                         if (isiklar != null) olu.Tut();
                         _dusmanObjeleri.Remove(o.HedefId);
                     }
+                    break;
+
+                case DalgaOlayTuru.AltinBelirdi:
+                    BannerGoster("ALTIN ATEŞBÖCEĞİ  •  YAKALA!", BannerSafran);
+                    ses?.AltinBelirCal();
+                    break;
+
+                case DalgaOlayTuru.AltinYakalandi:
+                    BannerGoster("ALTIN ATEŞBÖCEĞİ  •  +" + o.Deger + " POLEN", BannerSafran);
+                    isiklar?.AltinPatlama(ZeminYuksekligi.Yer(o.Hedef));
+                    kamera?.Sars(0.12f, 0.14f);
+                    ses?.AltinYakalaCal();
+                    Ayarlar.Titret(35);
+                    if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu yakalanan) && yakalanan != null)
+                    {
+                        if (yakalanan.altin != null) yakalanan.altin.enabled = false;
+                        yakalanan.Ol(Vector3.zero);
+                    }
+                    _dusmanObjeleri.Remove(o.HedefId);
+                    break;
+
+                case DalgaOlayTuru.AltinKacti:
+                    if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu kacan) && kacan != null)
+                    {
+                        if (kacan.altin != null) kacan.altin.Kac(new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y));
+                        else kacan.Ol(Vector3.zero);
+                    }
+                    _dusmanObjeleri.Remove(o.HedefId);
+                    break;
+
+                case DalgaOlayTuru.ZincirOdulu:
+                    isiklar?.ZincirPariltisi(ZeminYuksekligi.Yer(o.Hedef));
+                    ZincirGuncelle(true);
+                    if (_zincir != null) _zincir.OdulParlamasi();
+                    ses?.ZincirOduluCal();
                     break;
 
                 case DalgaOlayTuru.OyuncuHasarAldi:
@@ -1073,6 +1129,7 @@ namespace Glowbite.Sunum
                         case DusmanTuru.Kosucu: yuvaModeli = yuvalar != null ? yuvalar.KosucuPrefab : null; pref = kosucuPrefab; break;
                         case DusmanTuru.Tukuren: yuvaModeli = yuvalar != null ? yuvalar.TukurenPrefab : null; pref = kosucuPrefab; olcek = 0.85f; break;
                         case DusmanTuru.Kazici: yuvaModeli = yuvalar != null ? yuvalar.KaziciPrefab : null; pref = bitPrefab; olcek = 1.35f; break;
+                        case DusmanTuru.AltinBocek: yuvaModeli = yuvalar != null ? yuvalar.AltinPrefab : null; pref = bitPrefab; break;
                         case DusmanTuru.Anac: yuvaModeli = yuvalar != null ? yuvalar.AnacPrefab : null; pref = kabukPrefab; olcek = 1.2f; break;
                         default: pref = bitPrefab; olcek = d.AnaId != 0 ? 0.75f : 1f; break;
                     }
@@ -1099,6 +1156,7 @@ namespace Glowbite.Sunum
                     }
                     else if (_sim.Harita != null) k.DogusTepkisi();
                     if (d.Tur == DusmanTuru.Kosucu) k.HamleHattiKur(_sim.Sabitler.KosucuHamleYariGenislik);
+                    if (d.Tur == DusmanTuru.AltinBocek) k.altin = go.AddComponent<AltinBocekGorunumu>();
                     if (d.Tur == DusmanTuru.Tukuren || d.Tur == DusmanTuru.Kazici || d.Tur == DusmanTuru.Anac)
                     {
                         k.ozel = go.AddComponent<OzelDusmanGorunumu>();
@@ -1203,6 +1261,8 @@ namespace Glowbite.Sunum
             if (girisKontrolcu != null) girisKontrolcu.Sifirla();
             mira3D?.Dur();
             if (kartGorunumu == null) return;
+            ZincirGuncelle(false);
+            if (OrmanCilasi) skilButonu?.GorunurAyarla(false);
             if (OrmanCilasi) kartGorunumu.Goster(_sim, i => ses?.KartAcilisCal(i), OrmanKartAraligi);
             else kartGorunumu.Goster(_sim);
         }
@@ -1231,6 +1291,7 @@ namespace Glowbite.Sunum
             if (_sim.Durum != SavasDurumu.KartSecimi || index < 0 || index >= _sim.SunulanKartlar.Count) return;
             ses?.KartSecimCal();
             _sim.KartSec(_sim.SunulanKartlar[index].Id);
+            if (OrmanCilasi && _sim.Durum == SavasDurumu.DevamEdiyor) skilButonu?.GorunurAyarla(true);
             if (_sim.Durum == SavasDurumu.DevamEdiyor && kartGorunumu != null)
             {
                 if (OrmanCilasi) kartGorunumu.SecimleGizle(index);
@@ -1268,6 +1329,8 @@ namespace Glowbite.Sunum
             _seviyeAgirCekimKalan = 0f;
             AnimasyonHizlariAyarla(1f);
             _hasarDarbesi?.DusukCanAyarla(false);
+            ZincirGuncelle(false);
+            if (OrmanCilasi) skilButonu?.GorunurAyarla(false);
             if (girisKontrolcu != null) girisKontrolcu.Sifirla();
             if (kartGorunumu != null) kartGorunumu.Gizle();
             if (duraklatButon != null) duraklatButon.gameObject.SetActive(false);
@@ -1283,7 +1346,8 @@ namespace Glowbite.Sunum
             if (sonucGorunumu != null)
             {
                 string bilgi = $"{_sim.AktifBolum.Ad} · Dalga {_sim.DalgaNo}/{_sim.ToplamDalga} · {_sim.OldurulenSayisi} düşman";
-                sonucGorunumu.Goster(zafer, _sim.Odul, bilgi, OyuncuProfili.Polen, _acilanBolum, _sim.KayittanDevamEdilebilir ? _sim.KayitDalgasi : 0);
+                sonucGorunumu.Goster(zafer, _sim.Odul, bilgi, OyuncuProfili.Polen, _acilanBolum, _sim.KayittanDevamEdilebilir ? _sim.KayitDalgasi : 0,
+                    OrmanCilasi ? OyuncuProfili.Kayit.Siradaki(_sim.ToplamDalga) : (SiradakiOdul?)null);
             }
             if (zafer && vfx != null) vfx.OlumEfekti(ZeminYuksekligi.Yer(_sim.OyuncuKonum, 0.5f), true);
         }

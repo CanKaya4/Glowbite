@@ -3,23 +3,30 @@
 Claude Code (2026-12-24). Unity `6000.7.1f1`, URP.
 
 ## Son Commit
-`OrmanGecidi: KayKit karakterleri, damarlı Tokmak, altın XP ve lazersiz ses` (hash: `git log -1`)
+`OrmanGecidi: Altın Ateşböceği, zincir sayacı, sıradaki ödül ve ince uyarılar` (hash: `git log -1`)
 
 ## Tamamlananlar
-- **Orman Geçidi bütünlük turu (yalnız `Sunum/` + `Editor/` + `OrmanGecidi/`; `Simulasyon/`, `TasarimVerisi/`, testler ve `CamSera_Savas` değişmedi). Üretici: `Editor/GorselLabKurucu.OrmanKahraman.cs`, menü `OrmanGecidi/8`:**
+- **Bağımlılık turu (yalnız Orman Geçidi; `SektorHaritasi.AltinBocek` / `ZincirSayaci` bayrakları, CamSera'da kapalı):**
+  - **Altın Ateşböceği:** koşuda 1–2 kez (2.–3. dalga kesin, 6.–9. dalga %50), 7,5 sn kaçar; dokunarak veya vurarak yakalanınca 8 XP + 15 Polen, altın patlama ve çan. Dalgayı bekletmez, fıçı fitili yakmaz. Kural `DalgaSavasSimulasyonu.Altin.cs`, görünüm `AltinBocekGorunumu.cs`, prefab menü `OrmanGecidi/10`.
+  - **Zincir:** 1,6 sn içinde 3+ ölümde sağ üstte altın `xN` (`ZincirSayaci.cs`); ölüm sesi perdesi tırmanır, her 5'te +2 XP ve parıltı.
+  - **Sıradaki ödül:** sonuç ekranında tek satır + çubuk (`KaliciKayit.Siradaki`); TEKRAR OYNA tek dokunuş kaldı.
+  - **Pürüzler:** Koşucu/Tüküren uyarısı dolgusuz ince çerçeve, böcek uyarısı derin kızıl; fıçı/yuva halkası zemine gömülmüyor; hasar sayıları ayrık doğar; kart ve sonuç panelinde skil butonu söner.
+  - Faz 2 mekanik listesi: `DECISIONS.md` madde 12.
+- **Orman Geçidi bütünlük turu. Üretici: `Editor/GorselLabKurucu.OrmanKahraman.cs`, menü `OrmanGecidi/8`:**
   - **Karakterler:** Tüfek = Ranger + ucunda fener olan tatar yayı, Asa = Mage, Sopa = Barbarian + çift ağızlı balta, Eldiven = Rogue + ışıyan bilezikler. KayKit klipleri oyunun sabit vuruş zamanına (180 ms temas) oturtuldu; karakter tek mesh. `KahramanGorunumu.cs` + `Mira3DKontrolcu.kahramanlar`; liste boşsa (CamSera) eski Mira çalışır.
   - **Pürüzler:** ayak halkaları kalktı; XP altın tanecik + ince iz; Tokmak obsidyen kabuk + mor kenar + amber damar, hücum uyarısı dolgusuz ince çerçeve; kasa = KayKit fıçı + kutu; bildirim tek satır, dünya etiketi kalktı; seviye sütunu inceldi; portre = sınıf amblemi.
   - **Ses:** `SesMuzikBaglayici.cs` içinde SciFi (lazer, motor uğultusu) kalmadı; büyü = yumuşak tok darbe + kısık cam tınısı, yakın dövüş = kumaş savurma + yumruk/ahşap. Müzik klasörlerinde yalnız kısa SFX kopyası var, yuvalar bilerek boş.
 - **Önceki:** gerçek CC0 SFX, XP fışkırma, kart töreni, kuşatma gerilimi; oyun hissi turu; oynanabilir dilim; GorselLab şablonu; Tur 1–10 (Cam Sera, dört sınıf, fener konisi, minimalist low-poly, arayüz V3, Paket B/C).
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **180/180** (Unity + `dotnet`), bozuk materyal 0, SciFi bağı 0.
-- `OrmanGecidi_Savas` Play Mode'da dört sınıfla sanal dokunmatikle oynandı: Console **0 hata**; ayak-zemin farkı düzde ±0,04, merdivende en çok 0,17. Editörde kadraj 72 bin üçgen, 104 çizici, 2 nokta ışık.
-- `CamSera_Savas` Play Mode'da 16 sn açıldı: eski Mira çiziliyor, 0 hata, 0 bozuk materyal.
-- Kareler: `GorselKanit/Butunluk/` (2 adet). Bildirim ve Tokmak doğuşu kare için sahnelendi; XP gerçek ölümlerden.
-- Sesler **kulakla dinlenmedi**; telefonda **denenmedi**.
+- `SimulasyonDogrulama`: **194/194** (eski 180 + 14 yeni; Unity + `dotnet`).
+- `OrmanGecidi_Savas` Play Mode kanıtı (menü `OrmanGecidi/11`): Console **0 hata**, sahnede bozuk materyal 0; kart açıkken skil butonu saydamlığı 0, sonra 1; altın +15 Polen toplamla tutuyor; tekrar temiz başlıyor.
+- `CamSera_Savas` Play Mode'da 17 sn açıldı: 0 hata, 0 bozuk materyal, altın ve zincir kapalı.
+- Kareler: `GorselKanit/Bagimlilik/` (2 adet). Doğuş yerleri ve yenilgi kare için sahnelendi; patlama, zincir, uyarı ve sonuç ekranı oyunun kendisi.
+- Yeni çan ve perde **kulakla dinlenmedi**; altın kaçış hızı ve zincir süresi **elle oynanmadı**; telefonda **denenmedi**.
 
 ## Gerçek Eksikler
+- `Assets/Glowbite/Materials/` içindeki 6 eski materyal (`Mat_Bit25D`, `Mat_Mira25D`, `Mat_Sera{Agac,Fener,Kemer,Yaprak}`) ilk kurulumdan beri depoda olmayan bir shader'a bağlı; hiçbir sahne veya prefab kullanmıyor.
 - **Orman Geçidi:** menüden ve build ayarından bağlı değil, sahne editörden açılır; ilk üç dalga, Koşucu'nun 0,35 sn uyarısı ve sürü dengesi elle ayarlanmadı.
 - **Sınıf ve fener dengesi elle oynanmadı:** arkadan gelen böcek 1,2 birime girmeden vurulamaz. Orman dışındaki sahnelerde tüfek, asa ve eldiven kodla üretilen yer tutucu; ana menüdeki Mira sınıftan bağımsız hep çekiç taşır. Sınıf skil ikonları Blink paketine bağlı. `Vfx_Isabet/Sparks` parçacığında boş materyal yuvası var (Tur 3 paketi).
 - **Diğer PC:** `Assets/KayKit/` commit edilmedi; karakter, silah ve kasa **dokuları** oradan okunur, klasör yoksa Orman karakterleri beyaz görünür (mesh ve klipler repoda). KayKit ve Alien Bugs klasörleri kopyalanıp menü `OrmanGecidi/1` çalıştırılmalı (`OrmanBocekler.asset`, paketten türediği için `.gitignore`'da). depo herkese açık olduğundan Asset Store paketleri push edilmedi. Sahne için `Cosmic Retro Greenhouse Demo`, `3D Mini Garden Props`, `FREE Hand Painted Texture Pack`, `Alien Bugs 01/24/39`; Tur 3 için `Free Slash VFX`, `Hit Impact Effects` (Travis), `Free Quick Effects Vol 1` (Gabriel Aguiar), `Zap VFX URP` (Vefects), `Bow and Hammer Sound Effects` (yalnız yay/iğne atışı ve seviye sesi), `FREE Casual GUI` Asset Store'dan aynı yola içe aktarılmalı; yoksa duvar/bitki/zemin eksik görünür, düşmanlar eski yer tutucuya döner, efekt/ses/ikon bağları boş kalır. Bu PC'deki paket `.meta`, `Packages/` ve TMP font değişiklikleri commit edilmedi.

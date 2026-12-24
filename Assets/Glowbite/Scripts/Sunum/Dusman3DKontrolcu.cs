@@ -16,6 +16,7 @@ namespace Glowbite.Sunum
         [System.NonSerialized] public BossBocekGorunumu boss;
         /// <summary>Tüküren, Kazıcı ve Anaç kendi uyarılarını çizer.</summary>
         [System.NonSerialized] public OzelDusmanGorunumu ozel;
+        [System.NonSerialized] public AltinBocekGorunumu altin;
         /// <summary>Koşucu'nun ayak tozu buradan çıkar; boşsa toz çizilmez.</summary>
         [System.NonSerialized] public SavasVfxYoneticisi efekt;
         /// <summary>Tür ritimli harita: ölüm, toz ve boşta kalma işareti türe göre ayrışır.</summary>
@@ -254,6 +255,7 @@ namespace Glowbite.Sunum
             if (_hamleHatti != null) _hamleHatti.Guncelle(d);
             if (d.Tur != DusmanTuru.Tokmak) SersemGoster(d.SersemKalan > 0f || ritim && d.Tur == DusmanTuru.Kosucu && d.ToparlanmaKalan > 0.15f && !d.HucumVurdu);
             if (d.Tur == DusmanTuru.Kabuk) KirikZirhGoster(d);
+            if (altin != null) altin.Guncelle(d.OmurKalan);
 
             if (temasGolgesi != null)
             {

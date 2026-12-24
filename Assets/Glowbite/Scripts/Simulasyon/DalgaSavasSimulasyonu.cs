@@ -21,7 +21,9 @@ namespace Glowbite.Simulasyon
         Tokmak = 3,
         Tukuren = 4,
         Kazici = 5,
-        Anac = 6
+        Anac = 6,
+        /// <summary>Altın Ateşböceği: saldırmaz, kaçar, dalga sayımına girmez.</summary>
+        AltinBocek = 7
     }
 
     public enum SavasDurumu
@@ -161,6 +163,10 @@ namespace Glowbite.Simulasyon
         /// <summary>Akıllı sürünün kısa hamlesi: önce gerilme (SaldiriHazirliyor), sonra koşu (Hucumda).</summary>
         public bool YakinHamle;
         public float YakinSoguma;
+
+        /// <summary>Altın Ateşböceği: karanlığa kaçana kadar kalan süre ve sıradaki yön kararı.</summary>
+        public float OmurKalan;
+        public float KararKalan;
     }
 
     public sealed class XpKristali
@@ -243,7 +249,18 @@ namespace Glowbite.Simulasyon
         YumrukAtildi = 63,
         /// <summary>Kısa hamle için gerilme başladı. Deger: uyarı (ms).</summary>
         YakinHamleHazirlandi = 64,
-        YakinHamleBasladi = 65
+        YakinHamleBasladi = 65,
+        /// <summary>Altın Ateşböceği çıktı. Deger: ömür (ms).</summary>
+        AltinBelirdi = 66,
+        /// <summary>Deger: kazanılan Polen.</summary>
+        AltinYakalandi = 67,
+        AltinKacti = 68,
+        /// <summary>Zincir görünür ve büyüdü. Hedef: son ölümün yeri, Deger: zincirdeki ölüm.</summary>
+        ZincirArtti = 69,
+        /// <summary>Her beşinci ölümde. Deger: ekstra XP.</summary>
+        ZincirOdulu = 70,
+        /// <summary>Süre doldu. Deger: son sayı.</summary>
+        ZincirBitti = 71
     }
 
     public readonly struct DalgaOlayi
@@ -393,7 +410,7 @@ namespace Glowbite.Simulasyon
                 int say = 0;
                 for (int i = 0; i < Dusmanlar.Count; i++)
                 {
-                    if (Dusmanlar[i].Hayatta) say++;
+                    if (DalgayaSayilir(Dusmanlar[i])) say++;
                 }
                 return say + BekleyenDusmanSayisi;
             }
@@ -545,6 +562,8 @@ namespace Glowbite.Simulasyon
             OdulAlindi = false;
             OdulKonum = EngellerdenCikar(Harita != null ? Harita.Odul : new SimVektor2(Sabitler.OdulX, Sabitler.OdulY), Sabitler.OyuncuYaricap);
             SektorAkisiniSifirla();
+            AltinSifirla();
+            ZincirSifirla();
         }
 
         public void KartSec(string kartId)
@@ -674,6 +693,8 @@ namespace Glowbite.Simulasyon
             if (_igneSadakat > 0f) _igneSadakat -= dt;
             if (_nisanKalan > 0f) _nisanKalan = Math.Max(0f, _nisanKalan - dt);
             if (_yakinHamleAraligi > 0f) _yakinHamleAraligi -= dt;
+            ZincirIlerlet(dt, olaylar);
+            AltinDogusu(olaylar);
 
             if (KeskinHareket) KeskinHizAyarla(dt, niyet);
             else if (niyet.Buyukluk > 0f && niyet.Yon.UzunlukKare > 1e-6f)
@@ -733,6 +754,11 @@ namespace Glowbite.Simulasyon
                     d.Konum = EngellerdenCikar(d.Konum + d.ItmeHizi * sure, d.Yaricap);
                 }
 
+                if (d.Tur == DusmanTuru.AltinBocek)
+                {
+                    AltinIlerlet(d, dt, itiliyor, olaylar);
+                    continue;
+                }
                 if (d.Hucumda)
                 {
                     HucumIlerlet(d, dt, olaylar);
@@ -942,13 +968,7 @@ namespace Glowbite.Simulasyon
                 SektorDalgaSonu(olaylar);
                 return;
             }
-            bool kalanVar = BekleyenDusmanSayisi > 0;
-            for (int i = 0; i < Dusmanlar.Count; i++)
-            {
-                if (Dusmanlar[i].Hayatta) { kalanVar = true; break; }
-            }
-
-            if (!kalanVar)
+            if (BekleyenDusmanSayisi + CanliDusmanSayisi() == 0)
             {
                 if (DalgaNo >= ToplamDalga)
                 {
@@ -1107,7 +1127,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi o = Dusmanlar[i];
-                if (o == d || !o.Hayatta || o.Hucumda || o.Gomulu) continue;
+                if (o == d || !o.Hayatta || o.Hucumda || o.Gomulu || o.Tur == DusmanTuru.AltinBocek) continue;
                 SimVektor2 ara = d.Konum - o.Konum;
                 float sinir = (d.Yaricap + o.Yaricap) * 0.9f;
                 float m = ara.Uzunluk;
@@ -1394,6 +1414,11 @@ namespace Glowbite.Simulasyon
 
             if (d.Can <= 0)
             {
+                if (d.Tur == DusmanTuru.AltinBocek)
+                {
+                    AltinYakala(d, kaynak, olaylar);
+                    return;
+                }
                 d.Can = 0;
                 d.Hayatta = false;
                 if (d.AnaId == 0) OldurulenSayisi++;
@@ -1412,6 +1437,7 @@ namespace Glowbite.Simulasyon
                     if (!BolgeAcik && yer.Y > Sabitler.BolgeSinirY - 0.5f) yer = new SimVektor2(yer.X, Sabitler.BolgeSinirY - 0.5f);
                     Kristaller.Add(new XpKristali { Id = _sonrakiKristalId++, Konum = yer, Deger = d.XpDegeri });
                 }
+                ZincirOlumu(d, olaylar);
             }
         }
 
@@ -1435,6 +1461,7 @@ namespace Glowbite.Simulasyon
         private void OduluHesapla(int tamamlananDalga, int zaferPoleni)
         {
             KosuOdulu tam = KaliciKurallar.OdulHesapla(tamamlananDalga, OldurulenSayisi, JeneratorTamamlandi, zaferPoleni, _bonus.PolenArtisi, AktifBolum.OdulCarpani);
+            tam.Altin = AltinPoleni;
             Odul = tam.Kalan(_odenen);
             _odenen = tam.EnCok(_odenen);
         }

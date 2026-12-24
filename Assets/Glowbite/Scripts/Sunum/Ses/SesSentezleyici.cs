@@ -273,6 +273,31 @@ namespace Glowbite.Sunum
             return KlipOlustur("KartAcilis", d);
         }
 
+        /// <summary>Altın Ateşböceği: iki vuruşlu küçük pirinç çan.</summary>
+        public static AudioClip AltinCan()
+        {
+            // Küçük pirinç çan: uyumsuz üst sesler hızla söner, sıcak temel ses kısa süre asılı kalır.
+            const float Sure = 0.85f;
+            int n = Mathf.RoundToInt(Sure * Hz);
+            var d = new float[n];
+            float[] oran = { 1f, 2.01f, 2.76f, 4.07f };
+            float[] guc = { 0.50f, 0.24f, 0.15f, 0.07f };
+            float[] sonum = { 4.2f, 6.5f, 9.5f, 15f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz, s = 0f;
+                for (int k = 0; k < oran.Length; k++)
+                {
+                    s += Mathf.Sin(t * 880f * oran[k] * 6.2832f) * guc[k] * Mathf.Exp(-t * sonum[k]);
+                    // İkinci, dörtlü yukarıdaki vuruş 70 ms sonra gelir: "tın-tın".
+                    float t2 = t - 0.07f;
+                    if (t2 > 0f) s += Mathf.Sin(t2 * 1174.66f * oran[k] * 6.2832f) * guc[k] * 0.8f * Mathf.Exp(-t2 * sonum[k]);
+                }
+                d[i] = (float)Math.Tanh(s * 0.9f) * 0.72f * Zarf(t, Sure, 0.002f, 0.20f);
+            }
+            return KlipOlustur("AltinCan", d);
+        }
+
         /// <summary>Kuşatma tamamlanınca çalan sıcak, rahatlatıcı Dmaj7 akoru.</summary>
         public static AudioClip KusatmaAkor()
         {

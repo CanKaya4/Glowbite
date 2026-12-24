@@ -62,7 +62,7 @@ namespace Glowbite.Simulasyon
                     for (int j = 0; j < Dusmanlar.Count; j++)
                     {
                         DusmanVarligi d = Dusmanlar[j];
-                        if (!d.Hayatta || d.Gomulu || SimVektor2.Mesafe(d.Konum, k.Konum) - d.Yaricap > Sabitler.KasaTetikYaricap) continue;
+                        if (!DalgayaSayilir(d) || d.Gomulu || SimVektor2.Mesafe(d.Konum, k.Konum) - d.Yaricap > Sabitler.KasaTetikYaricap) continue;
                         KasaAtesle(k, olaylar);
                         break;
                     }
@@ -80,7 +80,7 @@ namespace Glowbite.Simulasyon
         {
             k.Durum = KasaDurumu.Patladi;
             k.FitilKalan = 0f;
-            int isabet = 0;
+            int isabet = 0, zincirOnce = ZincirSayisi;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
@@ -90,6 +90,8 @@ namespace Glowbite.Simulasyon
                 DusmanaHasarVer(d, Sabitler.KasaHasar, k.Konum, true, olaylar, Sabitler.KasaItme, true);
             }
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KasaPatladi, k.Id, k.Konum, k.Konum, isabet, true));
+            // Kasayla çoklu ölüm eşik beklemeden görünür.
+            if (!ZincirGorunur && ZincirSayisi - zincirOnce >= 2) ZincirGoster(k.Konum, olaylar);
             for (int i = 0; i < Kasalar.Count; i++)
             {
                 if (SimVektor2.Mesafe(Kasalar[i].Konum, k.Konum) <= Sabitler.KasaYaricap) KasaAtesle(Kasalar[i], olaylar);
@@ -152,7 +154,7 @@ namespace Glowbite.Simulasyon
             {
                 DusmanVarligi d = Dusmanlar[i];
                 float m = SimVektor2.Mesafe(d.Konum, nokta) - d.Yaricap;
-                if (!d.Hayatta || d.Gomulu || !ElitMi(d.Tur) || m > enIyi || SimVektor2.Mesafe(d.Konum, OyuncuKonum) > OncelikMenzili) continue;
+                if (!d.Hayatta || d.Gomulu || !ElitMi(d.Tur) && d.Tur != DusmanTuru.AltinBocek || m > enIyi || SimVektor2.Mesafe(d.Konum, OyuncuKonum) > OncelikMenzili) continue;
                 enIyi = m; dusman = d.Id; kasa = 0;
             }
             for (int i = 0; i < Kasalar.Count; i++)

@@ -269,6 +269,31 @@ namespace Glowbite.Simulasyon
         public float KabukRitimSiklik = 1.1f;
         public float KabukSekmePayi = 0.15f;
 
+        // Altın Ateşböceği: kurallar.json "goldenBug" (test kilitler).
+        public int AltinIlkDalga = 2;
+        public int AltinIlkSonDalga = 3;
+        public float AltinIkinciSans = 0.5f;
+        public int AltinIkinciDalga = 6;
+        public int AltinIkinciSonDalga = 9;
+        public float AltinOmur = 7.5f;
+        public int AltinCan = 36;
+        /// <summary>Oyuncudan yavaştır: kovalayan yetişir, durup bakan yetişemez.</summary>
+        public float AltinHiz = 3.7f;
+        public float AltinYaricap = 0.35f;
+        public float AltinKacma = 5f;
+        public float AltinDogusYakin = 4f;
+        public float AltinDogusUzak = 5.5f;
+        /// <summary>Nişanda gerçek tehdit bu kadar öne geçer.</summary>
+        public float AltinNisanPayi = 1.5f;
+        public int AltinXp = 8;
+        public int AltinPolen = 15;
+
+        // Zincir sayacı: kurallar.json "chain" (test kilitler).
+        public float ZincirSuresi = 1.6f;
+        public int ZincirEsigi = 3;
+        public int ZincirOdulAraligi = 5;
+        public int ZincirOdulXp = 2;
+
         // Kısa dokunma önceliği: kurallar.json "focus" (test kilitler).
         public float OncelikSuresi = 2f;
         public float OncelikDokunmaPayi = 0.9f;

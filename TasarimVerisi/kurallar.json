@@ -181,6 +181,8 @@
   "sharpControl": { "riseSeconds": 0.05, "fullSpeedStick": 0.55 },
   "freeAim": { "releaseRange": 8.4, "switchMargin": 0.9, "holdSeconds": 0.25, "idleWait": 0.3, "turnDegrees": 900, "ease": 16 },
   "rhythm": { "bitSpeed": 3.2, "bitLow": 0.55, "bitRate": 1.7, "bitFlank": 64, "bitPack": 3, "lightRecoil": 0.6, "burrowerSpeed": 2.8, "runnerHold": 4.2, "runnerHoldBand": 0.8, "runnerWarn": 0.35, "runnerLungeSpeed": 14, "runnerMissWait": 0.95, "runnerSpacing": 0.6, "spitterRetreat": 3.8, "shellSpeed": 1.7, "shellLow": 0.2, "shellRate": 1.1, "shellRecoil": 0.15 },
+  "goldenBug": { "firstWaveMin": 2, "firstWaveMax": 3, "secondChance": 0.5, "secondWaveMin": 6, "secondWaveMax": 9, "seconds": 7.5, "hp": 36, "speed": 3.7, "radius": 0.35, "fleeRange": 5, "spawnNear": 4, "spawnFar": 5.5, "aimPenalty": 1.5, "xp": 8, "polen": 15 },
+  "chain": { "seconds": 1.6, "showAt": 3, "rewardEvery": 5, "rewardXp": 2 },
   "lantern": { "arc": 70, "range": 7.5, "closeRange": 1.2, "turnDegrees": 540 },
   "lanternFlash": { "cooldown": 9, "seconds": 1.5, "damage": 18, "stunSeconds": 1.5, "arc": 140 },
   "rootQuake": { "cooldown": 8, "damage": 40, "radius": 4, "push": 2.4 },

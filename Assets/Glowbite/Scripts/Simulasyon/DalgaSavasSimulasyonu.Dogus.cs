@@ -111,7 +111,7 @@ namespace Glowbite.Simulasyon
         private void DalgaDogur(int dalga, List<DalgaOlayi> olaylar, bool kalanlariKoru = false)
         {
             if (kalanlariKoru) Dusmanlar.RemoveAll(d => !d.Hayatta);
-            else Dusmanlar.Clear();
+            else Dusmanlar.RemoveAll(d => !d.Hayatta || d.Tur != DusmanTuru.AltinBocek);
             BekleyenleriBirak();
             _bossDogdu = false;
 
@@ -223,9 +223,7 @@ namespace Glowbite.Simulasyon
         private void BosAlandaIleriAl()
         {
             if (DalgaNo > 1 && _dogusSaat < DalgaArasiSn) return;
-            int canli = 0;
-            for (int i = 0; i < Dusmanlar.Count; i++) if (Dusmanlar[i].Hayatta) canli++;
-            if (canli > SuruEsigi) return;
+            if (CanliDusmanSayisi() > SuruEsigi) return;
             float sonraki = float.MaxValue;
             for (int i = 0; i < _gruplar.Count; i++) sonraki = Math.Min(sonraki, _gruplar[i].Zaman);
             if (sonraki < float.MaxValue && sonraki > _dogusSaat + BosAlandaBeklemeSn)
