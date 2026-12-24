@@ -162,7 +162,15 @@ namespace Glowbite.Simulasyon
         private bool IgneTufegiAtisi(float menzil, List<DalgaOlayi> olaylar)
         {
             DusmanVarligi hedef = IgneHedefi(menzil);
-            if (hedef == null) return false;
+            if (hedef == null)
+            {
+                if (!KoseHedefi(menzil)) return false;
+                _atesSoguma = IgnePeriyodu / SaldiriHizCarpani;
+                NisanAl(Harita.Kose);
+                olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, 0, OyuncuKonum, Harita.Kose, IgneHasari));
+                KoseyiAc(olaylar);
+                return true;
+            }
 
             // Delici Ark atışı tek hedefe değil, en kalabalık doğrultuya döner.
             bool ark = SiradakiAtisArkMi() && HatHedefi(OyuncuKonum, menzil, 1 + ArkEkDelme, out _, _enIyiHat, true);
@@ -188,6 +196,7 @@ namespace Glowbite.Simulasyon
             {
                 AnaIsabet(hedef, IgneHasari, OyuncuKonum, false, olaylar);
             }
+            HattakiKasalariAtesle(OyuncuKonum, uc, olaylar);
             IgneDongusu(olaylar);
             return true;
         }

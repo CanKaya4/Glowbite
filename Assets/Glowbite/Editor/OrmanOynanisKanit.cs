@@ -23,7 +23,7 @@ namespace Glowbite.EditorAraclari
     public static class OrmanOynanisKanit
     {
         private const string Sahne = "Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity";
-        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", SeferKipi = "glowbite.orman.sefer", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
+        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", SeferKipi = "glowbite.orman.sefer", CevreKipi = "glowbite.orman.cevre", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
         private const string Rapor = "Temp/OrmanOynanis.txt";
 
         [MenuItem("Glowbite/OrmanGecidi/4 Oynanis Denemesi (Play Mode)")]
@@ -73,6 +73,14 @@ namespace Glowbite.EditorAraclari
             Calistir(false);
         }
 
+        /// <summary>Gizli köşe, yaylı mantarlar, asit, çöken köprü ve lanetli sandık: iki kare, GorselKanit/Faz2B.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/18 Cevre Silahlari Kareleri (Play Mode)")]
+        public static void CevreBaslat()
+        {
+            SessionState.SetBool(CevreKipi, true);
+            Calistir(false);
+        }
+
         private static void Calistir(bool kare)
         {
             if (EditorApplication.isPlaying) return;
@@ -103,6 +111,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(BagimlilikKipi, false);
             SessionState.SetBool(GizlenmeKipi, false);
             SessionState.SetBool(SeferKipi, false);
+            SessionState.SetBool(CevreKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
             typeof(OyuncuProfili).GetField("_kayit", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
@@ -145,6 +154,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("AileTas")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(CevreKipi, false))
+                {
+                    yield return CevreKareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(SeferKipi, false))
                 {
                     yield return SeferKareleri();
@@ -238,8 +254,12 @@ namespace Glowbite.EditorAraclari
             {
                 if (_olaylar == null) return;
                 _atesKaresi = false;
+                // Kart paneli ve sonuç ekranında adım atılmaz: son adımın olayları yeniden sayılmaz.
+                bool durgun = _oyun.SimulasyonErisim.Durum != SavasDurumu.DevamEdiyor, bayat = durgun && _durgundu;
+                _durgundu = durgun;
                 foreach (DalgaOlayi o in _olaylar)
                 {
+                    if (bayat) break;
                     _sayi.TryGetValue(o.Tur, out int n);
                     _sayi[o.Tur] = n + 1;
                     if (o.Tur == DalgaOlayTuru.AtesEdildi) _atesKaresi = true;
@@ -257,6 +277,7 @@ namespace Glowbite.EditorAraclari
             }
 
             private float _hasarAni = -1f;
+            private bool _durgundu;
             private int _sapma, _derz;
 
             // Dört skil birer kez basılır; asıl denetim Console hatası ve olay akışıdır. Sonda terasta kısa yürüyüş.
@@ -549,8 +570,15 @@ namespace Glowbite.EditorAraclari
                 GorselLabKurucu.OrmanButce();
                 yield return SeferKusatmasi(sim, 1);
                 Yaz($"2. kusatma bitti: tehdit {sim.GeceTehdidi}, final {sim.SeferFinalde}, ek polen {sim.JeneratorEkPoleni}");
-                yield return Bekle(4f);
-                DusmanVarligi t = sim.Dusmanlar.Find(d => d.Hayatta && d.Tur == DusmanTuru.Tokmak);
+                // Araya seviye kartı girerse Tokmak geç çıkar.
+                DusmanVarligi t = null;
+                float bekle = Time.time + 15f;
+                while (Time.time < bekle && t == null)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) Cagir(_oyun, "KartSecildi", 0);
+                    t = sim.Dusmanlar.Find(d => d.Hayatta && d.Tur == DusmanTuru.Tokmak);
+                    yield return null;
+                }
                 Yaz($"tokmak {(t != null ? t.Konum.ToString() : "yok")}");
                 GorselLabKurucu.OrmanButce();
                 if (t != null) t.Can = 1;
@@ -570,6 +598,137 @@ namespace Glowbite.EditorAraclari
                 Yaz("turler: " + string.Join(", ", sim.Dusmanlar.Where(d => d.Hayatta).GroupBy(d => d.Tur).Select(g => g.Key + "=" + g.Count())));
                 Yaz($"havuz: uretilen {havuz.Uretilen}, tasma {havuz.Tasma}, en cok dusman {_enCokDusman}; ayak-zemin [{_ustAz:0.000}..{_ustEn:0.000}], merdivende {_merdivenKare} kare [{_merdivenAz:0.000}..{_merdivenEn:0.000}], derz {_derz}");
                 Yaz("   " + string.Join(", ", _sayi.OrderBy(p => (int)p.Key).Select(p => p.Key + "=" + p.Value)));
+            }
+
+            // Oyuncu nesnelerin yakınına taşınır; tetikleme, uçuş, yanma, çökme ve kart paneli oyunun kendisidir.
+            private IEnumerator CevreKareleri()
+            {
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.KokCekici)) k.SilahAl(SilahTuru.KokCekici);
+                _oyun.YenidenBaslat();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                SektorHaritasi h = sim.Harita;
+                var kamera = FindAnyObjectByType<AksiyonKamerasi3D>();
+                IEnumerator Tasi(SimVektor2 p)
+                {
+                    Birak();
+                    yield return KartlariGec(sim);
+                    typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, p);
+                    yield return null;
+                    kamera.HedefeAnindaOdaklan();
+                    yield return Bekle(0.4f);
+                }
+                string Can() => $"can {sim.OyuncuCan}/{sim.OyuncuMaxCan}";
+
+                // Gizli köşe: önüne yürünür, fener ileri bakarken yerinde durulur.
+                yield return Tasi(h.KoseOnu + new SimVektor2(0.6f, -2.6f));
+                float son = Time.time + 12f, bas = Time.time;
+                while (Time.time < son && !sim.KoseAcildi)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) { Birak(); Yaz($"kosede kart araya girdi, isik {sim.KoseIsik:0.00}"); yield return KartlariGec(sim); }
+                    if (SimVektor2.Mesafe(sim.OyuncuKonum, h.KoseOnu) > 1.3f) Yonel(sim, h.KoseOnu); else Birak();
+                    yield return null;
+                }
+                Birak();
+                yield return Bekle(1.4f);
+                Yaz($"kose {sim.KoseAcildi} {Time.time - bas:0.0} sn, kesif {sim.KesifPoleni}, {sim.OyuncuKonum}, isik {sim.KoseIsik:0.00}, durum {sim.Durum}");
+                GorselLabKurucu.OrmanButce();
+
+                // Köşedeki sürüyle gerçek hasarla dövüşülür; sonrası kareler için kısılır.
+                HasarKis();
+                // Birinci mantar: doğu cebinden terasa.
+                yield return Tasi(h.Mantarlar[0].A + new SimVektor2(0f, -2.4f));
+                yield return MantarUc(sim, 0, null);
+
+                // İkinci mantar ve ikinci asit aynı kadrajdadır: sürü asitte yanarken uçulur.
+                yield return Tasi(h.Mantarlar[1].A + new SimVektor2(0.2f, -3.1f));
+                for (int i = 0; i < 7; i++) Dogur(sim, i == 0 ? DusmanTuru.Kabuk : DusmanTuru.Bit, h.Asitler[1].Konum + new SimVektor2(-1.0f + 0.36f * i, i % 2 == 0 ? 0.35f : -0.55f));
+                yield return Bekle(0.25f);
+                yield return MantarUc(sim, 1, "../Faz2B/Kare1_AsitVeMantar");
+                Yaz($"asit: yanan {sim.Dusmanlar.Count(d => d.Hayatta && d.Asitte)}, AsitYakti {(_sayi.TryGetValue(DalgaOlayTuru.AsitYakti, out int ay) ? ay : 0)}, {Can()}");
+                yield return Tasi(h.Asitler[1].Konum);
+                Yaz($"asite girdi {Can()}");
+                yield return KartlariGec(sim);
+                yield return Bekle(1.2f);
+                Yaz($"oyuncu asitte {sim.AsitteMi}, {Can()}, durum {sim.Durum}");
+
+                // Köprü: güneyden kuzeye geçilir, çökünce geri dönülür.
+                yield return Tasi(new SimVektor2(-3.7f, 8.2f));
+                Yaz($"kopru {sim.Kopru}");
+                yield return SeferYolu(sim, new List<SimVektor2> { new SimVektor2(-2.4f, 11f), new SimVektor2(-0.8f, 13.6f) });
+                Yaz($"gecti {sim.OyuncuKonum}, kopru {sim.Kopru}");
+                yield return Bekle(1.6f);
+                Yaz($"0,6 sn sonra kopru {sim.Kopru}");
+                son = Time.time + 1.5f;
+                while (Time.time < son) { Surukle(new Vector2(-0.35f, -1f).normalized); yield return null; }
+                Birak();
+                Yaz($"geri donus engellendi mi: {sim.OyuncuKonum}");
+                GorselLabKurucu.OrmanButce();
+
+                // Lanetli sandık: yanında durulur, satır ve sızan ışık okunurken kare alınır.
+                yield return Tasi(h.Sandik + new SimVektor2(3.4f, -0.6f));
+                yield return Yuru(sim, h.Sandik + new SimVektor2(1.35f, -0.45f));
+                son = Time.time + 8f;
+                while (Time.time < son && sim.SandikDolum < sim.Sabitler.SandikSuresi * 0.72f)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) yield return KartlariGec(sim);
+                    yield return null;
+                }
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../Faz2B/Kare2_LanetliSandik");
+                Yaz($"kare 2: dolum {sim.SandikDolum:0.00}, {sim.OyuncuKonum}, fener {sim.FenerAcisi:0.0}");
+                son = Time.time + 8f;
+                while (Time.time < son && !sim.SandikAcildi)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) yield return KartlariGec(sim);
+                    yield return null;
+                }
+                Yaz($"sandik {sim.SandikAcildi}, lanet {sim.Lanetli}, durum {sim.Durum}, kesif {sim.KesifPoleni}, odul {sim.Odul.Toplam} (kesif {sim.Odul.Kesif})");
+                yield return KartlariGec(sim);
+                yield return Bekle(0.6f);
+                Yaz($"kart sonrasi fener {sim.FenerAcisi:0.0}, durum {sim.Durum}");
+                GorselLabKurucu.OrmanButce();
+                Yaz("   " + string.Join(", ", _sayi.OrderBy(p => (int)p.Key).Select(p => p.Key + "=" + p.Value)));
+            }
+
+            private IEnumerator KartlariGec(DalgaSavasSimulasyonu sim)
+            {
+                for (int i = 0; i < 8 && sim.Durum == SavasDurumu.KartSecimi; i++)
+                {
+                    // Panel gecikmeli açılır: açılmadan seçilirse sonradan gelip dokunmayı kapatır.
+                    yield return Bekle(1.3f);
+                    Cagir(_oyun, "KartSecildi", 0);
+                    yield return Bekle(0.5f);
+                }
+            }
+
+            private IEnumerator MantarUc(DalgaSavasSimulasyonu sim, int sira, string kare)
+            {
+                var (a, b) = sim.Harita.Mantarlar[sira];
+                float son = Time.time + 5f, enYuksek = 0f;
+                while (Time.time < son && !sim.UcusSuruyor)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) { Birak(); yield return KartlariGec(sim); }
+                    foreach (DusmanVarligi d in sim.Dusmanlar) d.TemasHasari = 0;
+                    Yonel(sim, a);
+                    yield return null;
+                }
+                Birak();
+                if (!sim.UcusSuruyor) Yaz($"MANTAR {sira + 1} TETIKLENMEDI: {sim.OyuncuKonum}, durum {sim.Durum}");
+                while (sim.UcusSuruyor)
+                {
+                    enYuksek = Mathf.Max(enYuksek, _mira.transform.position.y - ZeminYuksekligi.Al(sim.OyuncuKonum.Y));
+                    if (kare != null && sim.UcusOrani > 0.24f)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        GorselLabKurucu.OrmanKare(kare);
+                        GorselLabKurucu.OrmanButce();
+                        kare = null;
+                    }
+                    yield return null;
+                }
+                Yaz($"mantar {sira + 1}: indi {sim.OyuncuKonum}, beklenen {b}, yukseklik {enYuksek:0.0}, bekleme {sim.Mantarlar[sira].BeklemeKalan:0.0}");
             }
 
             // Hattı izler ama jeneratörün solundan geçer ve merdivenleri ortadan çıkar.

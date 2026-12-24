@@ -35,6 +35,8 @@ namespace Glowbite.Sunum
         [SerializeField] private FenerGorunumu fener;
         [Tooltip("Saklanma çalıları. Boş: haritada çalı yoktur")]
         [SerializeField] private SaklanmaCalisiGorunumu calilar;
+        [Tooltip("Çevre silahları ve keşif ödülleri. Boş: haritada yoktur")]
+        [SerializeField] private CevreSilahlariGorunumu cevre;
         [SerializeField] private SkilButonu skilButonu;
         [Header("Cep Kulesi yer tutucusu (ModelYuvalari.cepKulesiPrefab doluysa o kullanılır)")]
         [SerializeField] private GameObject geciciKule;
@@ -106,12 +108,14 @@ namespace Glowbite.Sunum
         private string _acilanBolum;
         private HudBanner _banner;
         private ZincirSayaci _zincir;
+        private TextMeshProUGUI _lanetYazi;
         private DusmanHavuzu _havuz;
         private TMP_Text _bossAd;
         private int _sonBossCan = -1;
         private static readonly Color BannerMercan = new Color32(0xFF, 0x6B, 0x6B, 0xFF);
         private static readonly Color BannerNane = new Color32(0x67, 0xE5, 0xC8, 0xFF);
         private static readonly Color BannerSafran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
+        private static readonly Color BannerLanet = new Color32(0xC9, 0x8C, 0xFF, 0xFF);
 
         public DalgaSavasSimulasyonu SimulasyonErisim => _sim;
 
@@ -280,8 +284,10 @@ namespace Glowbite.Sunum
                 if (_sim.JeneratorTamamlandi) mimari.Aydinlat(0.01f);
             }
             if (yuvalar != null) yuvalar.CevreKur(_sim.ArenaYariGenislik, _sim.ArenaYariDerinlik);
+            if (cevre != null) cevre.Kur(_sim, dalgaYazi != null ? dalgaYazi.font : null);
             _sonBossCan = -1;
             DusmanlariEsitle(0f);
+            UcusYaz();
             if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.GovdeYonu, _sim.FenerKisiti || _sim.Nisanda, 0f);
             if (kamera != null) kamera.HedefeAnindaOdaklan();
             if (fener != null)
@@ -416,6 +422,31 @@ namespace Glowbite.Sunum
             _zincir.Guncelle(gorunur, _sim.ZincirSayisi, _sim.ZincirKalan / _sim.Sabitler.ZincirSuresi);
         }
 
+        // Lanet sefer sonuna dek sürer: sol üstte tek sade satır, koşu yenilenince söner.
+        private void LanetGuncelle()
+        {
+            if (_lanetYazi == null)
+            {
+                if (!_sim.Lanetli || dalgaYazi == null) return;
+                Transform ebeveyn = safeAreaUyarlayici != null ? safeAreaUyarlayici.transform : dalgaYazi.canvas.transform;
+                _lanetYazi = new GameObject("LanetSatiri", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+                RectTransform r = _lanetYazi.rectTransform;
+                r.SetParent(ebeveyn, false);
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+                r.sizeDelta = new Vector2(420f, 48f);
+                r.anchoredPosition = new Vector2(44f, -348f);
+                if (skilButonu != null && skilButonu.transform.parent == ebeveyn) r.SetSiblingIndex(skilButonu.transform.GetSiblingIndex());
+                _lanetYazi.font = dalgaYazi.font;
+                _lanetYazi.fontSize = 32f;
+                _lanetYazi.fontStyle = FontStyles.Bold;
+                _lanetYazi.alignment = TextAlignmentOptions.MidlineLeft;
+                _lanetYazi.color = BannerLanet;
+                _lanetYazi.raycastTarget = false;
+                _lanetYazi.text = "LANET  •  FENER -%" + Mathf.RoundToInt((1f - _sim.Sabitler.LanetFenerCarpani) * 100f);
+            }
+            if (_lanetYazi.enabled != _sim.Lanetli) _lanetYazi.enabled = _sim.Lanetli;
+        }
+
         private void OnDestroy() => DOTween.Kill(this);
 
         private void Update()
@@ -476,6 +507,7 @@ namespace Glowbite.Sunum
             {
                 if (mira3D != null && _sim.Durum == SavasDurumu.DevamEdiyor)
                 {
+                    UcusYaz();
                     // Fener kısıtında gövde her an fenerle aynı yöne bakar.
                     mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.GovdeYonu, _sim.FenerKisiti || _sim.Nisanda, dt);
                     if (_sim.KeskinHareket) mira3D.DokunulmazlikGoster(_sim.HasarKorumaKalan);
@@ -500,6 +532,7 @@ namespace Glowbite.Sunum
             }
             if (mimari != null) mimari.Guncelle(_sim, dt);
             if (calilar != null) calilar.Guncelle(_sim, dt);
+            if (cevre != null) cevre.Guncelle(_sim, isiklar, dt);
             if (mira3D != null) mira3D.GizlilikAyarla(_sim.Gizli);
             if (OrmanCilasi && _hasarDarbesi != null)
             {
@@ -511,6 +544,7 @@ namespace Glowbite.Sunum
                 ses?.JeneratorSarjGuncelle(sarjAktif, _sim.JeneratorSarjOrani);
             }
             ZincirGuncelle(_sim.Durum == SavasDurumu.DevamEdiyor);
+            LanetGuncelle();
             HudGuncelle();
         }
 
@@ -535,6 +569,91 @@ namespace Glowbite.Sunum
             }
             float hedef = (_sim.KusatmaSuruyor || bossVar) ? 1f : Mathf.InverseLerp(4f, 12f, canli);
             ses.MuzikYogunluguAyarla(hedef);
+        }
+
+        private Vector3 _ucusBas, _ucusSon;
+
+        // Simülasyon yükseklik bilmez: yay burada, iki ucun zemininden çizilir.
+        private void UcusYaz()
+        {
+            if (mira3D == null) return;
+            mira3D.UcusYuksekligi = _sim.UcusSuruyor ? Mathf.Max(0f, CevreSilahlariGorunumu.UcusYayi(_ucusBas, _ucusSon, _sim.OyuncuKonum, _sim.UcusOrani)) : 0f;
+        }
+
+        private void CevreOlayi(in DalgaOlayi o)
+        {
+            switch (o.Tur)
+            {
+                case DalgaOlayTuru.AsitYakti:
+                    isiklar?.AsitYanmasi(ZeminYuksekligi.Yer(o.Hedef));
+                    ses?.AsitYanmaCal(o.HedefId == 0);
+                    if (o.HedefId != 0) break;
+                    // Yanma darbe değildir: kenar kısa ve hafif kızarır, zaman durmaz.
+                    _hasarDarbesi?.Vur(0.35f);
+                    Ayarlar.Titret(18);
+                    break;
+
+                case DalgaOlayTuru.AsitSicradi:
+                    isiklar?.AsitSicramasi(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.AsitSicramaYaricap);
+                    _damlalar.Sicrama(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.AsitSicramaYaricap * 0.7f);
+                    kamera?.Sars(0.14f, 0.14f);
+                    ses?.AsitYanmaCal(true);
+                    break;
+
+                case DalgaOlayTuru.MantarFirlatti:
+                    cevre?.MantarFirlat(o.Baslangic);
+                    isiklar?.SporPatlamasi(ZeminYuksekligi.Yer(o.Baslangic));
+                    ses?.MantarCal();
+                    if (o.HedefId != 0) break;
+                    _ucusBas = ZeminYuksekligi.Yer(o.Baslangic);
+                    _ucusSon = ZeminYuksekligi.Yer(o.Hedef);
+                    mira3D?.HucumTepkisi();
+                    kamera?.Sars(0.08f, 0.10f);
+                    Ayarlar.Titret(30);
+                    break;
+
+                case DalgaOlayTuru.MantarIndi:
+                    vfx?.AyakTozu(ZeminYuksekligi.Yer(o.Hedef, 0.06f), true);
+                    ses?.MantarInisCal();
+                    if (o.HedefId == 0) kamera?.Sars(0.10f, 0.12f);
+                    break;
+
+                case DalgaOlayTuru.KopruCatirdadi:
+                    isiklar?.TahtaTozu(ZeminYuksekligi.Yer(o.Baslangic, 0.1f), 10);
+                    kamera?.Sars(0.07f, 0.16f);
+                    ses?.KopruCatirtiCal();
+                    Ayarlar.Titret(20);
+                    break;
+
+                case DalgaOlayTuru.KopruCoktu:
+                    cevre?.KopruCok();
+                    for (int i = -1; i <= 1; i++) isiklar?.TahtaTozu(ZeminYuksekligi.Yer(o.Hedef + new SimVektor2(i * 1.4f, 0f), 0.15f), 10);
+                    kamera?.Sars(0.26f, 0.30f);
+                    ses?.KopruCokmeCal();
+                    Ayarlar.Titret(40);
+                    BannerGoster(o.Deger > 0 ? "KÖPRÜ ÇÖKTÜ  •  " + o.Deger + " BÖCEK DÜŞTÜ" : "KÖPRÜ ÇÖKTÜ  •  YAN YOL AÇIK", BannerSafran);
+                    break;
+
+                case DalgaOlayTuru.SandikAcildi:
+                    cevre?.SandikAc();
+                    isiklar?.SandikParlamasi(ZeminYuksekligi.Yer(o.Hedef), ZeminYuksekligi.Yer(_sim.OyuncuKonum));
+                    kamera?.Sars(0.16f, 0.22f);
+                    ses?.SandikCal();
+                    Ayarlar.Titret(45);
+                    BannerGoster("+" + o.Deger + " POLEN  •  FENERİN LANETLENDİ", BannerLanet);
+                    // Kapağın açılışı ve lanet görünsün.
+                    if (o.Kritik) GecikmeliKartAc(1f);
+                    break;
+
+                case DalgaOlayTuru.GizliKoseAcildi:
+                    cevre?.KoseAc();
+                    isiklar?.AltinPatlama(ZeminYuksekligi.Yer(_sim.Harita.KoseOnu));
+                    kamera?.Sars(0.12f, 0.20f);
+                    ses?.KoseCal();
+                    Ayarlar.Titret(35);
+                    BannerGoster("GİZLİ KÖŞE  •  +" + o.Deger + " POLEN", BannerSafran);
+                    break;
+            }
         }
 
         private void CaliTepkisi(int caliId, SimVektor2 yer, int yaprak, float perde)
@@ -929,6 +1048,17 @@ namespace Glowbite.Sunum
                         if (isiklar != null) olu.Tut();
                         _dusmanObjeleri.Remove(o.HedefId);
                     }
+                    break;
+
+                case DalgaOlayTuru.AsitYakti:
+                case DalgaOlayTuru.AsitSicradi:
+                case DalgaOlayTuru.MantarFirlatti:
+                case DalgaOlayTuru.MantarIndi:
+                case DalgaOlayTuru.KopruCatirdadi:
+                case DalgaOlayTuru.KopruCoktu:
+                case DalgaOlayTuru.SandikAcildi:
+                case DalgaOlayTuru.GizliKoseAcildi:
+                    CevreOlayi(o);
                     break;
 
                 case DalgaOlayTuru.CaliyaGirildi:

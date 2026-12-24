@@ -33,7 +33,9 @@ namespace Glowbite.Simulasyon
         public int SeraEki;
         /// <summary>Altın Ateşböceği; hiçbir çarpan uygulanmaz.</summary>
         public int Altin;
-        public int Toplam => Dalga + Dusman + Jenerator + Zafer + BolumEki + SeraEki + Altin;
+        /// <summary>Lanetli sandık ve gizli köşe; hiçbir çarpan uygulanmaz.</summary>
+        public int Kesif;
+        public int Toplam => Dalga + Dusman + Jenerator + Zafer + BolumEki + SeraEki + Altin + Kesif;
 
         /// <summary>Daha önce ödenenin üstünde kalan pay; hiçbir kalem eksiye düşmez.</summary>
         public KosuOdulu Kalan(KosuOdulu odenen) => Birlestir(odenen, (a, b) => Math.Max(0, a - b));
@@ -47,7 +49,8 @@ namespace Glowbite.Simulasyon
             Zafer = f(Zafer, o.Zafer),
             BolumEki = f(BolumEki, o.BolumEki),
             SeraEki = f(SeraEki, o.SeraEki),
-            Altin = f(Altin, o.Altin)
+            Altin = f(Altin, o.Altin),
+            Kesif = f(Kesif, o.Kesif)
         };
     }
 

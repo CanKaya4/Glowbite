@@ -63,7 +63,7 @@ namespace Glowbite.Sunum
             zafer.text = $"+{odul.Zafer + odul.BolumEki}";
             sera.text = $"+{odul.SeraEki}";
             seraSatir.SetActive(odul.SeraEki > 0);
-            AltinGoster(odul.Altin);
+            AltinGoster(odul.Altin, odul.Kesif);
             toplam.text = $"+{odul.Toplam} Polen";
             cuzdan.text = $"Cüzdanda {cuzdandakiPolen} Polen";
 
@@ -73,22 +73,24 @@ namespace Glowbite.Sunum
             if (siradaki.HasValue) SiradakiGoster(siradaki.Value);
         }
 
-        // Toplam, görünen kalemlerle tutsun diye altın ayrı satırdır; Sera satırının kopyasıdır.
-        private void AltinGoster(int altin)
+        // Toplam, görünen kalemlerle tutsun diye altın ve keşif ayrı satırdır; Sera satırının kopyasıdır.
+        private void AltinGoster(int altin, int kesif)
         {
+            int ek = altin + kesif;
             if (_altinSatir == null)
             {
-                if (altin <= 0) return;
+                if (ek <= 0) return;
                 _altinSatir = Instantiate(seraSatir, seraSatir.transform.parent);
                 _altinSatir.name = "AltinSatir";
                 _altinSatir.transform.SetSiblingIndex(seraSatir.transform.GetSiblingIndex() + 1);
                 _altinYazi = _altinSatir.transform.Find(sera.name).GetComponent<TMP_Text>();
-                foreach (TMP_Text t in _altinSatir.GetComponentsInChildren<TMP_Text>(true)) if (t != _altinYazi) t.text = "Altın Ateşböceği";
             }
-            _altinSatir.SetActive(altin > 0);
-            _altinYazi.text = $"+{altin}";
+            foreach (TMP_Text t in _altinSatir.GetComponentsInChildren<TMP_Text>(true))
+                if (t != _altinYazi) t.text = kesif <= 0 ? "Altın Ateşböceği" : altin <= 0 ? "Keşif" : "Altın ve Keşif";
+            _altinSatir.SetActive(ek > 0);
+            _altinYazi.text = $"+{ek}";
             // İki ek satır birlikteyken döküm kutusuna sığması için aralık daralır.
-            if (seraSatir.transform.parent.TryGetComponent(out VerticalLayoutGroup duzen)) duzen.spacing = altin > 0 && seraSatir.activeSelf ? -9f : 0f;
+            if (seraSatir.transform.parent.TryGetComponent(out VerticalLayoutGroup duzen)) duzen.spacing = ek > 0 && seraSatir.activeSelf ? -9f : 0f;
         }
 
         private void SiradakiGoster(SiradakiOdul s)

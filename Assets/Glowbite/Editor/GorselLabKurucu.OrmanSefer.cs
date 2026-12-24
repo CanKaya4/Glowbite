@@ -16,8 +16,9 @@ namespace Glowbite.EditorAraclari
     public static partial class GorselLabKurucu
     {
         private const float RampaBoy = 3.25f, DipPayi = 1.5f, IzgaraAdim = 0.5f;
-        private static readonly float[] SeferBolgeSiniri = { -26f, -10.8f, 7f, 24f };
-        private static readonly string[] SeferBolgeAdi = { "Bolge1_Giris", "Bolge2_Cepler", "Bolge3_IlkTeras", "Bolge4_Bogaz", "Bolge5_Harabe" };
+        // Kadraj ~13×34 birimdir: hücre bundan küçük tutulur ki görünmeyen yan ve sıra gerçekten elensin.
+        private static readonly float[] SeferBolgeSiniri = { -30f, -18f, -6f, 6f, 18f, 30f }, SeferSutunSiniri = { -7f, 7f };
+        private static readonly string[] SeferBolgeAdi = { "Bolge1_Giris", "Bolge2_Cepler", "Bolge3_Merdiven", "Bolge4_IlkTeras", "Bolge5_Bogaz", "Bolge6_Avlu", "Bolge7_Tepe" }, SeferSutunAdi = { "Bati", "Orta", "Dogu" };
 
         private static SektorHaritasi _sefer;
         private static float[] _rampalar;
@@ -53,8 +54,7 @@ namespace Glowbite.EditorAraclari
 
         private static void SeferHazirla()
         {
-            _sefer = SektorHaritasi.OrmanSeferi();
-            _rampalar = _sefer.Merdivenler.Select(m => m[1]).Distinct().OrderBy(z => z).ToArray();
+            SeferYerleri();
             ZeminYuksekligi.RampaKur(_rampalar[0], _rampalar[0] + RampaBoy, Teras, 0.3f, 0.05f, 8, 0.88f);
             for (int i = 1; i < _rampalar.Length; i++) ZeminYuksekligi.RampaEkle(_rampalar[i]);
 
@@ -114,6 +114,7 @@ namespace Glowbite.EditorAraclari
             SeferZemin(Grup("Zemin", harita));
             SeferMerdivenler(Grup("Merdivenler", harita));
             SeferHarabe(Grup("Harabe", harita));
+            SeferCevreDekor(Grup("CevreDekor", harita));
             SeferKiyi(Grup("Kiyi", harita));
             SeferAgaclar(Grup("Agaclar", harita));
             SeferTaban(Grup("Taban", harita));
@@ -132,25 +133,34 @@ namespace Glowbite.EditorAraclari
             {
                 int satir = Mathf.RoundToInt((kesim[s].son - kesim[s].alt) / Karo);
                 float adim = (kesim[s].son - kesim[s].alt) / satir, y = s * Teras;
-                bool Dolu(int i, int j) => j >= 0 && j < satir && SeferAcik(i * Karo, kesim[s].alt + (j + 0.5f) * adim, 0.45f);
+                bool Kesik(int i, int j, out float za, out float zb)
+                {
+                    za = kesim[s].alt + j * adim;
+                    zb = za + adim;
+                    return BoslukKes(i * Karo, ref za, ref zb);
+                }
+                bool Dolu(int i, int j) => j >= 0 && j < satir && SeferAcik(i * Karo, kesim[s].alt + (j + 0.5f) * adim, 0.45f) && Kesik(i, j, out _, out _);
                 for (int j = 0; j < satir; j++)
                     for (int i = -12; i <= 12; i++)
                     {
                         if (!Dolu(i, j)) continue;
-                        float x = i * Karo, z = kesim[s].alt + (j + 0.5f) * adim;
+                        Kesik(i, j, out float za, out float zb);
+                        float x = i * Karo, z = (za + zb) * 0.5f, boy = zb - za;
+                        bool kesik = boy < adim - 0.01f;
                         double zar = _r.NextDouble();
                         string ad = zar < 0.08 ? "floor_tile_small_broken_A" : zar < 0.15 ? "floor_tile_small_broken_B" : "floor_tile_small";
                         bool cep = !_sefer.Alanlar.Any(a => (a.Yol != null || a.Kutu != null) && a.Aralik(z, out float sol, out float sag) && x > sol - 0.4f && x < sag + 0.4f);
                         Material m = _r.NextDouble() < (cep ? 0.8 : 0.10) ? _yosun : _r.NextDouble() < 0.28 ? _patikaKirik : _patika;
-                        Koy(ust, Zindan + ad, new Vector3(x, y - 0.11f + Rast(-0.025f, 0.035f), z), 90f * _r.Next(4) + Rast(-2f, 2f),
-                            new Vector3(0.756f, 1.1f, 0.756f * Mathf.Max(1f, adim / Karo)), m);
+                        Koy(ust, Zindan + ad, new Vector3(x, y - 0.11f + Rast(-0.025f, 0.035f), z), kesik ? 0f : 90f * _r.Next(4) + Rast(-2f, 2f),
+                            new Vector3(0.756f, 1.1f, 0.756f * (kesik ? boy / Karo : Mathf.Max(1f, adim / Karo))), m);
                         // Yalnız kameraya bakan kenarların altı doludur: uçurum ve teras yüzü orada görünür.
-                        bool on = !Dolu(i, j - 1), yan = !Dolu(i - 1, j) || !Dolu(i + 1, j);
+                        bool on = !Dolu(i, j - 1) || za > kesim[s].alt + j * adim + 0.01f, yan = !Dolu(i - 1, j) || !Dolu(i + 1, j);
                         if (!on && !yan) continue;
                         bool terasYuzu = j == 0 && s > 0;
                         if (terasYuzu && _sefer.Merdivenler.Any(b => Mathf.Abs(b[1] - _rampalar[s - 1]) < 0.1f && Mathf.Abs(x - b[0]) < 2.2f)) continue;
                         float taban = SeferDip(terasYuzu ? _rampalar[s - 1] : z) - 0.05f;
-                        Blok(ust, x, z, taban, y - 0.09f - Rast(0f, 0.05f), Karo * 1.03f, terasYuzu ? _tas : _tasKoyu);
+                        if (kesik) Kutu(ust, x, z, taban, y - 0.09f - Rast(0f, 0.05f), Karo * 1.03f, boy, _tasKoyu);
+                        else Blok(ust, x, z, taban, y - 0.09f - Rast(0f, 0.05f), Karo * 1.03f, terasYuzu ? _tas : _tasKoyu);
                     }
             }
         }
@@ -281,7 +291,7 @@ namespace Glowbite.EditorAraclari
                 float olcek = Rast(0.55f, 0.95f), yari = taban[k] * olcek * 0.5f;
                 if (uzak < yari - 0.15f || uzak > yari + 0.75f) continue;
                 if (kayalar.Any(q => (new Vector2(q.x, q.y) - new Vector2(x, z)).magnitude < (q.z + yari) * 0.92f)) continue;
-                if (z > 29f && z < 31.4f || z > 41.4f) continue;
+                if (z > 29f && z < 31.4f || z > 41.4f || KosedeMi(x, z)) continue;
                 float kat = SeferKat(z), tepe = Mathf.Min(EnCokTepe(x, z, yari), kat + Rast(0.5f, 2.3f));
                 float dip = SeferDip(z);
                 if (tepe < kat - 0.2f) continue;
@@ -301,7 +311,7 @@ namespace Glowbite.EditorAraclari
             for (int deneme = 0; deneme < 22000; deneme++)
             {
                 float x = Rast(-19f, 19f), z = Rast(-44f, 44f), uzak = KiyiUzakligi(x, z);
-                if (uzak < 0.1f || uzak > 1.4f || Merdivende(z)) continue;
+                if (uzak < 0.1f || uzak > 1.4f || Merdivende(z) || KosedeMi(x, z)) continue;
                 var p = new Vector2(x, z);
                 if (kayalar.Any(q => (new Vector2(q.x, q.y) - p).magnitude < q.z * 0.8f) || ot.Any(q => (q - p).sqrMagnitude < 0.72f)) continue;
                 ot.Add(p);
@@ -337,6 +347,7 @@ namespace Glowbite.EditorAraclari
                 if (uzak < 1.5f || uzak > sinir) continue;
                 // Kemerlerin ve kuzey duvarlarının önü açık kalır.
                 if (Mathf.Abs(p.x) < 12.5f && (p.y > 28.5f && p.y < 31.6f || p.y > 40.5f && p.y < 43.6f)) continue;
+                if (KosedeMi(p.x, p.y)) continue;
                 float aralik = uzak < 4f ? 1.95f : 2.7f;
                 if (yerler.Any(q => (q - p).sqrMagnitude < aralik * aralik)) continue;
                 int k = _r.NextDouble() < 0.12 ? 2 : _r.Next(2);
@@ -387,6 +398,8 @@ namespace Glowbite.EditorAraclari
                 for (int k = 0; k < yol.Length; k++)
                 {
                     if (k * 0.45f - son < 1.2f || _rampalar.Any(r => yol[k].z > r - 0.9f && yol[k].z < r + RampaBoy + 0.9f)) continue;
+                    // Köprü çökünce ışık boşlukta asılı kalmasın.
+                    if (_sefer.KopruVar && Mathf.Abs(yol[k].z - _sefer.Kopru.Merkez.Y) < _sefer.Kopru.YariDerinlik + 1.2f && yol[k].x < 5f) continue;
                     son = k * 0.45f;
                     ZeminParilti(new Vector3(yol[k].x, SeferKat(yol[k].z) + 0.085f, yol[k].z), 1.75f, new Color(0.95f, 0.46f, 0.09f, 0.15f));
                 }
@@ -427,8 +440,30 @@ namespace Glowbite.EditorAraclari
             return _renkli[(kaynak, m)] = kopya;
         }
 
+        private static readonly Dictionary<(Mesh, int), Mesh> _ince = new Dictionary<(Mesh, int), Mesh>();
+
+        /// <summary>
+        /// Telefonda ayrıntısı seçilmeyen parçaların az üçgenli hâli: kıyıdaki çam bir, arkadaki iki basamak iner;
+        /// karoların altını dolduran taş blok bir basamak iner. Diğer modeller olduğu gibi kalır.
+        /// </summary>
+        private static Mesh Incelt(Mesh kaynak, MeshRenderer r)
+        {
+            int hedef = 0;
+            if (r.sharedMaterial == _cam)
+            {
+                Vector3 p = r.bounds.center;
+                hedef = (int)(Ucgen(kaynak) * (KiyiUzakligi(p.x, p.z) < 3.2f ? 0.55f : 0.30f));
+            }
+            else if (kaynak.name.StartsWith("floor_foundation_allsides")) hedef = 160;
+            if (hedef == 0) return kaynak;
+            if (_ince.TryGetValue((kaynak, hedef), out Mesh hazir) && hazir != null) return hazir;
+            return _ince[(kaynak, hedef)] = Sadelestir(kaynak, hedef);
+        }
+
         private static void RenkliBosalt()
         {
+            foreach (Mesh m in _ince.Values) if (m != null) Object.DestroyImmediate(m);
+            _ince.Clear();
             foreach (Mesh m in _renkli.Values) if (m != null) Object.DestroyImmediate(m);
             _renkli.Clear();
         }
@@ -450,6 +485,44 @@ namespace Glowbite.EditorAraclari
 
         // ---------------------------------------------------------------- Bölgeler
 
+        /// <summary>Oyuncunun durabileceği her yerden 9:16 kadraj: böceksiz sahnede en yoğun üçgen ve çizici.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/17 Kadraj Taramasi")]
+        public static void SeferKadrajTara()
+        {
+            SeferYerleri();
+            Quaternion bakis = Quaternion.Euler(KameraEgim, KameraSapma, 0f);
+            Vector3 yatay = Quaternion.Euler(0f, KameraSapma, 0f) * Vector3.forward;
+            Matrix4x4 izdusum = Matrix4x4.Perspective(KameraAcisi, 9f / 16f, 0.5f, 120f);
+            var cizici = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude)
+                .Where(r => r.enabled && r.GetComponentInParent<Canvas>() == null && r.TryGetComponent(out MeshFilter f) && f.sharedMesh != null)
+                .Select(r => (r, u: Ucgen(r.GetComponent<MeshFilter>().sharedMesh))).ToList();
+            long en = 0, toplam = 0;
+            int enCizici = 0, yer = 0;
+            string dokum = "";
+            for (float z = -41f; z <= 42f; z += 2f)
+                for (float x = -17f; x <= 17f; x += 2f)
+                {
+                    if (!SeferAcik(x, z)) continue;
+                    Vector3 kam = new Vector3(x, SeferKat(z) + 0.3f, z) + yatay * 4.3f - bakis * Vector3.forward * KameraUzaklik;
+                    Plane[] kadraj = GeometryUtility.CalculateFrustumPlanes(izdusum * Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(kam, bakis, Vector3.one).inverse);
+                    var icinde = cizici.Where(c => GeometryUtility.TestPlanesAABB(kadraj, c.r.bounds)).ToList();
+                    long n = icinde.Sum(c => c.u);
+                    toplam += n;
+                    yer++;
+                    enCizici = Mathf.Max(enCizici, icinde.Count);
+                    if (n <= en) continue;
+                    en = n;
+                    dokum = $"({x}, {z}) " + string.Join(", ", icinde.GroupBy(c => c.r.sharedMaterial.name).OrderByDescending(g => g.Sum(c => c.u)).Take(6).Select(g => g.Key + "=" + g.Sum(c => c.u)));
+                }
+            Rapor($"ORMAN kadraj taramasi: {yer} yer, boceksiz en cok {en} ucgen, ortalama {toplam / Mathf.Max(1, yer)}, en cok {enCizici} cizici; {dokum}");
+        }
+
+        private static void SeferYerleri()
+        {
+            _sefer = SektorHaritasi.OrmanSeferi();
+            _rampalar = _sefer.Merdivenler.Select(m => m[1]).Distinct().OrderBy(z => z).ToArray();
+        }
+
         private static void SeferBolgelereAyir(params GameObject[] kokler)
         {
             foreach (Transform t in kokler.SelectMany(k => k.GetComponentsInChildren<Transform>(true)).ToList())
@@ -461,6 +534,8 @@ namespace Glowbite.EditorAraclari
             Transform kok = Grup("Cevre", null);
             Transform[] bolge = SeferBolgeAdi.Select(a => Grup(a, kok)).ToArray();
             int Bolge(float z) { int b = 0; while (b < SeferBolgeSiniri.Length && z >= SeferBolgeSiniri[b]) b++; return b; }
+            // Zemin düzlemi birkaç yüz üçgendir: bölünmez, haritada tek çizim kalır.
+            int Sutun(MeshRenderer r) { if (r.sharedMaterial == _dip) return 1; int s = 0; while (s < SeferSutunSiniri.Length && r.bounds.center.x >= SeferSutunSiniri[s]) s++; return s; }
             var parcalar = new List<(MeshRenderer r, Mesh m)>();
             Material tasAile = AileMat("AileTas", _patika, 0.99f, 1.06f, 0.15f, 0.27f, 0.02f),
                 otAile = AileMat("AileOt", _egrelti, 0.84f, 1.13f, 0.14f, 0.16f, 0.10f);
@@ -471,16 +546,16 @@ namespace Glowbite.EditorAraclari
                 if (m == _egrelti || m == _cali || m == _caliKoyu || m == _kaya && r.shadowCastingMode == ShadowCastingMode.Off) return otAile;
                 return m;
             }
-            foreach (var grup in cizici.GroupBy(r => (b: Bolge(r.bounds.center.z), sharedMaterial: Aile(r), r.shadowCastingMode)).ToList())
+            foreach (var grup in cizici.GroupBy(r => (b: r.sharedMaterial == _dip ? 0 : Bolge(r.bounds.center.z), s: Sutun(r), sharedMaterial: Aile(r), r.shadowCastingMode)).ToList())
             {
                 var birlesim = new List<CombineInstance>();
                 foreach (MeshRenderer r in grup)
                 {
-                    Mesh kaynak = r.GetComponent<MeshFilter>().sharedMesh;
+                    Mesh kaynak = Incelt(r.GetComponent<MeshFilter>().sharedMesh, r);
                     if (r.sharedMaterial != grup.Key.sharedMaterial) kaynak = KoseyeYaz(kaynak, r.sharedMaterial);
                     for (int i = 0; i < kaynak.subMeshCount; i++) birlesim.Add(new CombineInstance { mesh = kaynak, subMeshIndex = i, transform = r.transform.localToWorldMatrix });
                 }
-                var m = new Mesh { name = bolge[grup.Key.b].name + "_" + grup.Key.sharedMaterial.name, indexFormat = IndexFormat.UInt32 };
+                var m = new Mesh { name = bolge[grup.Key.b].name + "_" + SeferSutunAdi[grup.Key.s] + "_" + grup.Key.sharedMaterial.name, indexFormat = IndexFormat.UInt32 };
                 m.CombineMeshes(birlesim.ToArray(), true, true);
                 GameObject go = Parca(bolge[grup.Key.b], m.name, m, grup.Key.sharedMaterial, Vector3.zero, Quaternion.identity, Vector3.one, grup.Key.shadowCastingMode != ShadowCastingMode.Off);
                 parcalar.Add((go.GetComponent<MeshRenderer>(), m));

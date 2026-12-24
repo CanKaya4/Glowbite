@@ -80,6 +80,7 @@ namespace Glowbite.EditorAraclari
                 for (int k = 0; k < 11; k++)
                     Yaprak(k % 2 == 0 ? "Grass_2_A_Color1" : "Grass_1_A_Color1", k * 33f + Ot(-9f, 9f), Ot(1.02f, 1.2f), Ot(34f, 52f), new Vector3(1.9f, Ot(0.72f, 0.95f), 1.9f), k % 3 == 0 ? cali : ot);
                 Birlestir(kume, kap, kume_);
+                CaliBuda(kume, kap);
                 kume.position = new Vector3(yerler[i].X, SeferKat(yerler[i].Y) - 0.04f, yerler[i].Y);
                 kumeler[i] = kume;
             }
@@ -100,6 +101,20 @@ namespace Glowbite.EditorAraclari
             EditorSceneManager.MarkSceneDirty(sahne);
             EditorSceneManager.SaveScene(sahne);
             Rapor($"ORMAN: {kumeler.Length} saklanma calisi, {kok.GetComponentsInChildren<MeshFilter>().Sum(f => Ucgen(f.sharedMesh))} ucgen, {kok.GetComponentsInChildren<Renderer>().Length} cizici");
+        }
+
+        // Kamera açısı sabittir: kümenin hiçbir yerden görülmeyen arka ve iç yüzleri atılır (hışırtı 7° ile sınırlıdır).
+        private static void CaliBuda(Transform kume, GorselLabMeshler kap)
+        {
+            Quaternion bakis = Quaternion.Euler(KameraEgim, KameraSapma, 0f);
+            var kameralar = new List<Vector3>();
+            for (float z = -12f; z <= 12f; z += 6f)
+                for (float x = -5f; x <= 5f; x += 5f) kameralar.Add(new Vector3(x, 0.3f, z) - bakis * Vector3.forward * KameraUzaklik);
+            var parcalar = kume.GetComponentsInChildren<MeshRenderer>().Select(r => (r, m: r.GetComponent<MeshFilter>().sharedMesh)).ToList();
+            var eski = parcalar.Select(p => p.m).ToList();
+            GorunmeyeniBuda(parcalar, kameralar);
+            foreach (var (r, _) in parcalar) AssetDatabase.AddObjectToAsset(r.GetComponent<MeshFilter>().sharedMesh, kap);
+            foreach (Mesh m in eski) Object.DestroyImmediate(m, true);
         }
 
         // Kümenin parçaları materyal başına tek mesh olur.

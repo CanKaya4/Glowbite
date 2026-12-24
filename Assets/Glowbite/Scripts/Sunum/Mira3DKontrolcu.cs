@@ -435,9 +435,14 @@ namespace Glowbite.Sunum
             animator.Update(0f);
         }
 
+        /// <summary>Yaylı mantarla uçarken zeminden yükseklik; yerdeyken 0.</summary>
+        public float UcusYuksekligi { get; set; }
+
         public void Guncelle(SimVektor2 konum, SimVektor2 hiz, SimVektor2 bakis, bool nisanda, float dt)
         {
             KonumYaz(ZeminYuksekligi.Yer(konum), hiz, dt);
+            // Temas gölgesi yerde kalır: gövde yalnız yukarı kalkar.
+            if (UcusYuksekligi > 0f) transform.position += Vector3.up * UcusYuksekligi;
             YonuGuncelle(hiz, bakis, nisanda, dt);
 
             if (animator != null && animator.isActiveAndEnabled)

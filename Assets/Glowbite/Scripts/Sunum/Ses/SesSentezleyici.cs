@@ -33,6 +33,30 @@ namespace Glowbite.Sunum
             return KlipOlustur(ad, v);
         }
 
+        /// <summary>Yaylı mantar: basılınca çöken tok gövde, bırakınca yukarı kayıp sönen yay.</summary>
+        public static AudioClip MantarYay(int v)
+        {
+            const float Sure = 0.46f;
+            int n = Mathf.RoundToInt(Sure * Hz);
+            var d = new float[n];
+            var rnd = new System.Random(7300 + v * 61);
+            float faz = 0f, alt = 0f, alcak = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz, u = t / Sure;
+                // Yay: 92'den 215 Hz'e çıkar, titreşimi sönerek yavaşlar.
+                float hz = Mathf.Lerp(92f, 215f + v * 14f, 1f - Mathf.Exp(-t * 9f)) * (1f + 0.16f * Mathf.Exp(-t * 6f) * Mathf.Sin(t * 128f));
+                faz += hz / Hz;
+                alt += Mathf.Lerp(52f, 104f, Mathf.Exp(-t * 34f)) / Hz;
+                alcak += (Gurultu(rnd) - alcak) * 0.10f;
+                float yay = (Mathf.Sin(faz * 6.2832f) + 0.28f * Mathf.Sin(faz * 12.566f)) * Mathf.Exp(-t * 7.2f) * Mathf.Clamp01(t / 0.018f);
+                float govde = Mathf.Sin(alt * 6.2832f) * Mathf.Exp(-t * 17f);
+                float hava = alcak * 1.7f * Mathf.Exp(-t * 26f);
+                d[i] = (float)Math.Tanh((yay * 0.72f + govde * 0.95f + hava) * 1.35f) * 0.84f * Zarf(t, Sure, 0.002f, 0.05f);
+            }
+            return KlipOlustur("MantarYay_" + v, d);
+        }
+
         /// <summary>Koşucu: tam 0,35 sn yukarı tırmanan böcek tıslaması.</summary>
         public static AudioClip KosucuTislama(int v)
         {

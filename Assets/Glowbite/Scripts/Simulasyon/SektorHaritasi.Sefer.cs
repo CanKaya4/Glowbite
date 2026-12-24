@@ -89,6 +89,23 @@ namespace Glowbite.Simulasyon
 
         public bool SeferVar => Jeneratorler.Length > 0;
 
+        /// <summary>Yanından her zaman kuru bir yol geçen asit birikintileri.</summary>
+        public AsitBirikintisi[] Asitler = Array.Empty<AsitBirikintisi>();
+        /// <summary>Yaylı mantarlar: A'ya basan B'ye fırlar.</summary>
+        public (SimVektor2 A, SimVektor2 B)[] Mantarlar = Array.Empty<(SimVektor2, SimVektor2)>();
+        /// <summary>Çökünce bu kutu engele dönüşür; o zamana kadar <see cref="Engeller"/> içinde değildir.</summary>
+        public ArenaEngeli Kopru;
+        public bool KopruVar;
+        /// <summary>Lanetli sandık; gövdesi <see cref="Engeller"/> içindedir.</summary>
+        public SimVektor2 Sandik;
+        public bool SandikVar;
+        /// <summary>Fenerle açılan duvar cebi ve zulanın düştüğü önü.</summary>
+        public SimVektor2 Kose, KoseOnu;
+        public bool KoseVar;
+
+        public bool CevreVar => Asitler.Length > 0 || Mantarlar.Length > 0 || KopruVar || SandikVar || KoseVar;
+        public const float SandikGovdeYari = 0.55f;
+
         public const float SeferSatir = 0.75f;
 
         /// <summary>Bir satırdaki açık aralıklar: soldan sağa, üst üste binenler birleşik.</summary>
@@ -227,7 +244,7 @@ namespace Glowbite.Simulasyon
                 Calilar = new[]
                 {
                     V(0.2f, -36.4f), V(-7.4f, -31.4f), V(5.2f, -28.6f), V(0.2f, -24.6f), V(-5.6f, -19.2f), V(8.2f, -17.2f), V(0f, -16.4f),
-                    V(4.4f, -5.2f), V(-3f, 7.2f), V(9.2f, 5f), V(10.6f, 9.4f), V(-1.3f, 11f),
+                    V(4.4f, -5.2f), V(-3f, 7.2f), V(9.2f, 5f), V(10f, 9.1f), V(-13f, 9.6f),
                     V(-6.6f, 25f), V(1.6f, 28f), V(8.6f, 25.4f), V(4.8f, 35.4f)
                 },
                 Suruler = new[]
@@ -242,6 +259,17 @@ namespace Glowbite.Simulasyon
                     new[] { Bit, 3f, Bit, 3f, Kosucu, 1f, Bit, 3f, Tukuren, 1f, Bit, 4f, Kabuk, 1f },
                     new[] { Bit, 4f, Kosucu, 2f, Tukuren, 1f, Bit, 4f, Kazici, 1f, Kabuk, 1f }
                 },
+                // Çevre silahları: yürüyüşte 20–30 sn'de bir karşılaşma. Her asidin yanında kuru yol, köprünün yanında uzun yol vardır.
+                Asitler = new[] { new AsitBirikintisi(V(0.7f, -20.9f), 1.2f), new AsitBirikintisi(V(10.6f, 2.4f), 1.25f), new AsitBirikintisi(V(4.6f, 25.5f), 1.3f) },
+                // Doğu cebinden yan patikaya, yan patikadan avluya: ikisi de merdiveni atlayan tek yönlü kestirmedir.
+                Mantarlar = new[] { (V(12f, -14.4f), V(11.2f, -4.2f)), (V(12.3f, 10.4f), V(11.2f, 21.6f)) },
+                Kopru = ArenaEngeli.Kutu(V(-2.25f, 10.9f), 3.35f, 1.2f),
+                KopruVar = true,
+                Sandik = V(-13.2f, 23.4f),
+                SandikVar = true,
+                Kose = V(-12.4f, -26.9f),
+                KoseOnu = V(-12.4f, -28.2f),
+                KoseVar = true,
                 AltinAraligi = new[] { -30f, -16f, 4f, 24f },
                 BakirHatlar = Array.Empty<SimVektor2[]>(),
                 AkilliSuru = true,
@@ -258,7 +286,8 @@ namespace Glowbite.Simulasyon
                 JeneratorErisim = 3.2f
             };
             h.BakirHatlar = Array.ConvertAll(h.Jeneratorler, j => j.Hat);
-            h.Engeller = SeferEngelleri(h, SeferSutunlari, SeferSutunYari);
+            var engeller = new List<ArenaEngeli>(SeferEngelleri(h, SeferSutunlari, SeferSutunYari)) { ArenaEngeli.Daire(h.Sandik, SandikGovdeYari) };
+            h.Engeller = engeller.ToArray();
             return h;
         }
     }

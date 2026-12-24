@@ -17,6 +17,8 @@ namespace Glowbite.Simulasyon
         public bool Sekti;
         /// <summary>Çalı pusundan atıldı: ilk isabeti katlanır.</summary>
         public bool Pusu;
+        /// <summary>Hedefi gizli köşedir: varınca açar.</summary>
+        internal bool Kose;
         internal readonly HashSet<int> Vurulan = new HashSet<int>();
     }
 
@@ -82,7 +84,14 @@ namespace Glowbite.Simulasyon
         private void AsaAtisi(float menzil, List<DalgaOlayi> olaylar)
         {
             DusmanVarligi hedef = IgneHedefi(menzil);
-            if (hedef == null) return;
+            if (hedef == null)
+            {
+                if (!KoseHedefi(menzil)) return;
+                NisanAl(Harita.Kose);
+                KureFirlat(null, null, Harita.KoseOnu, olaylar);
+                Kureler[Kureler.Count - 1].Kose = true;
+                return;
+            }
             NisanAl(hedef.Konum);
             KureFirlat(hedef, null, hedef.Konum, olaylar);
             IgneDongusu(olaylar);
@@ -112,12 +121,20 @@ namespace Glowbite.Simulasyon
             float adim = KureHizi * dt;
             if (uzaklik > adim)
             {
+                SimVektor2 once = k.Konum;
                 k.Konum += ara * (adim / uzaklik);
+                HattakiKasalariAtesle(once, k.Konum, olaylar);
                 return true;
             }
 
             SimVektor2 gelis = k.Konum;
             k.Konum = k.HedefKonum;
+            HattakiKasalariAtesle(gelis, k.Konum, olaylar);
+            if (k.Kose)
+            {
+                KoseyiAc(olaylar);
+                return false;
+            }
             if (k.Kasa != null)
             {
                 KasaAtesle(k.Kasa, olaylar);
@@ -237,7 +254,7 @@ namespace Glowbite.Simulasyon
         public bool KapanAcik => SkilKalan > 0f && AktifSkil.Tur == SkilTuru.IsikKapani;
         public SimVektor2 KapanMerkez { get; private set; }
         public SimVektor2 KapanYon { get; private set; } = SimVektor2.Ileri;
-        public float KapanAcisi => Sabitler.FenerAci;
+        public float KapanAcisi => Sabitler.FenerAci * LanetCarpani;
 
         private float _kapanVurus;
         private int _kapanKalanVurus;
@@ -254,6 +271,7 @@ namespace Glowbite.Simulasyon
 
         private void KapanIlerlet(float dt, List<DalgaOlayi> olaylar)
         {
+            KonidekileriTetikle(KapanMerkez, KapanYon, KapanAcisi, olaylar);
             _kapanVurus -= dt;
             bool vurus = _kapanVurus <= 0.0001f && _kapanKalanVurus > 0;
             if (vurus)

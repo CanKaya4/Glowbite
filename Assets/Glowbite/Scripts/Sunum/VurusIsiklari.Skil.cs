@@ -47,6 +47,40 @@ namespace Glowbite.Sunum
             AnlikEkle(new Anlik { Yer = yer, Hale = new Color(1.9f, 1.55f, 0.75f, 0.50f * guc), Cap = 0.55f });
         }
 
+        /// <summary>Yaylı mantarın yayında süzülen spor: yolu gösteren soluk nokta.</summary>
+        public void SporIsigi(Vector3 yer, float guc) =>
+            AnlikEkle(new Anlik { Yer = yer, Hale = new Color(0.62f, 1.30f, 1.00f, 0.44f * guc), Cap = 0.24f });
+
+        /// <summary>Mantar fırlattı: şapkadan halka hâlinde dökülen spor ve kısa hava dalgası.</summary>
+        public void SporPatlamasi(Vector3 yer)
+        {
+            Vector3 p = yer + Vector3.up * 0.55f;
+            InceDalga(yer, 1.25f, 0.24f, 0.034f, new Color(0.95f, 1.35f, 1.10f), new Color(0.35f, 0.85f, 0.70f));
+            YaprakSac(p, Vector3.up * 1.6f, 12, 2.7f);
+            KivilcimSac(p, Vector3.up * 1.2f, 8, new Color(0.85f, 1.30f, 1.05f), 3.4f, 0.022f);
+        }
+
+        /// <summary>Asitte yanan gövdeden kalkan birkaç kabarcık; oyuncuda da ağır sarsıntı yoktur.</summary>
+        public void AsitYanmasi(Vector3 yer)
+        {
+            Vector3 p = yer + Vector3.up * 0.22f;
+            KivilcimSac(p, Vector3.up * 1.4f, 5, Asit, 2.3f, 0.026f);
+            Parla(p, new Color(0.60f, 1.05f, 0.10f, 0.26f), 0.62f, 0.14f);
+        }
+
+        /// <summary>Köprü tahtası çatırdıyor: aralardan dökülen toz.</summary>
+        public void TahtaTozu(Vector3 yer, int adet) => KivilcimSac(yer, Vector3.down * 0.4f, adet, new Color(0.62f, 0.50f, 0.36f), 2.2f, 0.024f);
+
+        /// <summary>Lanetli sandık: altın pırıltı ve Mira'ya kapanan eflatun çember.</summary>
+        public void SandikParlamasi(Vector3 sandik, Vector3 mira)
+        {
+            AltinPatlama(sandik);
+            Vector3 p = mira + Vector3.up * 0.7f;
+            InceDalga(mira, 1.5f, 0.50f, 0.045f, Eflatun, EflatunHale, 0.12f);
+            Yildiz(p, 0.85f, 0.34f, Eflatun, EflatunHale);
+            KivilcimSac(p, Vector3.up * 0.8f, 12, Eflatun, 3.0f, 0.028f, 0.10f);
+        }
+
         /// <summary>Kaçan altının ardında asılı kalan tek toz tanesi.</summary>
         public void AltinToz(Vector3 yer)
         {

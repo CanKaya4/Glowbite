@@ -304,6 +304,9 @@ namespace Glowbite.Simulasyon
             // Sefer: çıkmış sürüler geri gelmez, verilmiş ek Polen kalır.
             public bool[] Suruler;
             public int EkPolen;
+            // Çevre: kayıttan sonra açılan sandık bedeliyle birlikte geri kapanır; Polen iki kez ödenmez.
+            public bool SandikAcildi, KoseAcildi;
+            public int KesifPoleni;
         }
 
         private KayitNoktasi _kayit;
@@ -323,7 +326,10 @@ namespace Glowbite.Simulasyon
                 SabitKart = SabitKartId,
                 Kartlar = _secimSirasi.ToArray(),
                 Suruler = _suruCikti.ToArray(),
-                EkPolen = JeneratorEkPoleni
+                EkPolen = JeneratorEkPoleni,
+                SandikAcildi = SandikAcildi,
+                KoseAcildi = KoseAcildi,
+                KesifPoleni = KesifPoleni
             };
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KayitAlindi, 0, OyuncuKonum, OyuncuKonum, DalgaNo));
         }
@@ -372,6 +378,7 @@ namespace Glowbite.Simulasyon
                 JeneratorTamamlandi = true;
                 JeneratorSarj = JeneratorSarjSuresi;
             }
+            CevreKaydiniYukle(k);
             OdulAlindi = odulAlindi;
             AltinPoleni = altinPoleni;
             _altinDalga1 = altinDalga1;

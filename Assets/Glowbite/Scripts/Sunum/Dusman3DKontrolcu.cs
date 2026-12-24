@@ -290,6 +290,8 @@ namespace Glowbite.Sunum
                 _tutmaFarki = _tutmaFarki.sqrMagnitude > 4f ? Vector3.zero : _tutmaFarki * Mathf.Exp(-YetismeHizi * dt);
                 Vector3 p = yeniKonum + _tutmaFarki + _girisFarki;
                 transform.position = ZeminYuksekligi.Duz ? p : ZeminYuksekligi.Oturt(p);
+                if (d.UcusKalan > 0f)
+                    transform.position += Vector3.up * CevreSilahlariGorunumu.UcusYayi(ZeminYuksekligi.Yer(d.UcusBas), ZeminYuksekligi.Yer(d.UcusBit), d.Konum, 1f - d.UcusKalan / d.UcusSuresi);
             }
             if (d.BakinisYon.UzunlukKare > 1e-4f)
             {

@@ -31,13 +31,22 @@ namespace Glowbite.Sunum
         }
 
         private readonly List<Hat> _hatlar = new List<Hat>(2);
-        private Vector3[] _ilkYol;
+        // Köprü çökünce ok ve yol ışığı doğu patikasından dolanır.
+        private const float YanYolBatiX = 5f, YanYolSonY = 20f;
+        private static readonly SimVektor2[] YanYol =
+        {
+            new SimVektor2(-3.6f, 9f), new SimVektor2(-4.4f, 5f), new SimVektor2(-2.4f, 1.2f), new SimVektor2(1.6f, -2.6f), new SimVektor2(6f, -4.5f), new SimVektor2(10.4f, -4.6f),
+            new SimVektor2(12f, -1f), new SimVektor2(12.4f, 5.5f), new SimVektor2(11.2f, 11f), new SimVektor2(10f, 15.3f), new SimVektor2(10f, 20.2f), new SimVektor2(4f, 22.6f), new SimVektor2(-2.9f, 24f)
+        };
+        private Vector3[] _yanYol, _ilkYol;
+        private float[] _yanYer;
         private float[] _ilkYer;
         private LineRenderer _uc;
         private LineRenderer[] _ok;
         private MaterialPropertyBlock _blok;
         private System.Action<Vector3> _kivilcim;
         private float _ucYer, _ucBas, _ucBekle;
+        private bool _yanAcik;
 
         /// <summary>Hattın dünyadaki yolu: zemini izler, merdivende basamaklara gömülmeden düz iner. Boruyu döşeyen kurucu da bunu kullanır.</summary>
         public static Vector3[] HatYolu(SimVektor2[] hat, float ust)
@@ -97,6 +106,11 @@ namespace Glowbite.Sunum
             ilk.Add(new Vector3(g.X, 0f, g.Y));
             _ilkYol = ilk.ToArray();
             _ilkYer = Uzunluklar(_ilkYol);
+            if (sim.Harita.KopruVar)
+            {
+                _yanYol = HatYolu(YanYol, 0.17f);
+                _yanYer = Uzunluklar(_yanYol);
+            }
 
             _uc = Cizgi("YolIsigi", 2, TelEn * 1.9f);
             _uc.positionCount = UcNokta;
@@ -142,6 +156,13 @@ namespace Glowbite.Sunum
             }
             YolIsigi(sim, sim.SeferYolda ? yanik : null);
             OkCiz(sim);
+        }
+
+        // Köprünün kuzeyindeki boğaza geçmiş oyuncu hattı izlemeyi sürdürür.
+        private bool Dolanmali(DalgaSavasSimulasyonu sim)
+        {
+            SimVektor2 p = sim.OyuncuKonum;
+            return _yanYol != null && sim.Kopru == KopruDurumu.Coktu && sim.AktifJeneratorSirasi == 1 && p.Y < YanYolSonY && !(p.X < YanYolBatiX && p.Y > sim.Harita.Kopru.Merkez.Y);
         }
 
         // Yanma kart paneli açıkken de sürer; bu yüzden kendi zamanıyla ilerler.
@@ -200,19 +221,23 @@ namespace Glowbite.Sunum
         private void YolIsigi(DalgaSavasSimulasyonu sim, Hat h)
         {
             if (h == null || OyuncuProfili.AzHareket) { _uc.enabled = false; return; }
+            bool yan = Dolanmali(sim);
+            if (yan != _yanAcik) { _yanAcik = yan; _ucBekle = 0.01f; }
+            Vector3[] yol = yan ? _yanYol : h.Yol;
+            float[] yer = yan ? _yanYer : h.Yer;
             float dt = Time.deltaTime;
             if (_ucBekle > 0f)
             {
                 _uc.enabled = false;
                 _ucBekle -= dt;
                 if (_ucBekle > 0f) return;
-                _ucBas = _ucYer = Mathf.Max(0f, EnYakin(h.Yol, h.Yer, ZeminYuksekligi.Yer(sim.OyuncuKonum)) - 1.5f);
+                _ucBas = _ucYer = Mathf.Max(0f, EnYakin(yol, yer, ZeminYuksekligi.Yer(sim.OyuncuKonum)) - 1.5f);
             }
             _ucYer += UcHizi * dt;
             float git = _ucYer - _ucBas;
-            if (git >= UcMenzil || _ucYer >= h.Boy + UcBoy) { _ucBekle = UcAra; return; }
+            if (git >= UcMenzil || _ucYer >= yer[yer.Length - 1] + UcBoy) { _ucBekle = UcAra; return; }
             _uc.enabled = true;
-            for (int k = 0; k < UcNokta; k++) _uc.SetPosition(k, Nokta(h.Yol, h.Yer, _ucYer - UcBoy + UcBoy * k / (UcNokta - 1)) + Vector3.up * 0.02f);
+            for (int k = 0; k < UcNokta; k++) _uc.SetPosition(k, Nokta(yol, yer, _ucYer - UcBoy + UcBoy * k / (UcNokta - 1)) + Vector3.up * 0.02f);
             float guc = Mathf.Clamp01(git / 1.5f) * Mathf.Clamp01((UcMenzil - git) / 4f);
             Color kuyruk = Safran, bas = Color.Lerp(Kor, Color.white, 0.5f);
             kuyruk.a = 0f;
@@ -233,6 +258,7 @@ namespace Glowbite.Sunum
                 int once = sim.AktifJeneratorSirasi - 1;
                 Vector3[] yol = once >= 0 ? _hatlar[once].Yol : _ilkYol;
                 float[] yer = once >= 0 ? _hatlar[once].Yer : _ilkYer;
+                if (Dolanmali(sim)) { yol = _yanYol; yer = _yanYer; }
                 float kalan = Duz(hedef - bas).magnitude;
                 if (kalan > 7f) hedef = Nokta(yol, yer, EnYakin(yol, yer, bas) + 4.5f);
                 Vector3 fark = Duz(hedef - bas);

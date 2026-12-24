@@ -60,8 +60,8 @@ namespace Glowbite.Simulasyon
             {
                 // İki düşman arasında fener savrulmaz; duran oyuncunun ışığı da son baktığı yerde kalır.
                 if (_nisanBos > 0f) { _nisanBos -= dt; return; }
-                if (OyuncuHiz.UzunlukKare < 0.01f) return;
-                hedefYon = OyuncuYon;
+                if (OyuncuHiz.UzunlukKare >= 0.01f) hedefYon = OyuncuYon;
+                else if (!KoseyeDonuk(out hedefYon)) return;
             }
 
             double nokta = Math.Max(-1.0, Math.Min(1.0, SimVektor2.Nokta(FenerYon, hedefYon)));

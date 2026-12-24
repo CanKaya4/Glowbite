@@ -21,7 +21,7 @@ namespace Glowbite.Simulasyon
         public SimVektor2 FenerYon { get; private set; } = SimVektor2.Ileri;
 
         /// <summary>Koninin anlık tam açısı (derece).</summary>
-        public float FenerAcisi => ParlamaSuruyor ? Sabitler.FenerGenisAci : Sabitler.FenerAci;
+        public float FenerAcisi => (ParlamaSuruyor ? Sabitler.FenerGenisAci : Sabitler.FenerAci) * LanetCarpani;
         public float FenerMenzili => Sabitler.FenerMenzil;
 
         /// <summary>Gövdenin baktığı yön: fenerle aynı; yalnız koni dışındaki acil hedefe vururken ona döner.</summary>
@@ -102,7 +102,8 @@ namespace Glowbite.Simulasyon
         {
             if (SkilBekleme > 0f) SkilBekleme = Math.Max(0f, SkilBekleme - dt);
             if (SkilKalan > 0f) SkilKalan = Math.Max(0f, SkilKalan - dt);
-            if (_skilIstendi)
+            // Mantarın yayında basılan skil inişte başlar.
+            if (_skilIstendi && !UcusSuruyor)
             {
                 _skilIstendi = false;
                 // Çalıdan atılan skil oyuncuyu açığa çıkarır ve pusu sayılır.
@@ -139,6 +140,7 @@ namespace Glowbite.Simulasyon
         // Geniş koniye giren her düşman parlama başına bir kez hasar alır ve sersemler. Boss sersemlemez.
         private void ParlamaUygula(List<DalgaOlayi> olaylar)
         {
+            KonidekileriTetikle(OyuncuKonum, FenerYon, FenerAcisi, olaylar);
             int hasar = SkilHasari;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {

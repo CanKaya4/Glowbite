@@ -69,6 +69,25 @@ namespace Glowbite.Simulasyon
             _hedef = -1;
         }
 
+        /// <summary>
+        /// Sonradan gelen tek engeli işler: yalnız çevresindeki hücreler değişir, sonuç <see cref="Kur"/> ile aynıdır.
+        /// Yol sonraki <see cref="Guncelle"/>'de yeniden hesaplanır.
+        /// </summary>
+        public void Kapat(ArenaEngeli e)
+        {
+            float px = e.YariGenislik + DarPay + Hucre, py = (e.KutuMu ? e.YariDerinlik : e.YariGenislik) + DarPay + Hucre;
+            int x1 = HaritaX(e.Merkez + new SimVektor2(px, 0f)), y1 = HaritaY(e.Merkez + new SimVektor2(0f, py));
+            for (int y = HaritaY(e.Merkez - new SimVektor2(0f, py)); y <= y1; y++)
+                for (int x = HaritaX(e.Merkez - new SimVektor2(px, 0f)); x <= x1; x++)
+                {
+                    float u = e.Uzaklik(new SimVektor2(-_yariEn + (x + 0.5f) * Hucre, -_yariBoy + (y + 0.5f) * Hucre));
+                    int c = y * _en + x;
+                    if (u < KatiPay) _carpan[c] = 0;
+                    else if (u < DarPay && _carpan[c] == 1) _carpan[c] = DarCarpan;
+                }
+            _hedef = -1;
+        }
+
         public void Guncelle(SimVektor2 oyuncu)
         {
             int gx = HaritaX(oyuncu), gy = HaritaY(oyuncu);

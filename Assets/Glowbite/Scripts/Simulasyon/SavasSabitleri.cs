@@ -354,6 +354,39 @@ namespace Glowbite.Simulasyon
         public float TehditCanArtisi = 0.15f;
         public int JeneratorEkPolen = 40;
 
+        // Çevre silahları ve keşif: kurallar.json "acid", "springMushroom", "bridge", "cursedChest", "hiddenNook" (test kilitler).
+        // Yalnız SektorHaritasi.CevreVar haritalarında.
+        /// <summary>Her yanmada giden can; yanma AsitAraligi'nda bir işler.</summary>
+        public int AsitOyuncuHasari = 4;
+        public int AsitBocekHasari = 7;
+        public float AsitAraligi = 0.5f;
+        /// <summary>Oyuncu bu süreden kısa kalırsa yanmaz.</summary>
+        public float AsitOyuncuPayi = 0.25f;
+        /// <summary>Güçlü itmeyle aside düşen böceğin aldığı ek hasar.</summary>
+        public int AsitItmeHasari = 20;
+        public int AsitSicramaHasari = 8;
+        public float AsitSicramaYaricap = 1.7f;
+        public float AsitBonusBekleme = 2f;
+        public float MantarYaricap = 0.7f;
+        public float MantarBekleme = 3f;
+        public float MantarHizi = 13f;
+        /// <summary>Fırlatılan böcek indiği yerde bu kadar sersem kalır.</summary>
+        public float MantarSersem = 0.6f;
+        public float KopruGecikme = 0.6f;
+        public float SandikSuresi = 1.2f;
+        public float SandikErisim = 1.7f;
+        /// <summary>Uzaklaşınca dolan sürenin saniyede boşalan kısmı.</summary>
+        public float SandikBosalma = 2f;
+        public int SandikPoleni = 40;
+        /// <summary>Lanet: fener konisi sefer sonuna kadar bu oranda kalır.</summary>
+        public float LanetFenerCarpani = 0.75f;
+        public float KoseIsikSuresi = 1f;
+        /// <summary>Köşe bu kadar ışık alınca menzilli silah hedefsizken ona da ateş eder.</summary>
+        public float KoseAtisPayi = 0.35f;
+        public float KoseYaricap = 0.6f;
+        public int KosePoleni = 10;
+        public int KoseXp = 6;
+
         // Kısa dokunma önceliği: kurallar.json "focus" (test kilitler).
         public float OncelikSuresi = 2f;
         public float OncelikDokunmaPayi = 0.9f;

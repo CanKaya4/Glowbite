@@ -132,7 +132,7 @@ namespace Glowbite.Simulasyon
                 return;
             }
             // Hücum ederken veya fener parlarken saklanılmaz.
-            if (icinde != null && icinde.Hazir && !HucumSuruyor && !ParlamaSuruyor) Gizlen(icinde, olaylar);
+            if (icinde != null && icinde.Hazir && !HucumSuruyor && !UcusSuruyor && !ParlamaSuruyor) Gizlen(icinde, olaylar);
             else if (!yaninda) SonGorulen = OyuncuKonum;
         }
 
@@ -255,7 +255,7 @@ namespace Glowbite.Simulasyon
             float uzak = ara.Uzunluk;
             if (uzak < 0.15f || itiliyor) return;
             SimVektor2 yon = ara / uzak;
-            if (Engeller.Count > 0 && !HatAcik(d.Konum, hedef, d.Yaricap) && _akis.YonBul(d.Konum, out SimVektor2 akis)) yon = akis;
+            if (Engeller.Count > 0 && !HatAcik(d.Konum, hedef, d.Yaricap) && AkisYonu(d.Konum, out SimVektor2 akis)) yon = akis;
             d.BakinisYon = YoneDon(d.BakinisYon, yon, (d.Tur == DusmanTuru.Kabuk ? Sabitler.KabukDonusDerece : 420f) * dt);
             SimVektor2 yer = EngellerdenCikar(d.Konum + (yon * (d.Hiz * pay * YavaslatmaCarpani(d) * RitimCarpani(d)) + Ayrilma(d)) * dt, d.Yaricap);
             if (Gizli) yer = EngellerdenCikar(DairedenCikar(yer, _gizliCali.Konum, Sabitler.CaliYaricap + d.Yaricap), d.Yaricap);
