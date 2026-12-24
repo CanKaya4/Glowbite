@@ -9,7 +9,7 @@ using UnityEngine.Rendering.Universal;
 namespace Glowbite.Editor
 {
     /// <summary>
-    /// CamSera_Savas çevresi: el boyaması zemin, sera duvarları, bitki adaları, ışık ve sis.
+    /// CamSera_Savas çevresi: karo zemin, sera duvarları, bitki adaları, ışık ve sis.
     /// Engel konumu ve yarıçapı SektorHaritasi.FideTezgahi() verisinden gelir; saksı kümesi çarpışma
     /// dairesini doldurur. Paket dosyalarına dokunmaz, URP kopya materyal kullanır.
     /// </summary>
@@ -20,7 +20,6 @@ namespace Glowbite.Editor
         private const string Bahce = "Assets/MamkinEnthusiast/3D Mini Garden Props/Prefabs/";
         private const string BahceDoku = "Assets/MamkinEnthusiast/3D Mini Garden Props/Textures/TextureAtlas.png";
         private const string Doga = "Assets/Glowbite/External3D/NatureMegaKit/";
-        private const string Boyama = "Assets/Yarvisoft/Free Textures/Textures/";
         private const string Yerel = "Assets/Glowbite/External3D/Local3D/Savas06/";
         private const string SavasMat = "Assets/Glowbite/Materials/Savas06/";
         private const string Mat = "Assets/Glowbite/Materials/CamSera/";
@@ -30,10 +29,10 @@ namespace Glowbite.Editor
         private const float DuvarX = 15f, DuvarZ = 17.5f;
         private const float DuvarYariKalinlik = 0.34f, KoseBoyu = 1.13f;
         private const float YuksekOlcek = 1.2f, AlcakOlcek = 0.4f;
-        private const float ZeminParca = 5f, TasDoseme = 5f, BakirDoseme = 3.4f;
+        private const float ZeminParca = 5f;
         private const float KenarPayi = 0.75f;
-        // Dinlenen bakır hat: 14 cm'lik koyu tel ve onu zemine gömen, zeminden az koyu oluk (yarı genişlik).
-        private const float TelYari = 0.07f, OlukYari = 0.10f, JeneratorBilezik = 0.92f;
+        // Dinlenen bakır hat: 11 cm genişlikte yarım boru ve onu zemine gömen koyu oluk. Tepesi uyarı çizgilerinin (4,5 cm) altındadır.
+        private const float BoruYari = 0.055f, BoruYukseklik = 0.034f, OlukYari = 0.085f, JeneratorBilezik = 0.92f;
 
         private static readonly Color Amber = new Color32(0xFF, 0xB6, 0x45, 0xFF);
 
@@ -68,31 +67,57 @@ namespace Glowbite.Editor
 
         // ---------------------------------------------------------------- Materyaller
 
-        private static void MateryalleriHazirla()
+        /// <summary>Zemin ve dekorun mat paleti. Doku yalnız renk verir; normal map, kir ve parlama yoktur.</summary>
+        public static void MateryalleriHazirla()
         {
-            // Sakin arduvaz: doku ortalamasına çekilir, karakterler ve uyarı çizgileri öne çıkar.
-            SakinZemin("Mat_CamSera_TapinakTasi", Boyama + "free_templeStone_diff.png", new Color(0.27f, 0.39f, 0.46f), 0.2f);
-            Lit("Mat_CamSera_GeceTasi", Boyama + "free_templeStone_diff.png", new Color(0.24f, 0.36f, 0.42f), new Color(0.008f, 0.022f, 0.030f));
-            BakirPlaka();
-            SakinZemin("Mat_CamSera_BakirCerceve", Boyama + "free_templeStone_diff.png", new Color(0.20f, 0.30f, 0.35f), 0.2f);
+            // Koyu petrol-arduvaz karo: düşük kontrast, ince derz. Karakterler ve uyarı çizgileri öne çıkar.
+            Karo("Mat_CamSera_KaroZemin", new Color(0.215f, 0.335f, 0.335f), new Color(0.105f, 0.185f, 0.200f), new Color(5.2f, 3.3f, 1.25f));
+            Karo("Mat_CamSera_KaroDis", new Color(0.120f, 0.207f, 0.215f), new Color(0.070f, 0.133f, 0.148f), Color.black);
+            BakirMateryalleri();
 
-            Material metal = Lit("Mat_CamSera_SeraMetal", SeraDoku, new Color(0.78f, 1.00f, 1.00f), Color.black);
+            Material metal = Mat3B("Mat_CamSera_SeraMetal", SeraDoku, new Color(0.62f, 0.84f, 0.86f), 0f, 0.8f);
             Material cam = Lit("Mat_CamSera_SeraCam", SeraDoku, new Color(0.70f, 1.00f, 1.00f, 0.46f), new Color(0.05f, 0.16f, 0.18f));
             Saydam(cam);
-            Material bahce = Lit("Mat_CamSera_Bahce", BahceDoku, new Color(0.90f, 0.92f, 0.92f), Color.black);
-            Lit("Mat_CamSera_Toprak", BahceDoku, new Color(1.35f, 1.40f, 1.25f), new Color(0.012f, 0.012f, 0.010f));
-            Material yaprak = Lit("Mat_CamSera_Yaprak", Doga + "Textures/Leaves.png", new Color(0.95f, 1.05f, 0.92f), new Color(0.012f, 0.030f, 0.022f));
+            Material bahce = Mat3B("Mat_CamSera_Bahce", BahceDoku, new Color(0.86f, 0.90f, 0.90f), 0f, 0.85f);
+            Mat3B("Mat_CamSera_Toprak", BahceDoku, new Color(1.10f, 1.10f, 1.05f), 0f, 0.7f);
+            Material yaprak = Mat3B("Mat_CamSera_Yaprak", Doga + "Textures/Leaves.png", new Color(0.72f, 0.98f, 0.84f), 2f, 0.85f);
             Kesim(yaprak);
-            Kesim(Lit("Mat_CamSera_YaprakGece", Doga + "Textures/Leaves.png", new Color(0.26f, 0.44f, 0.46f), new Color(0.004f, 0.014f, 0.018f)));
-            Material cicek = Lit("Mat_CamSera_Cicek", Doga + "Textures/Flowers.png", new Color(0.96f, 0.94f, 0.94f), Color.black);
+            Kesim(Mat3B("Mat_CamSera_YaprakGece", Doga + "Textures/Leaves.png", new Color(0.22f, 0.40f, 0.42f), 2f, 0.7f));
+            Material cicek = Mat3B("Mat_CamSera_Cicek", Doga + "Textures/Flowers.png", new Color(0.92f, 0.92f, 0.92f), 1f, 0.9f);
             Kesim(cicek);
-            Material yol = Lit("Mat_CamSera_TasYol", Doga + "Textures/PathRocks_Diffuse.png", new Color(0.66f, 0.80f, 0.82f), Color.black);
+            Material yol = Mat3B("Mat_CamSera_TasYol", Doga + "Textures/PathRocks_Diffuse.png", new Color(0.30f, 0.42f, 0.46f), 4f, 0.3f);
+            // Gömülü taş zeminle aynı aileden, yalnız bir ton açık.
+            yol.SetFloat("_TekRenk", 0.8f);
 
             _esleme = new Dictionary<string, Material>
             {
                 { "Cosmic_Retro", metal }, { "Cosmic_Retro_Opacity", cam }, { "GardenPropsMaterial", bahce },
                 { "Leaves", yaprak }, { "Flowers", cicek }, { "PathRocks", yol }
             };
+        }
+
+        private static Material Mat3B(string ad, string doku, Color renk, float yumusat, float doygunluk)
+        {
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(doku);
+            if (t == null) Debug.LogError("CamSera: doku yok, paket eksik: " + doku);
+            return Savas08LowPolyKurucu.MatYuzey(Mat + ad + ".mat", t, renk, yumusat, doygunluk);
+        }
+
+        private static void Karo(string ad, Color tas, Color derz, Color fener)
+        {
+            string yol = Mat + ad + ".mat";
+            Shader s = Shader.Find("Glowbite/KaroZemin");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+            if (m == null) { m = new Material(s); AssetDatabase.CreateAsset(m, yol); }
+            m.shader = s;
+            m.SetColor("_BaseColor", tas);
+            m.SetColor("_DerzRenk", derz);
+            m.SetColor("_FenerRenk", fener);
+            m.SetFloat("_Karo", 1.6f);
+            m.SetFloat("_Derz", 0.022f);
+            m.SetFloat("_TonFarki", 0.07f);
+            m.SetFloat("_Smoothness", 0.2f);
+            EditorUtility.SetDirty(m);
         }
 
         private static Material Lit(string ad, string doku, Color renk, Color isima)
@@ -117,16 +142,6 @@ namespace Glowbite.Editor
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;
-        }
-
-        private static void SakinZemin(string ad, string doku, Color renk, float kontrast)
-        {
-            Material m = Lit(ad, doku, renk, Color.black);
-            m.shader = Shader.Find("Glowbite/SakinZemin");
-            m.shaderKeywords = System.Array.Empty<string>();
-            m.SetColor("_BaseColor", renk);
-            m.SetFloat("_Kontrast", kontrast);
-            EditorUtility.SetDirty(m);
         }
 
         private static void Kesim(Material m)
@@ -155,43 +170,64 @@ namespace Glowbite.Editor
 
         // ---------------------------------------------------------------- Zemin
 
-        private static void BakirPlaka() =>
-            Lit("Mat_CamSera_BakirPlaka", Boyama + "free_copperPlates_diff.png", new Color(0.46f, 0.29f, 0.19f), Color.black);
-
-        /// <summary>Yalnız bakır tel: mesh'ler yerinde yeniden yazılır, sahnedeki bağlar değişmez.</summary>
-        public static void BakirHatlariYenile(SektorHaritasi h)
+        private static void BakirMateryalleri()
         {
-            BakirPlaka();
-            for (int i = 0; i < h.BakirHatlar.Length; i++)
+            Material boru = Savas08LowPolyKurucu.MatYuzey(Mat + "Mat_CamSera_BakirPlaka.mat", null, new Color(0.86f, 0.46f, 0.27f), 0f, 1f);
+            // Boru parlaktır ama yanmaz: kuşatma uyarısının amber ışıltısı dinlenen hattan ayrı kalır.
+            boru.SetFloat("_Smoothness", 0.45f);
+            boru.SetFloat("_LosTaban", 0.16f);
+            boru.SetColor("_EmissionColor", new Color(0.055f, 0.020f, 0.007f));
+            Savas08LowPolyKurucu.MatYuzey(Mat + "Mat_CamSera_BakirCerceve.mat", null, new Color(0.090f, 0.155f, 0.185f), 0f, 1f);
+        }
+
+        /// <summary>Zemin ve ışık katmanını yeniden kurar; duvar, dekor ve çarpışma nesnelerine dokunmaz.</summary>
+        public static void ZeminVeIsikYenile()
+        {
+            foreach (string ad in new[] { "Katman_Zemin", "Katman_ZeminIsigi" })
             {
-                MeshKaydet($"CamSera_BakirCerceve_{i}", SeritMesh(h.BakirHatlar[i], OlukYari));
-                MeshKaydet($"CamSera_BakirPlaka_{i}", SeritMesh(h.BakirHatlar[i], TelYari));
+                GameObject eski = GameObject.Find(ad);
+                if (eski != null) Object.DestroyImmediate(eski);
             }
-            MeshKaydet("CamSera_JeneratorCerceve", BilezikMesh(h.Jenerator, JeneratorBilezik, OlukYari));
-            MeshKaydet("CamSera_JeneratorPlaka", BilezikMesh(h.Jenerator, JeneratorBilezik, TelYari));
+            MateryalleriHazirla();
+            SektorHaritasi h = SektorHaritasi.FideTezgahi();
+            ZeminKur(h, new GameObject("Katman_Zemin").transform);
+            IsikKur(h, new GameObject("Katman_ZeminIsigi").transform);
         }
 
         private static void ZeminKur(SektorHaritasi h, Transform kok)
         {
-            Mesh parca = MeshKaydet("CamSera_ZeminParca", KareMesh(ZeminParca, ZeminParca / TasDoseme));
-            Mesh disParca = MeshKaydet("CamSera_DisZeminParca", KareMesh(ZeminParca * 2f, ZeminParca * 2f / TasDoseme));
+            Mesh parca = MeshKaydet("CamSera_ZeminParca", KareMesh(ZeminParca));
+            Mesh disParca = MeshKaydet("CamSera_DisZeminParca", KareMesh(ZeminParca * 2f));
 
             // Parçalar küçük tutulur: her biri en çok 4 nokta ışığı alır ve görünmeyen kısmı elenir.
             for (float z = -DuvarZ + 2.5f; z < DuvarZ; z += ZeminParca)
                 for (float x = -DuvarX + 2.5f; x < DuvarX; x += ZeminParca)
-                    Yuzey(kok, $"Tas_{x:0.#}_{z:0.#}", new Vector3(x, 0f, z), parca, "Mat_CamSera_TapinakTasi");
+                    Yuzey(kok, $"Tas_{x:0.#}_{z:0.#}", new Vector3(x, 0f, z), parca, "Mat_CamSera_KaroZemin");
             for (int z = -4; z <= 4; z++)
                 for (int x = -4; x <= 4; x++)
-                    Yuzey(kok, $"Dis_{x}_{z}", new Vector3(x * 10f, -0.06f, z * 10f), disParca, "Mat_CamSera_GeceTasi");
+                    Yuzey(kok, $"Dis_{x}_{z}", new Vector3(x * 10f, -0.06f, z * 10f), disParca, "Mat_CamSera_KaroDis");
 
-            // Sönük ince tel; kuşatmanın son saniyelerinde aynı tel BakirHatGorunumu ile parlar.
+            // Yarım gömülü ince bakır boru; kuşatmanın son saniyelerinde aynı hat BakirHatGorunumu ile parlar.
             for (int i = 0; i < h.BakirHatlar.Length; i++)
             {
-                Yuzey(kok, $"BakirCerceve_{i}", Vector3.up * 0.004f, MeshKaydet($"CamSera_BakirCerceve_{i}", SeritMesh(h.BakirHatlar[i], OlukYari)), "Mat_CamSera_BakirCerceve");
-                Yuzey(kok, $"BakirPlaka_{i}", Vector3.up * 0.008f, MeshKaydet($"CamSera_BakirPlaka_{i}", SeritMesh(h.BakirHatlar[i], TelYari)), "Mat_CamSera_BakirPlaka");
+                var hat = new List<Vector2>();
+                foreach (SimVektor2 p in h.BakirHatlar[i]) hat.Add(V(p));
+                BoruKoy(kok, i.ToString(), hat, false);
             }
-            Yuzey(kok, "JeneratorCerceve", Vector3.up * 0.005f, MeshKaydet("CamSera_JeneratorCerceve", BilezikMesh(h.Jenerator, JeneratorBilezik, OlukYari)), "Mat_CamSera_BakirCerceve");
-            Yuzey(kok, "JeneratorPlaka", Vector3.up * 0.010f, MeshKaydet("CamSera_JeneratorPlaka", BilezikMesh(h.Jenerator, JeneratorBilezik, TelYari)), "Mat_CamSera_BakirPlaka");
+            const int N = 32;
+            var halka = new List<Vector2>();
+            for (int i = 0; i < N; i++)
+            {
+                float a = i * Mathf.PI * 2f / N;
+                halka.Add(V(h.Jenerator) + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * JeneratorBilezik);
+            }
+            BoruKoy(kok, "Jenerator", halka, true);
+        }
+
+        private static void BoruKoy(Transform kok, string ad, List<Vector2> hat, bool kapali)
+        {
+            Yuzey(kok, "BakirCerceve_" + ad, Vector3.up * 0.004f, MeshKaydet("CamSera_BakirCerceve_" + ad, BoruMesh(hat, kapali, OlukYari, 0f, false)), "Mat_CamSera_BakirCerceve");
+            Yuzey(kok, "BakirPlaka_" + ad, Vector3.up * 0.006f, MeshKaydet("CamSera_BakirPlaka_" + ad, BoruMesh(hat, kapali, BoruYari, BoruYukseklik, !kapali)), "Mat_CamSera_BakirPlaka");
         }
 
         private static void Yuzey(Transform kok, string ad, Vector3 konum, Mesh mesh, string mat)
@@ -207,64 +243,60 @@ namespace Glowbite.Editor
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
         }
 
-        private static Mesh KareMesh(float boy, float uv)
+        private static Mesh KareMesh(float boy)
         {
             float y = boy * 0.5f;
             return MeshYap(
                 new[] { new Vector3(-y, 0f, -y), new Vector3(-y, 0f, y), new Vector3(y, 0f, y), new Vector3(y, 0f, -y) },
-                new[] { Vector2.zero, new Vector2(0f, uv), new Vector2(uv, uv), new Vector2(uv, 0f) },
                 new[] { 0, 1, 2, 0, 2, 3 });
         }
 
-        // Dünya düzlemi UV'si kullanılır; üst üste binen şeritlerde desen kesintisiz sürer.
-        private static Mesh SeritMesh(SimVektor2[] hat, float yari)
+        // Yarım boru: kesit soldan sağa beş köşedir. Yükseklik sıfırsa düz oluk olur. Bilezikler dönüşleri ve uçları kapatır.
+        private static Mesh BoruMesh(List<Vector2> hat, bool kapali, float yari, float yukseklik, bool bilezik)
         {
+            int kesit = yukseklik > 0f ? 5 : 2, n = hat.Count;
             var v = new List<Vector3>();
             var t = new List<int>();
-            for (int i = 0; i < hat.Length; i++)
+            for (int i = 0; i < n; i++)
             {
-                Vector2 p = V(hat[i]);
-                Vector2 once = i > 0 ? (p - V(hat[i - 1])).normalized : (V(hat[1]) - p).normalized;
-                Vector2 sonra = i < hat.Length - 1 ? (V(hat[i + 1]) - p).normalized : once;
+                Vector2 p = hat[i];
+                Vector2 once = i > 0 || kapali ? (p - hat[(i + n - 1) % n]).normalized : (hat[1] - p).normalized;
+                Vector2 sonra = i < n - 1 || kapali ? (hat[(i + 1) % n] - p).normalized : once;
                 Vector2 n1 = new Vector2(-once.y, once.x), n2 = new Vector2(-sonra.y, sonra.x);
                 Vector2 orta = (n1 + n2).normalized;
-                Vector2 kay = orta * (yari / Mathf.Max(0.5f, Vector2.Dot(orta, n1)));
-                v.Add(new Vector3(p.x + kay.x, 0f, p.y + kay.y));
-                v.Add(new Vector3(p.x - kay.x, 0f, p.y - kay.y));
-                if (i == 0) continue;
-                int k = i * 2;
-                t.AddRange(new[] { k - 2, k, k - 1, k, k + 1, k - 1 });
+                Vector2 yan = orta / Mathf.Max(0.5f, Vector2.Dot(orta, n1));
+                for (int k = 0; k < kesit; k++)
+                {
+                    float a = Mathf.PI * k / (kesit - 1);
+                    Vector2 q = p + yan * (Mathf.Cos(a) * yari);
+                    v.Add(new Vector3(q.x, Mathf.Sin(a) * yukseklik, q.y));
+                }
+                if (i == n - 1 && !kapali) continue;
+                int bu = i * kesit, ileri = (i + 1) % n * kesit;
+                for (int k = 0; k < kesit - 1; k++)
+                    t.AddRange(new[] { bu + k, ileri + k, bu + k + 1, ileri + k, ileri + k + 1, bu + k + 1 });
             }
-            return MeshYap(v.ToArray(), DuzlemUv(v), t.ToArray());
+            if (bilezik) foreach (Vector2 p in hat) Bilezik(v, t, p, yari * 1.9f, yukseklik + 0.004f);
+            return MeshYap(v.ToArray(), t.ToArray());
         }
 
-        private static Mesh BilezikMesh(SimVektor2 merkez, float r, float yari)
+        // Sekizgen alçak somun; üst ve yan yüzler ayrı köşelidir, kenarı keskin okunur.
+        private static void Bilezik(List<Vector3> v, List<int> t, Vector2 p, float r, float y)
         {
-            const int N = 48;
-            var v = new List<Vector3>();
-            var t = new List<int>();
+            const int N = 8;
             for (int i = 0; i < N; i++)
             {
-                float a = i * Mathf.PI * 2f / N;
-                Vector3 yon = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)), m = new Vector3(merkez.X, 0f, merkez.Y);
-                v.Add(m + yon * (r + yari));
-                v.Add(m + yon * (r - yari));
-                int k = i * 2, s = (i + 1) % N * 2;
-                t.AddRange(new[] { k, s, k + 1, s, s + 1, k + 1 });
+                float a0 = i * Mathf.PI * 2f / N, a1 = (i + 1) * Mathf.PI * 2f / N;
+                Vector3 u0 = new Vector3(p.x + Mathf.Sin(a0) * r, y, p.y + Mathf.Cos(a0) * r), u1 = new Vector3(p.x + Mathf.Sin(a1) * r, y, p.y + Mathf.Cos(a1) * r);
+                int k = v.Count;
+                v.AddRange(new[] { new Vector3(p.x, y, p.y), u0, u1, u1, u0, new Vector3(u0.x, 0f, u0.z), new Vector3(u1.x, 0f, u1.z) });
+                t.AddRange(new[] { k, k + 1, k + 2, k + 3, k + 4, k + 5, k + 3, k + 5, k + 6 });
             }
-            return MeshYap(v.ToArray(), DuzlemUv(v), t.ToArray());
         }
 
-        private static Vector2[] DuzlemUv(List<Vector3> v)
+        private static Mesh MeshYap(Vector3[] v, int[] t)
         {
-            var uv = new Vector2[v.Count];
-            for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(v[i].x, v[i].z) / BakirDoseme;
-            return uv;
-        }
-
-        private static Mesh MeshYap(Vector3[] v, Vector2[] uv, int[] t)
-        {
-            var m = new Mesh { vertices = v, uv = uv, triangles = t };
+            var m = new Mesh { vertices = v, triangles = t };
             m.RecalculateNormals();
             m.RecalculateBounds();
             return m;
@@ -279,7 +311,6 @@ namespace Glowbite.Editor
             // CopySerialized ekran kartındaki eski köşeleri bırakır; içerik yeniden yazılır.
             m.Clear();
             m.vertices = yeni.vertices;
-            m.uv = yeni.uv;
             m.triangles = yeni.triangles;
             m.RecalculateNormals();
             m.RecalculateBounds();
@@ -596,7 +627,7 @@ namespace Glowbite.Editor
             float x = h.YariGenislik + KenarPayi, z = h.YariDerinlik + KenarPayi;
             for (int i = 0; i < IsikliFenerler.Length; i++)
             {
-                FenerKoy(kok, $"Lamba_{i}", IsikliFenerler[i], i * 35f, 1.55f);
+                FenerKoy(kok, $"Lamba_{i}", IsikliFenerler[i], i * 35f, 1.55f, 0f);
                 NoktaIsik(kok, $"LambaIsik_{i}", new Vector3(IsikliFenerler[i].x, 1.9f, IsikliFenerler[i].y), Savas06AtmosferKurucu.FenerSiddet, 7f);
             }
             NoktaIsik(kok, "JeneratorIsik", new Vector3(h.Jenerator.X, 1.7f, h.Jenerator.Y), Savas06AtmosferKurucu.JeneratorSiddet, 7f);
@@ -614,8 +645,8 @@ namespace Glowbite.Editor
         {
             GameObject go = YerelKoy("Lamba", kok, new Vector3(p.x, 0f, p.y), donus, Vector3.one * olcek);
             go.name = ad;
-            Havuz(kok, "Havuz_" + ad, new Vector3(p.x, 0.016f, p.y), 7.4f * havuz, "MatSavas06_ZeminIsikHavuzu");
-            Havuz(kok, "Merkez_" + ad, new Vector3(p.x, 0.019f, p.y), 3.2f * havuz, "MatSavas06_ZeminIsikMerkez");
+            // Gerçek nokta ışığı olan fenerin altında disk yoktur; zemini ışığın kendisi boyar.
+            if (havuz > 0f) Havuz(kok, "Merkez_" + ad, new Vector3(p.x, 0.019f, p.y), 3f * havuz, "MatSavas06_ZeminIsikMerkez");
         }
 
         private static void NoktaIsik(Transform kok, string ad, Vector3 yer, float siddet, float menzil)

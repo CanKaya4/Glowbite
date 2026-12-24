@@ -31,6 +31,7 @@ namespace Glowbite.Editor
 
         public static Sprite Kart => Yukle("Assets/Glowbite/Art/UI/GorselV2/UI_Yuvarlak_Kart.png");
         public static Sprite AvatarPortre => Yukle("Assets/Glowbite/Art/UI/GorselV2/UI_Avatar_Mira.png");
+        public static Sprite Parilti => Yukle(Klasor + "/UI_V3_SkilParilti.png");
         public static Sprite Ikon(string ad) => Yukle($"{Menu01}/Ikonlar/{ad}.png");
         public static Sprite SecimSprite(string ad) => Yukle($"{Secim}/UI_Secim_{ad}.png");
 

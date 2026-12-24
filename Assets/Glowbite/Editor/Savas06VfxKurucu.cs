@@ -49,9 +49,7 @@ namespace Glowbite.Editor
 
             var so = new SerializedObject(vfx);
             Bagla(so, "savurmaFx", Uret("Vfx_Savurma", Slash, SavurmaAyarla));
-            Bagla(so, "isabetFx", Uret("Vfx_Isabet", Hit + "Hit_02.prefab", g => { Sil(g, "Haze Flash"); Olcekle(g, 2.4f); Boya(g, new Color(1f, 0.93f, 0.72f, 1f)); }));
-            Bagla(so, "agirIsabetFx", Uret("Vfx_AgirIsabet", Hit + "Hit_01.prefab", g => { Sil(g, "Smoke"); Olcekle(g, 3f); }));
-            Bagla(so, "olumFx", Uret("Vfx_Olum", Quick + "vfx_Impact_01.prefab", g => { Sil(g, "Darkback"); TekAtim(g, 0.5f); }));
+            VurusEfektleri(so);
             Bagla(so, "namluFx", Uret("Vfx_Namlu", Quick + "vfx_MuzzleFlash_01.prefab", g => TekAtim(g, 0.3f)));
             Bagla(so, "kalkanFx", Uret("Vfx_Kalkan", Quick + "vfx_Shield_01.prefab", KalkanAyarla));
             AlanEfektleri(so);
@@ -67,6 +65,14 @@ namespace Glowbite.Editor
             EditorSceneManager.MarkSceneDirty(sahne);
             EditorSceneManager.SaveScene(sahne);
             Debug.Log("VFX_BAGLANDI");
+        }
+
+        /// <summary>İsabet ve ölüm: kısa, küçük ve keskin. Paketin pus, duman ve uzun süren parlama katmanları yerde leke bıraktığı için yoktur.</summary>
+        public static void VurusEfektleri(SerializedObject so)
+        {
+            Bagla(so, "isabetFx", Uret("Vfx_Isabet", Hit + "Hit_02.prefab", g => { Sil(g, "Haze Flash", "Particles"); Olcekle(g, 1.7f); Boya(g, new Color(1f, 0.93f, 0.72f, 1f)); }));
+            Bagla(so, "agirIsabetFx", Uret("Vfx_AgirIsabet", Hit + "Hit_01.prefab", g => { Sil(g, "Smoke", "Smoke Flash"); Olcekle(g, 2.2f); }));
+            Bagla(so, "olumFx", Uret("Vfx_Olum", Quick + "vfx_Impact_01.prefab", g => { Sil(g, "Darkback", "BrightHold"); TekAtim(g, 0.5f); Olcekle(g, 0.6f); }));
         }
 
         /// <summary>Tohum Asası ve Işık Kapanı'nın yeşil arkı; diğer sınıflar mevcut efektleri kullanır.</summary>
@@ -422,7 +428,7 @@ namespace Glowbite.Editor
                 ikon.transform.SetParent(kutu.transform, false);
                 if (maske.name == "IkonMaske") Object.DestroyImmediate(maske.gameObject);
                 ikon.preserveAspect = true;
-                Doldur(ikon.rectTransform, 40f);
+                Doldur(ikon.rectTransform, 30f);
             }
         }
 
@@ -445,7 +451,6 @@ namespace Glowbite.Editor
             for (int i = 0; i < yollar.Length; i++)
                 dizi.GetArrayElementAtIndex(i).objectReferenceValue = Savas06SinifKurucu.OzelIkon(yollar[i]);
             RozetKur(so);
-            Bagla(so, "seviyeYildizi", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Skyden_Games/Free_Casual_GUI/Demo/Sprites/Colored Vectors/Star.png"));
             so.ApplyModifiedPropertiesWithoutUndo();
         }
     }

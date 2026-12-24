@@ -28,6 +28,6 @@ Material:
     - _Inner: 0
     - _Outer: 0.46
     m_Colors:
-    - _BaseColor: {r: 1.15, g: 0.64, b: 0.18, a: 0.42}
+    - _BaseColor: {r: 1, g: 0.66, b: 0.26, a: 0.2}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

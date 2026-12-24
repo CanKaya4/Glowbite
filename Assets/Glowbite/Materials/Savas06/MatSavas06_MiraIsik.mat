@@ -8,13 +8,13 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: MatSavas06_MiraIsik
-  m_Shader: {fileID: 4800000, guid: 9dc4d50432cfed84787aeb8264ebeba4, type: 3}
+  m_Shader: {fileID: 4800000, guid: 130ae8ee8514e054fbb829553497c6e4, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
@@ -33,14 +33,24 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
+    - _Cull: 2
+    - _Cutoff: 0.4
+    - _DokuOrta: 0.12
+    - _Doygunluk: 1.1
     - _GroundDarken: 0
+    - _LosTaban: 0.4
     - _RimPower: 3
     - _RimStrength: 0.1
     - _ShadowSmoothness: 0.45
     - _ShadowThreshold: 0.15
+    - _SicakEsik: 0
+    - _Smoothness: 0.2
+    - _TekRenk: 0
+    - _Yumusat: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 0.42, g: 0.42, b: 0.38, a: 1}
+    - _EmissionColor: {r: 0.55, g: 0.55, b: 0.5, a: 1}
     - _RimColor: {r: 0.54901963, g: 0.91764706, b: 0.83137256, a: 1}
     - _ShadowColor: {r: 0.75, g: 0.78, b: 0.82, a: 1}
   m_BuildTextureStacks: []

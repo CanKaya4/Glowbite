@@ -8,38 +8,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 1050184701036373541, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
-      propertyPath: m_SortingOrder
-      value: -1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4350626446691684778, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
-      propertyPath: playOnAwake
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4350626446691684778, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
-      propertyPath: scalingMode
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4350626446691684778, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
-      propertyPath: InitialModule.startSize.scalar
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 4350626446691684778, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
-      propertyPath: InitialModule.startSpeed.scalar
-      value: 7.745967
-      objectReference: {fileID: 0}
-    - target: {fileID: 4350626446691684778, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
-      propertyPath: InitialModule.startSize.minScalar
-      value: 0.24000001
-      objectReference: {fileID: 0}
-    - target: {fileID: 4350626446691684778, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
-      propertyPath: InitialModule.startColor.maxColor.b
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 4350626446691684778, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
-      propertyPath: InitialModule.startColor.maxColor.g
-      value: 0.93
-      objectReference: {fileID: 0}
     - target: {fileID: 4664980042958797330, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
       propertyPath: playOnAwake
       value: 0
@@ -50,11 +18,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4664980042958797330, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
       propertyPath: InitialModule.startSize.scalar
-      value: 0.24000001
+      value: 0.17
       objectReference: {fileID: 0}
     - target: {fileID: 4664980042958797330, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
       propertyPath: InitialModule.startSpeed.scalar
-      value: 7.745967
+      value: 6.5192027
       objectReference: {fileID: 0}
     - target: {fileID: 4664980042958797330, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
       propertyPath: InitialModule.startColor.maxColor.b
@@ -82,7 +50,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5024009746357069192, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
       propertyPath: InitialModule.startSize.scalar
-      value: 2.4
+      value: 1.7
       objectReference: {fileID: 0}
     - target: {fileID: 5024009746357069192, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
       propertyPath: InitialModule.startColor.maxColor.b
@@ -142,6 +110,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
+    - {fileID: 1769347448459088068, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
     - {fileID: 4794796692778296956, guid: ec3f674830402cc45bce805cf6493db7, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []

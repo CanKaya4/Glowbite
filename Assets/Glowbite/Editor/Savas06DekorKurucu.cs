@@ -49,20 +49,22 @@ namespace Glowbite.Editor
             so.FindProperty("sapmaDerece").floatValue = s.GorusSapma;
             // Odak 0,3 birim yukarıdadır; yerdeki görüş merkezi bu kadar ileri düşer.
             so.FindProperty("odakZOfset").floatValue = s.GorusIleri - 0.3f / Mathf.Tan(48f * Mathf.Deg2Rad);
-            so.FindProperty("mesafe").floatValue = 30f;
+            // Dar açı, uzak kamera: izometrik maket hissi. Görüş genişliği ve zemin aralığı değişmez.
+            so.FindProperty("ortografikKullan").boolValue = false;
+            so.FindProperty("fov").floatValue = 24f;
             so.FindProperty("sinirKisitla").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
             kamera.HedefeAnindaOdaklan();
         }
 
-        /// <summary>Kasa ve yuva görünümünü bağlar. Kasanın yer tutucusu mevcut sandıktır; yuva modelsizdir.</summary>
+        /// <summary>Kasa ve yuva görünümünü bağlar. Kasa mat kiremit tonlu sandıktır; yuva modelsizdir.</summary>
         public static void SektorBagla(Savas3DOyunKontrolcu ctrl)
         {
             var g = ctrl.GetComponent<SektorGorunumu>();
             if (g == null) g = ctrl.gameObject.AddComponent<SektorGorunumu>();
             var so = new SerializedObject(g);
             so.FindProperty("geciciKasa").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + "Sandik.fbx");
-            so.FindProperty("geciciKasaMat").objectReferenceValue = Savas06MimariKurucu.Turev("MatSavas06_KirmiziKasa", "MatSavas06_BitPalet", new Color(1.7f, 0.30f, 0.26f, 1f));
+            so.FindProperty("geciciKasaMat").objectReferenceValue = Savas08LowPolyKurucu.KasaMateryali();
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var c = new SerializedObject(ctrl);

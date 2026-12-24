@@ -13,7 +13,8 @@ namespace Glowbite.Sunum
         private const float AkisSuresi = 0.3f;
         private const int UcNokta = 10;
         private const int OkSayisi = 3;
-        private const float Yukseklik = 0.02f;
+        // Yarım gömülü bakır borunun (menü 12) hemen üstü.
+        private const float Yukseklik = 0.046f;
         // Kenarı sönen doku yüzünden görünen çekirdek bunun yaklaşık yarısıdır.
         private const float HatGenislik = 0.18f;
         private const float AkisDongusu = 1.3f;

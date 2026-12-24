@@ -4,13 +4,16 @@ using UnityEngine;
 namespace Glowbite.Sunum
 {
     /// <summary>
-    /// Mira'nın fener konisi: bir Spot Light ve tek çizimlik ışık mesh'i (zemin + iki hava katmanı).
+    /// Mira'nın fener konisi: bir Spot Light ve tek çizimlik hava huzmesi ve içinde
+    /// yüzen altın toz. Yerdeki temiz kama KaroZemin shader'ında çizilir; değerlerini buradan alır.
     /// Yön, açı ve menzil simülasyondan okunur; ışık vurulabilen alanın kenarına doğru yumuşakça söner.
     /// </summary>
     public sealed class FenerGorunumu : MonoBehaviour
     {
         [SerializeField] private Light spot;
         [SerializeField] private Material koniMat;
+        [Tooltip("Koninin içinde 8–12 altın toz tanesi")]
+        [SerializeField] private ParticleSystem toz;
 
         // Spot, Mira'nın arkasından ve üstünden bakar: yakın zemin yanmaz, ışık lekesi koninin içine oturur.
         private const float SpotGeri = 3f, SpotYukseklik = 5f, SpotOdak = 4.2f;
@@ -23,6 +26,8 @@ namespace Glowbite.Sunum
         private static readonly int YariAciId = Shader.PropertyToID("_YariAci");
         private static readonly int MenzilId = Shader.PropertyToID("_Menzil");
         private static readonly int GucId = Shader.PropertyToID("_Guc");
+        private static readonly int FenerYerId = Shader.PropertyToID("_GBFenerYer");
+        private static readonly int FenerYonId = Shader.PropertyToID("_GBFenerYon");
 
         private Mesh _mesh;
         private Material _mat;
@@ -115,7 +120,12 @@ namespace Glowbite.Sunum
             float parlama = _parlama * _parlama * (sakin ? 0.35f : 1f);
             _mat.SetFloat(YariAciId, _aci * 0.5f * Mathf.Deg2Rad);
             _mat.SetFloat(MenzilId, sim.FenerMenzili);
-            _mat.SetFloat(GucId, alev * (1f + 0.9f * parlama));
+            float guc = alev * (1f + 0.9f * parlama);
+            _mat.SetFloat(GucId, guc);
+            Shader.SetGlobalVector(FenerYerId, new Vector4(sim.OyuncuKonum.X, sim.OyuncuKonum.Y, sim.FenerMenzili, guc));
+            Vector3 ileri = transform.forward;
+            Shader.SetGlobalVector(FenerYonId, new Vector4(ileri.x, ileri.z, _aci * 0.5f * Mathf.Deg2Rad, 0f));
+            TozAyarla(!sakin);
 
             KapanGuncelle(sim, dt);
 
@@ -125,6 +135,16 @@ namespace Glowbite.Sunum
             spot.innerSpotAngle = spot.spotAngle * SpotIcOran;
             spot.intensity = _spotSiddet * alev * (1f + 0.7f * parlama);
         }
+
+        private void TozAyarla(bool acik)
+        {
+            if (toz == null || toz.isEmitting == acik) return;
+            if (acik) toz.Play();
+            else toz.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        }
+
+        // Zemin shader'ı değeri geneldir: sahne kapanınca koni yerde asılı kalmaz.
+        private void OnDisable() => Shader.SetGlobalVector(FenerYerId, Vector4.zero);
 
         /// <summary>Sahne kurucu ve Awake aynı yerleşimi kullanır.</summary>
         public static void SpotYerlestir(Transform t)

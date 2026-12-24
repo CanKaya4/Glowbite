@@ -3,6 +3,7 @@ Shader "Glowbite/FenerKonisi"
     // Fener ışığı: tek mesh, tek çizim. uv.x -1..1 koninin kenarları, uv.y 0..1 uzaklık, köşe y'si katman (0 zemin, 1 ve 2 hava).
     // Açı ve menzil simülasyondan gelir. Işık merkezden kenara ve uca yumuşakça söner; vurulabilen sınırda (yan = 1, u = 1)
     // altıda biri kalır, gerisi mesh'in taşan tüyünde biter: sert çizgi yok ama nereye vurulduğu okunur. Derinlik dokusu istemez.
+    // Mira'nın konisinde zemin payı küçüktür: yerdeki temiz kama KaroZemin'de çizilir. Işık Kapanı bütün katmanları kullanır.
     Properties
     {
         [HDR] _BaseColor ("Isik Rengi", Color) = (1, 0.72, 0.28, 1)

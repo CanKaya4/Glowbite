@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Glowbite.Sunum
 {
     [Serializable]
-    public struct ParsomenKart
+    public struct SecimKarti
     {
         public ModernButonEfekti buton;
         public CanvasGroup grup;
@@ -23,7 +23,7 @@ namespace Glowbite.Sunum
     }
 
     /// <summary>
-    /// Parşömen seviye seçimi. Yalnız simülasyondaki teklifi gösterir ve tıklamayı bildirir;
+    /// Koyu camdan seviye seçimi. Yalnız simülasyondaki teklifi gösterir ve tıklamayı bildirir;
     /// hangi kartın geleceğine ve yenileme hakkına simülasyon karar verir.
     /// </summary>
     public sealed class KartSecimGorunumu : MonoBehaviour
@@ -32,15 +32,13 @@ namespace Glowbite.Sunum
 
         [SerializeField] private RectTransform icerik;
         [SerializeField] private TMP_Text seviyeBaslik;
-        [SerializeField] private ParsomenKart[] kartlar;
+        [SerializeField] private SecimKarti[] kartlar;
         [SerializeField] private Sprite normalZemin;
         [SerializeField] private Sprite altinZemin;
         [Tooltip("Sıra: K, N, P, M, E, Z")]
         [SerializeField] private Sprite[] dalIkonlari;
         [Tooltip("Aynı sıra, renkli büyük kart ikonları (menü 16). Boş alan dalIkonlari'na döner")]
         [SerializeField] private Sprite[] yolIkonlari;
-        [Tooltip("Seviye başlığının iki yanındaki yıldız (Free Casual GUI). Boşsa çizilmez")]
-        [SerializeField] private Sprite seviyeYildizi;
         [SerializeField] private ModernButonEfekti yenileButon;
         [SerializeField] private CanvasGroup yenileGrup;
         [SerializeField] private TMP_Text yenileYazi;
@@ -48,23 +46,22 @@ namespace Glowbite.Sunum
         private static readonly string[] DalKodlari = { "K", "N", "P", "M", "E", "Z" };
         private static readonly string[] DalAdlari = { "KORUYUCU", "NİŞANCI", "YOLDAŞ", "YAKIN DÖVÜŞ", "MÜHENDİS", "ELEMENT" };
         private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
-        // Dalın krem üstünde okunan koyu yazı tonu; ikon rozeti bütün dallarda aynı gece camıdır.
+        // Dalın koyu cam üstünde okunan açık yazı tonu; ikon rozeti bütün dallarda aynı gece camıdır.
         private static readonly Color32[] DalYaziRengi =
         {
-            new Color32(0x2F, 0x5C, 0x4C, 0xFF), new Color32(0x2E, 0x4D, 0x5A, 0xFF),
-            new Color32(0x5F, 0x4E, 0x6E, 0xFF), new Color32(0x7E, 0x4C, 0x28, 0xFF),
-            new Color32(0x5A, 0x51, 0x1C, 0xFF), new Color32(0x1F, 0x4E, 0x7A, 0xFF)
+            new Color32(0x8F, 0xE3, 0xC6, 0xFF), new Color32(0x9F, 0xD4, 0xEA, 0xFF),
+            new Color32(0xCD, 0xB8, 0xE8, 0xFF), new Color32(0xF0, 0xB2, 0x7A, 0xFF),
+            new Color32(0xE8, 0xD7, 0x74, 0xFF), new Color32(0x8E, 0xC5, 0xFF, 0xFF)
         };
 
         private float _acilisZamani;
-        private RectTransform[] _yildiz;
         private Image[] _pinZemin;
         private TMP_Text[] _pinYazi;
 
-        private static readonly Color32 PinBosZemin = new Color32(0x2B, 0x22, 0x33, 0x2E);
-        private static readonly Color32 PinBosYazi = new Color32(0x2B, 0x22, 0x33, 0xE0);
-        private static readonly Color32 PinDoluZemin = new Color32(0x2F, 0x5C, 0x4C, 0xFF);
-        private static readonly Color32 PinDoluYazi = new Color32(0xF4, 0xEA, 0xD5, 0xFF);
+        private static readonly Color32 PinBosZemin = new Color32(0x67, 0xE5, 0xC8, 0x26);
+        private static readonly Color32 PinBosYazi = new Color32(0xFC, 0xE7, 0xBE, 0xE6);
+        private static readonly Color32 PinDoluZemin = new Color32(0x67, 0xE5, 0xC8, 0xFF);
+        private static readonly Color32 PinDoluYazi = new Color32(0x06, 0x25, 0x33, 0xFF);
 
         public event Action<int> KartTiklandi;
         public event Action<int> PinTiklandi;
@@ -90,38 +87,6 @@ namespace Glowbite.Sunum
         private Sprite YolIkonu(int dal) =>
             yolIkonlari != null && dal < yolIkonlari.Length && yolIkonlari[dal] != null ? yolIkonlari[dal] : dalIkonlari[dal];
 
-        // Yıldızlar yazının gerçek genişliğine göre durur: iki haneli seviyede de binmez.
-        private void YildizlariYerlestir()
-        {
-            if (seviyeYildizi == null) return;
-            if (_yildiz == null)
-            {
-                _yildiz = new RectTransform[2];
-                for (int i = 0; i < 2; i++)
-                {
-                    _yildiz[i] = PinKutusu("Yildiz", seviyeBaslik.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84f, 84f));
-                    Image g = _yildiz[i].gameObject.AddComponent<Image>();
-                    g.sprite = seviyeYildizi;
-                    g.preserveAspect = true;
-                    g.raycastTarget = false;
-                }
-            }
-            float yari = seviyeBaslik.preferredWidth * 0.5f + 70f;
-            for (int i = 0; i < 2; i++)
-            {
-                Vector2 hedef = seviyeBaslik.rectTransform.rect.center;
-                _yildiz[i].localPosition = new Vector3(hedef.x + (i == 0 ? -yari : yari), hedef.y, 0f);
-                _yildiz[i].DOKill();
-                _yildiz[i].localScale = Vector3.zero;
-                _yildiz[i].DOScale(1f, 0.26f).SetDelay(0.08f).SetEase(Ease.OutBack).SetUpdate(true);
-            }
-        }
-
-        private void OnDestroy()
-        {
-            if (_yildiz != null) foreach (RectTransform y in _yildiz) y.DOKill();
-        }
-
         private bool Hazir => Time.unscaledTime - _acilisZamani >= SecimKorumaSn;
 
         public void Goster(DalgaSavasSimulasyonu sim)
@@ -130,11 +95,10 @@ namespace Glowbite.Sunum
             _acilisZamani = Time.unscaledTime;
             IcerigiSigdir();
             seviyeBaslik.text = "SEVİYE " + sim.Seviye;
-            YildizlariYerlestir();
 
             for (int i = 0; i < kartlar.Length; i++)
             {
-                ParsomenKart k = kartlar[i];
+                SecimKarti k = kartlar[i];
                 Transform t = k.buton.transform;
                 t.DOKill();
                 k.grup.DOKill();
@@ -198,7 +162,7 @@ namespace Glowbite.Sunum
             for (int i = 0; i < kartlar.Length; i++)
             {
                 int idx = i;
-                ParsomenKart k = kartlar[i];
+                SecimKarti k = kartlar[i];
                 RectTransform alan = PinKutusu("Pin", k.buton.transform, new Vector2(1f, 1f), new Vector2(-10f, -4f), new Vector2(190f, 118f));
                 alan.gameObject.AddComponent<Image>().color = Color.clear;
                 alan.gameObject.AddComponent<ModernButonEfekti>().Tiklandi += () =>

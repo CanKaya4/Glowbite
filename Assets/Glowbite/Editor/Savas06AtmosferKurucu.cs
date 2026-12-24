@@ -18,12 +18,12 @@ namespace Glowbite.Editor
         private const string SavasMat = "Assets/Glowbite/Materials/Savas06/";
         private const string KokAd = "Katman_Atmosfer";
 
-        public const float FenerSiddet = 2.1f;
-        public const float JeneratorSiddet = 6.2f;
+        public const float FenerSiddet = 3.6f;
+        public const float JeneratorSiddet = 7.5f;
         public const float Kontrast = 10f;
         public const float Doygunluk = 13f;
-        public static readonly Color HavuzRenk = new Color(1f, 0.5f, 0.1f, 0.34f);
-        public static readonly Color MerkezRenk = new Color(1.15f, 0.64f, 0.18f, 0.42f);
+        // Yalnız gerçek ışığı olmayan giriş fenerlerinin dibindeki küçük, soluk disk.
+        public static readonly Color MerkezRenk = new Color(1f, 0.66f, 0.26f, 0.20f);
         // URP Unlit rengi sRGB'dir (HDR değil): yeşil biraz 1 üstünde, mavi altında kalmalı; yoksa nane camgöbeğine kayar.
         public static readonly Color XpRenk = new Color(0.42f, 1.2f, 0.8f, 1f);
 
@@ -41,7 +41,6 @@ namespace Glowbite.Editor
 
             Material yagmurMat = Disk("MatSavas06_Yagmur", new Color(0.72f, 0.9f, 1f, 0.34f), 0f, 3050);
             Material polenMat = Disk("MatSavas06_Polen", new Color(1.7f, 1.7f, 1.7f, 0.95f), 0.02f, 3060);
-            Renk("MatSavas06_ZeminIsikHavuzu", HavuzRenk);
             Renk("MatSavas06_ZeminIsikMerkez", MerkezRenk);
             Renk("MatSavas06_XpElmas", XpRenk);
 
@@ -61,11 +60,6 @@ namespace Glowbite.Editor
                 bool jenerator = l.name == "JeneratorIsik";
                 if (l.type != LightType.Point || !jenerator && !l.name.StartsWith("LambaIsik_")) continue;
                 l.intensity = jenerator ? JeneratorSiddet : FenerSiddet;
-                if (jenerator)
-                {
-                    Havuz(kok.transform, "Havuz_Jenerator", l.transform.position, 0.016f, 8.4f, "MatSavas06_ZeminIsikHavuzu");
-                    Havuz(kok.transform, "Merkez_Jenerator", l.transform.position, 0.019f, 4f, "MatSavas06_ZeminIsikMerkez");
-                }
                 polenler.Add(Polen(kok.transform, "Polen_" + l.name, l.transform.position, polenMat));
             }
 
@@ -183,20 +177,6 @@ namespace Glowbite.Editor
             r.receiveShadows = false;
             r.lightProbeUsage = LightProbeUsage.Off;
             return ps;
-        }
-
-        private static void Havuz(Transform kok, string ad, Vector3 isik, float yukseklik, float boyut, string mat)
-        {
-            GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.DestroyImmediate(q.GetComponent<Collider>());
-            q.name = ad;
-            q.transform.SetParent(kok, false);
-            q.transform.SetPositionAndRotation(new Vector3(isik.x, yukseklik, isik.z), Quaternion.Euler(90f, 0f, 0f));
-            q.transform.localScale = new Vector3(boyut, boyut, 1f);
-            var r = q.GetComponent<MeshRenderer>();
-            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(SavasMat + mat + ".mat");
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
         }
 
         // ---- Materyal ----

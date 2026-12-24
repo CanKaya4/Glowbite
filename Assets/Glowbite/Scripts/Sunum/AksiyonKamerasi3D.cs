@@ -1,5 +1,7 @@
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Glowbite.Sunum
 {
@@ -11,10 +13,14 @@ namespace Glowbite.Sunum
         [SerializeField] private float hedefYatayGenislik = 12.0f;
         [SerializeField] private float egimDerece = 48f;
         [SerializeField] private float sapmaDerece = 40f;
+        [Tooltip("Yalnız ortografik kamerada; perspektifte uzaklık görüş genişliğinden hesaplanır.")]
         [SerializeField] private float mesafe = 22f;
         [SerializeField] private float odakZOfset = 1.2f;
         [SerializeField] private float takipYumusaklik = 7.5f;
-        [SerializeField] private float fov = 44f;
+        [Tooltip("Dikey açı. Dar açı + uzak kamera: perspektif bozulması azdır, sahne maket gibi okunur.")]
+        [SerializeField] private float fov = 24f;
+        [Tooltip("Sisin odak uzaklığından sonra başladığı ve bittiği yer")]
+        [SerializeField] private Vector2 sisPayi = new Vector2(4f, 50f);
 
         [Header("Zemin Sınırı")]
         [SerializeField] private bool sinirKisitla = true;
@@ -25,6 +31,7 @@ namespace Glowbite.Sunum
         private Camera _cam;
         private Vector3 _sarsintiOfset;
         private Vector3 _yumusakOdak;
+        private float _golgeOnceki = -1f;
 
         /// <summary>Y ekseni dönüşü; joystick yönü bu açıyla dünyaya çevrilir.</summary>
         public float SapmaDerece => sapmaDerece;
@@ -33,6 +40,19 @@ namespace Glowbite.Sunum
 
         // Hedef tam takip edilir: adil doğuşun "görüş dışı" hesabı (SavasSabitleri.Gorus*) buna dayanır.
         private Vector3 OdakHedefi(Vector3 p) => new Vector3(p.x, 0.3f, p.z) + IleriYatay * odakZOfset;
+
+        // Perspektifte ekranın üstü zeminde altından daha uzağa bakar. Odak o farkın yarısı kadar geri çekilir;
+        // görünen zemin aralığı ortografik kameradaki gibi GorusIleri çevresinde ortalı kalır.
+        private float PerspektifMesafe => hedefYatayGenislik / (2f * Mathf.Max(_cam.aspect, 0.35f)) / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+
+        private float PerspektifKaymasi()
+        {
+            float h = PerspektifMesafe * Mathf.Sin(egimDerece * Mathf.Deg2Rad);
+            float orta = h / Mathf.Tan(egimDerece * Mathf.Deg2Rad);
+            float ust = h / Mathf.Tan((egimDerece - fov * 0.5f) * Mathf.Deg2Rad) - orta;
+            float alt = orta - h / Mathf.Tan((egimDerece + fov * 0.5f) * Mathf.Deg2Rad);
+            return (ust - alt) * 0.5f;
+        }
 
         private void Awake()
         {
@@ -92,6 +112,8 @@ namespace Glowbite.Sunum
         {
             if (_cam == null) _cam = GetComponent<Camera>();
             _cam.orthographic = ortografikKullan;
+            float uzaklik = mesafe;
+            Vector3 odak = _yumusakOdak = OdakKisitla(_yumusakOdak);
             if (ortografikKullan)
             {
                 float aspect = Mathf.Max(_cam.aspect, 0.35f);
@@ -100,12 +122,34 @@ namespace Glowbite.Sunum
             else
             {
                 _cam.fieldOfView = fov;
+                uzaklik = PerspektifMesafe;
+                odak -= IleriYatay * PerspektifKaymasi();
+                DerinlikAyarla(uzaklik);
             }
 
-            _yumusakOdak = OdakKisitla(_yumusakOdak);
             Quaternion donus = Quaternion.Euler(egimDerece, sapmaDerece, 0f);
             transform.rotation = donus;
-            transform.position = _yumusakOdak - donus * Vector3.forward * mesafe + _sarsintiOfset;
+            transform.position = odak - donus * Vector3.forward * uzaklik + _sarsintiOfset;
+        }
+
+        // Uzaklık ekran oranıyla değişir: kırpma düzlemleri, sis ve gölge menzili onu izler.
+        private void DerinlikAyarla(float uzaklik)
+        {
+            _cam.nearClipPlane = uzaklik * 0.55f;
+            _cam.farClipPlane = uzaklik + 70f;
+            RenderSettings.fogStartDistance = uzaklik + sisPayi.x;
+            RenderSettings.fogEndDistance = uzaklik + sisPayi.y;
+            if (!Application.isPlaying || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
+            if (_golgeOnceki < 0f) _golgeOnceki = urp.shadowDistance;
+            float menzil = uzaklik + 26f;
+            if (!Mathf.Approximately(urp.shadowDistance, menzil)) urp.shadowDistance = menzil;
+        }
+
+        // Gölge menzili ortak ayardır; sahneden çıkınca eski değerine döner.
+        private void OnDisable()
+        {
+            if (_golgeOnceki >= 0f && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = _golgeOnceki;
+            _golgeOnceki = -1f;
         }
 
         public void Sars(float siddet = 0.22f, float sure = 0.14f)

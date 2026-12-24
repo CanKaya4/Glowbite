@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 8c87511210bbca94ca74f5f00af2a036
+guid: 7754a2c4382dccf46bcff864418861d5
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1109849315152825039
-    second: UI_Secim_Boya_0
+      213: 4591455177350970897
+    second: UI_Secim_KartCamAltin_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: UI_Secim_Boya_0
+      name: UI_Secim_KartCamAltin_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 264
-        height: 264
+        width: 984
+        height: 332
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: fca05e7621af66f00800000000000000
-      internalID: 1109849315152825039
+      spriteID: 11ef120482028bf30800000000000000
+      internalID: 4591455177350970897
       vertices: []
       indices: 
       edges: []

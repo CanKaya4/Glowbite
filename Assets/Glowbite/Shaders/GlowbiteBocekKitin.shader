@@ -1,22 +1,23 @@
 Shader "Glowbite/BocekKitin"
 {
-    // Bütün böceklerin ortak dili: doku yalnız açık-koyu bilgisini verir, renk lacivert-mor kitin eğrisinden gelir.
-    // Karanlıkta loş taban ve mor kenar ışığı silueti korur; fener altında sırt parlar.
+    // Bütün böceklerin ortak dili: koyu, mat lacivert-indigo gövde; doku yalnız hafif açık-koyu verir, normal map yoktur.
+    // Sıcak turuncu yalnız gözde yanar (maske veya palet). Karanlıkta loş taban ve ince indigo kenar silueti korur.
     Properties
     {
         [MainTexture] _BaseMap ("Doku", 2D) = "gray" {}
-        _KoyuRenk ("Koyu Kitin", Color) = (0.062, 0.032, 0.112, 1)
-        [MainColor] _BaseColor ("Acik Kitin", Color) = (0.20, 0.075, 0.30, 1)
+        _KoyuRenk ("Koyu Govde", Color) = (0.10, 0.13, 0.25, 1)
+        [MainColor] _BaseColor ("Acik Govde", Color) = (0.21, 0.25, 0.48, 1)
         _DokuOrta ("Dokunun Ortalama Isigi", Range(0.01, 1)) = 0.07
-        _LosTaban ("Karanlikta Taban", Range(0, 1)) = 0.34
-        [Normal] _BumpMap ("Normal", 2D) = "bump" {}
-        _ParlakRenk ("Parilti", Color) = (0.78, 0.70, 1, 1)
-        _Parlaklik ("Parilti Keskinligi", Range(4, 96)) = 46
-        _KenarRenk ("Kenar Isigi", Color) = (0.44, 0.24, 0.78, 1)
-        _KenarGuc ("Kenar Gucu", Range(0, 2)) = 0.80
-        _EmissionMap ("Isima Maskesi", 2D) = "black" {}
-        [HDR] _EmissionColor ("Isima", Color) = (1, 1, 1, 1)
-        [HDR] _GozRenk ("Dokudaki Sicak Goz", Color) = (1.7, 0.42, 0.14, 1)
+        _DokuPay ("Doku Payi", Range(0, 1)) = 0.35
+        _Yumusat ("Doku Yumusatma (mip)", Range(0, 4)) = 2
+        _Smoothness ("Puruzsuzluk", Range(0, 0.6)) = 0.24
+        _LosTaban ("Karanlikta Taban", Range(0, 1)) = 0.30
+        _KenarRenk ("Kenar Isigi", Color) = (0.36, 0.46, 0.85, 1)
+        _KenarGuc ("Kenar Gucu", Range(0, 2)) = 0.35
+        _EmissionMap ("Goz Maskesi", 2D) = "black" {}
+        [HDR] _EmissionColor ("Maskedeki Goz", Color) = (0, 0, 0, 1)
+        [HDR] _GozRenk ("Paletteki Goz", Color) = (1.9, 0.72, 0.16, 1)
+        [Toggle] _PaletGozu ("Gozu Paletten Oku", Float) = 0
         _HitFlash ("Isabet Parlamasi", Range(0, 1)) = 0
     }
 
@@ -30,14 +31,16 @@ Shader "Glowbite/BocekKitin"
             float4 _BaseMap_ST;
             half4 _KoyuRenk;
             half4 _BaseColor;
-            half4 _ParlakRenk;
             half4 _KenarRenk;
             half4 _EmissionColor;
             half4 _GozRenk;
             half _DokuOrta;
+            half _DokuPay;
+            half _Yumusat;
+            half _Smoothness;
             half _LosTaban;
-            half _Parlaklik;
             half _KenarGuc;
+            half _PaletGozu;
             half _HitFlash;
         CBUFFER_END
         ENDHLSL
@@ -50,23 +53,21 @@ Shader "Glowbite/BocekKitin"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma shader_feature_local _NORMALMAP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "GlowbiteMatIsik.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-            TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
-                float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
             };
 
@@ -75,73 +76,37 @@ Shader "Glowbite/BocekKitin"
                 float4 positionHCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 half3 normalWS : TEXCOORD1;
-                half4 tangentWS : TEXCOORD2;
-                float2 uv : TEXCOORD3;
-                half fogCoord : TEXCOORD4;
+                float2 uv : TEXCOORD2;
+                half fogCoord : TEXCOORD3;
             };
 
             Varyings Vert(Attributes i)
             {
                 Varyings o;
                 VertexPositionInputs p = GetVertexPositionInputs(i.positionOS.xyz);
-                VertexNormalInputs n = GetVertexNormalInputs(i.normalOS, i.tangentOS);
                 o.positionHCS = p.positionCS;
                 o.positionWS = p.positionWS;
-                o.normalWS = n.normalWS;
-                o.tangentWS = half4(n.tangentWS, i.tangentOS.w * GetOddNegativeScale());
+                o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
                 o.fogCoord = ComputeFogFactor(p.positionCS.z);
                 return o;
             }
 
-            half Parilti(half3 n, half3 v, half3 l)
-            {
-                half3 h = normalize(l + v + half3(0.0, 0.0001, 0.0));
-                return pow(max(saturate(dot(n, h)), 0.0001), _Parlaklik);
-            }
-
             half4 Frag(Varyings i) : SV_Target
             {
-                half3 doku = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
-                half isik = dot(doku, half3(0.2126, 0.7152, 0.0722)) / max(_DokuOrta, 0.01);
-                half3 albedo = lerp(_KoyuRenk.rgb, _BaseColor.rgb, saturate(isik * 0.55));
-                half goz = smoothstep(0.42, 0.70, doku.r - doku.b);
+                half3 doku = SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, _Yumusat).rgb;
+                half isik = saturate(dot(doku, half3(0.2126, 0.7152, 0.0722)) / max(_DokuOrta, 0.01) * 0.5);
+                half3 albedo = lerp(_KoyuRenk.rgb, _BaseColor.rgb, lerp(0.5, isik, _DokuPay));
 
                 half3 n = normalize(i.normalWS + half3(0.0, 0.0001, 0.0));
-                #if defined(_NORMALMAP)
-                half3 nt = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv));
-                half3 b = cross(n, i.tangentWS.xyz) * i.tangentWS.w;
-                n = normalize(nt.x * i.tangentWS.xyz + nt.y * b + nt.z * n + half3(0.0, 0.0001, 0.0));
-                #endif
-                half3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                GBIsik g = GB_Topla(i.positionWS, i.positionHCS, n, _Smoothness, _LosTaban, 0.3, false);
+                half kenar = pow(max(1.0 - saturate(dot(n, GetWorldSpaceNormalizeViewDir(i.positionWS))), 0.0001), 3.0) * _KenarGuc;
+                half3 renk = albedo * (g.ana + g.ek) + g.parlak * half3(0.75, 0.82, 1.0) + _KenarRenk.rgb * kenar;
 
-                Light ana = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                half ndl = saturate(dot(n, ana.direction)) * ana.shadowAttenuation;
-                half3 dagilan = max(SampleSH(n), half3(0.0, 0.0, 0.0)) + _LosTaban + ana.color * ndl;
-                half3 parlak = ana.color * (Parilti(n, v, ana.direction) * ndl);
-
-                #if defined(_ADDITIONAL_LIGHTS)
-                InputData inputData = (InputData)0;
-                inputData.positionWS = i.positionWS;
-                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionHCS);
-                uint pixelLightCount = GetAdditionalLightsCount();
-                LIGHT_LOOP_BEGIN(pixelLightCount)
-                    Light ek = GetAdditionalLight(lightIndex, i.positionWS);
-                    half guc = ek.distanceAttenuation * saturate(dot(n, ek.direction));
-                    // Altın ışıkta kitin pembeye kaymasın, yakın ışıkta sırt beyaza yanmasın.
-                    half3 katki = lerp(dot(ek.color, half3(0.2126, 0.7152, 0.0722)).xxx, ek.color, 0.4) * guc;
-                    katki /= 1.0 + 0.9 * max(katki.r, max(katki.g, katki.b));
-                    dagilan += katki;
-                    parlak += katki * Parilti(n, v, ek.direction);
-                LIGHT_LOOP_END
-                #endif
-
-                half kenar = pow(max(1.0 - saturate(dot(n, v)), 0.0001), 2.6) * _KenarGuc;
-                half3 renk = albedo * dagilan + _ParlakRenk.rgb * parlak + _KenarRenk.rgb * kenar;
-                // Işıyan yerde mor kitin çekilir: turuncu kor ve göz pembeye karışmaz.
-                half3 isima = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).rgb * _EmissionColor.rgb;
-                renk = renk * (1.0 - 0.88 * saturate(isima.r * 1.6 - 0.10)) + isima;
-                renk = lerp(renk, _GozRenk.rgb, goz);
+                half goz = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).r;
+                renk = lerp(renk, _EmissionColor.rgb, smoothstep(0.35, 0.75, goz));
+                half3 net = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                renk = lerp(renk, _GozRenk.rgb, smoothstep(0.42, 0.70, net.r - net.b) * _PaletGozu);
                 renk = lerp(renk, half3(1.25, 0.82, 0.48), _HitFlash);
                 renk = MixFog(renk, i.fogCoord);
                 return half4(clamp(renk, half3(0.0, 0.0, 0.0), half3(2.0, 2.0, 2.0)), 1.0);

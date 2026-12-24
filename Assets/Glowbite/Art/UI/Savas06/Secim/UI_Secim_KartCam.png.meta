@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: bb23110dcea259d4ebe1365d67983158
+guid: dcf539ed43c60344694dcd937764b8cb
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2699966873475552022
-    second: UI_Secim_Parsomen_0
+      213: -8150659522473419434
+    second: UI_Secim_KartCam_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -128,7 +128,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: UI_Secim_Parsomen_0
+      name: UI_Secim_KartCam_0
       rect:
         serializedVersion: 2
         x: 0
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 61315def095387520800000000000000
-      internalID: 2699966873475552022
+      spriteID: 65d11dd295a03ee80800000000000000
+      internalID: -8150659522473419434
       vertices: []
       indices: 
       edges: []

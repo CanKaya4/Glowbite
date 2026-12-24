@@ -27,20 +27,19 @@ namespace Glowbite.Editor
             public float Olcek, YuruyusHizi;
             /// <summary>Uyarıda geriye çekilme derecesi; eksi değer başı yere indirir (koçbaşı).</summary>
             public float Kalkma, BasEgim, KolEgim;
-            /// <summary>Kitinin açık tonu; koyu ton ve parıltı bütün böceklerde ortaktır (Glowbite/BocekKitin).</summary>
+            /// <summary>Gövdenin açık indigo tonu; koyu ton ve mat yüzey bütün böceklerde ortaktır (Glowbite/BocekKitin).</summary>
             public Color Renk;
             /// <summary>Paket dokusunun yüzeye göre ortalama doğrusal parlaklığı.</summary>
             public float DokuOrta;
-            public bool SicakArka;
         }
 
         // Yürüyüş hızı paketin README değeridir (ölçek 1, klip 1x).
         private static readonly Tanim[] Tanimlar =
         {
-            new Tanim { Ad = "Kosucu", Klasor = "Bug39_SlateRamhead", No = "Bug39", Yuva = "kosucuPrefab", Olcek = 2.10f, YuruyusHizi = 0.74f, Kalkma = -7f, BasEgim = 20f, Renk = new Color(0.23f, 0.07f, 0.28f), DokuOrta = 0.046f },
-            new Tanim { Ad = "Kabuk", Klasor = "Bug01_StoneplateBeetle", No = "Bug01", Yuva = "kabukPrefab", Olcek = 2.00f, YuruyusHizi = 0.81f, Kalkma = 9f, BasEgim = -10f, Renk = new Color(0.14f, 0.09f, 0.31f), DokuOrta = 0.099f, SicakArka = true },
-            new Tanim { Ad = "Kazici", Klasor = "Bug17_StoneclawBurrower", No = "Bug17", Yuva = "kaziciPrefab", Olcek = 1.85f, YuruyusHizi = 0.78f, Kalkma = 12f, BasEgim = -8f, KolEgim = -34f, Renk = new Color(0.19f, 0.07f, 0.26f), DokuOrta = 0.065f },
-            new Tanim { Ad = "Anac", Klasor = "Bug24_ThornplateRoller", No = "Bug24", Yuva = "anacPrefab", Olcek = 2.30f, YuruyusHizi = 0.68f, Kalkma = 8f, BasEgim = -12f, Renk = new Color(0.27f, 0.06f, 0.24f), DokuOrta = 0.048f }
+            new Tanim { Ad = "Kosucu", Klasor = "Bug39_SlateRamhead", No = "Bug39", Yuva = "kosucuPrefab", Olcek = 2.10f, YuruyusHizi = 0.74f, Kalkma = -7f, BasEgim = 20f, Renk = new Color(0.205f, 0.265f, 0.405f), DokuOrta = 0.046f },
+            new Tanim { Ad = "Kabuk", Klasor = "Bug01_StoneplateBeetle", No = "Bug01", Yuva = "kabukPrefab", Olcek = 2.00f, YuruyusHizi = 0.81f, Kalkma = 9f, BasEgim = -10f, Renk = new Color(0.190f, 0.270f, 0.395f), DokuOrta = 0.099f },
+            new Tanim { Ad = "Kazici", Klasor = "Bug17_StoneclawBurrower", No = "Bug17", Yuva = "kaziciPrefab", Olcek = 1.85f, YuruyusHizi = 0.78f, Kalkma = 12f, BasEgim = -8f, KolEgim = -34f, Renk = new Color(0.200f, 0.250f, 0.385f), DokuOrta = 0.065f },
+            new Tanim { Ad = "Anac", Klasor = "Bug24_ThornplateRoller", No = "Bug24", Yuva = "anacPrefab", Olcek = 2.30f, YuruyusHizi = 0.68f, Kalkma = 8f, BasEgim = -12f, Renk = new Color(0.235f, 0.260f, 0.410f), DokuOrta = 0.048f }
         };
 
         [MenuItem("Glowbite/GorselV2/15 Animasyonlu Dusmanlar ve Mira Katmani")]
@@ -92,20 +91,23 @@ namespace Glowbite.Editor
             m.SetColor("_BaseColor", acik);
             m.SetColor("_KoyuRenk", koyu);
             m.SetFloat("_DokuOrta", dokuOrta);
-            // Koyu kitin karanlıkta silüetini mor kenar ışığından, fener altında parlaklığını ıslak ışıltıdan alır.
-            m.SetColor("_ParlakRenk", new Color(0.78f, 0.70f, 1f));
-            m.SetFloat("_Parlaklik", 46f);
-            m.SetColor("_KenarRenk", new Color(0.44f, 0.24f, 0.78f));
-            m.SetFloat("_KenarGuc", 0.80f);
-            m.SetFloat("_LosTaban", 0.36f);
+            m.SetFloat("_DokuPay", 0.35f);
+            m.SetFloat("_Yumusat", 2f);
+            m.SetFloat("_Smoothness", 0.24f);
+            m.SetFloat("_LosTaban", 0.30f);
+            m.SetColor("_KenarRenk", new Color(0.34f, 0.50f, 0.74f));
+            m.SetFloat("_KenarGuc", 0.35f);
             m.SetTexture("_EmissionMap", null);
             m.SetColor("_EmissionColor", Color.black);
+            m.SetColor("_GozRenk", GozTuruncu);
+            m.SetFloat("_PaletGozu", 0f);
             m.renderQueue = -1;
             EditorUtility.SetDirty(m);
             return m;
         }
 
-        public static readonly Color KoyuKitin = new Color(0.062f, 0.032f, 0.112f);
+        public static readonly Color KoyuKitin = new Color(0.090f, 0.130f, 0.205f);
+        public static readonly Color GozTuruncu = new Color(1.9f, 0.72f, 0.16f);
 
         private static GameObject Kur(Tanim t)
         {
@@ -152,23 +154,15 @@ namespace Glowbite.Editor
         {
             string yol = Mat + "Mat_" + t.Ad + "_URP.mat";
             Material m = KitinMateryali(yol, AssetDatabase.LoadAssetAtPath<Texture2D>(modeller + t.No + "_BaseColor.png"), t.Renk, KoyuKitin, t.DokuOrta);
-            m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(modeller + t.No + "_Normal.png"));
-            m.EnableKeyword("_NORMALMAP");
             m.SetTexture("_EmissionMap", IsimaMaskesi(t, smr, model));
-            m.SetColor("_EmissionColor", Color.white * IsimaGucu);
+            m.SetColor("_EmissionColor", GozTuruncu);
             m.enableInstancing = false;
             EditorUtility.SetDirty(m);
             AssetDatabase.SaveAssetIfDirty(m);
-            // Doğrulamadan geçmiş hali denetlenir.
-            AssetDatabase.ImportAsset(yol, ImportAssetOptions.ForceUpdate);
-            m = AssetDatabase.LoadAssetAtPath<Material>(yol);
-            if (!m.IsKeywordEnabled("_NORMALMAP")) Debug.LogError("Savas06: normal anahtari kapali " + m.name);
             return m;
         }
 
-        private const float IsimaGucu = 1.7f;
         private const float GozYaricap = 0.042f;
-        private const float KorYaricap = 0.085f;
 
         // Paket iskeletinde göz kemiği yok: başın önünde, iki yanda en ileri ve en yüksek köşe göz yeri sayılır.
         private static Vector3 GozYeri(Vector3[] v, float yan)
@@ -186,8 +180,8 @@ namespace Glowbite.Editor
         }
 
         /// <summary>
-        /// Gövde konumunu UV'ye çizen küçük maske: gözler ve Kabuk'un arkasında zayıf noktayı gösteren tek küçük kor.
-        /// Gövdenin geri kalanı kendi kitinini korur. Paket dokusundan piksel içermez.
+        /// Gövde konumunu UV'ye çizen küçük maske: yalnız gözler beyazdır.
+        /// Gövdenin geri kalanı siyah kalır. Paket dokusundan piksel içermez.
         /// </summary>
         private static Texture2D IsimaMaskesi(Tanim t, SkinnedMeshRenderer smr, Transform model)
         {
@@ -200,7 +194,7 @@ namespace Glowbite.Editor
             int[] ucgen = poz.triangles;
             for (int i = 0; i < v.Length; i++) v[i] = model.InverseTransformPoint(smr.transform.TransformPoint(v[i]));
 
-            Vector3 solGoz = GozYeri(v, -1f), sagGoz = GozYeri(v, 1f), kor = KorYeri(v);
+            Vector3 solGoz = GozYeri(v, -1f), sagGoz = GozYeri(v, 1f);
             var px = new Color[N * N];
             var dolu = new bool[N * N];
             for (int i = 0; i < ucgen.Length; i += 3)
@@ -219,14 +213,9 @@ namespace Glowbite.Editor
                         // Yarım piksel pay: ince adacıkların kenarı boş kalmasın.
                         if (w1 < -0.15f || w2 < -0.15f || w1 + w2 > 1.15f) continue;
                         Vector3 yer = v[ucgen[i]] * (1f - w1 - w2) + v[ucgen[i + 1]] * w1 + v[ucgen[i + 2]] * w2;
-                        Color isima = Taban;
-                        if (t.SicakArka)
-                        {
-                            float k = 1f - Mathf.Clamp01(Vector3.Distance(yer, kor) / KorYaricap);
-                            isima = Color.Lerp(isima, new Color(1f, 0.42f, 0.12f), k * k * (3f - 2f * k));
-                        }
+                        Color isima = Color.black;
                         float goz = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(GozYaricap * 0.55f, GozYaricap, Mathf.Min(Vector3.Distance(yer, solGoz), Vector3.Distance(yer, sagGoz))));
-                        isima = Color.Lerp(isima, new Color(1f, 0.46f, 0.20f), goz);
+                        isima = Color.Lerp(isima, Color.white, goz);
                         Color eski = px[y * N + x];
                         px[y * N + x] = new Color(Mathf.Max(eski.r, isima.r), Mathf.Max(eski.g, isima.g), Mathf.Max(eski.b, isima.b));
                         dolu[y * N + x] = true;
@@ -260,21 +249,6 @@ namespace Glowbite.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(yol);
         }
 
-        private static readonly Color Taban = new Color(0.018f, 0.012f, 0.029f);
-
-        // Orta çizgide en geri ve yukarı bakan köşe: kor üstten bakan kamerada görünür.
-        private static Vector3 KorYeri(Vector3[] v)
-        {
-            Vector3 en = Vector3.zero;
-            float puan = float.MinValue;
-            foreach (Vector3 p in v)
-            {
-                if (Mathf.Abs(p.x) > 0.05f) continue;
-                float q = p.y * 0.7f - p.z;
-                if (q > puan) { puan = q; en = p; }
-            }
-            return en;
-        }
 
         // ---------------------------------------------------------------- Animasyon
 

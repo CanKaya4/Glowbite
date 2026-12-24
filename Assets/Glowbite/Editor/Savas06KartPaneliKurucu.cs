@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace Glowbite.Editor
 {
     /// <summary>
-    /// Görev 09 parşömen seviye seçimi. Ölçüler arayuz.json layout.choice (360x640) x 3 = 1080x1920.
+    /// Görev 09 seviye seçimi, koyu cam kartlar. Ölçüler arayuz.json layout.choice (360x640) x 3 = 1080x1920.
     /// "Kart Panelini Yenile" yalnız bu paneli değiştirir; sahnenin kalanına dokunmaz.
     /// </summary>
     public static class Savas06KartPaneliKurucu
@@ -23,6 +23,7 @@ namespace Glowbite.Editor
 
         private static readonly Color Murekkep = Hex("#062533");
         private static readonly Color Krem = Hex("#FCE7BE");
+        private static readonly Color KremSoluk = new Color(0.99f, 0.91f, 0.78f, 0.88f);
         private static readonly Color Safran = Hex("#FCB82D");
         private static readonly Color Nane = Hex("#67E5C8");
 
@@ -153,7 +154,7 @@ namespace Glowbite.Editor
             Yerlestir(Resim("CizgiSol", icerik, null, Nane).rectTransform, 220f, 432f, 90f, 6f);
             Yerlestir(Resim("CizgiSag", icerik, null, Nane).rectTransform, 770f, 432f, 90f, 6f);
 
-            ParsomenKart[] kartlar = new ParsomenKart[3];
+            SecimKarti[] kartlar = new SecimKarti[3];
             for (int i = 0; i < 3; i++)
             {
                 kartlar[i] = KartKur(icerik, i, sp, bold, extra);
@@ -174,8 +175,8 @@ namespace Glowbite.Editor
             SerializedObject so = new SerializedObject(gorunum);
             so.FindProperty("icerik").objectReferenceValue = icerik;
             so.FindProperty("seviyeBaslik").objectReferenceValue = seviye;
-            so.FindProperty("normalZemin").objectReferenceValue = sp["Parsomen"];
-            so.FindProperty("altinZemin").objectReferenceValue = sp["ParsomenAltin"];
+            so.FindProperty("normalZemin").objectReferenceValue = sp["KartCam"];
+            so.FindProperty("altinZemin").objectReferenceValue = sp["KartCamAltin"];
             so.FindProperty("yenileButon").objectReferenceValue = yenileButon;
             so.FindProperty("yenileGrup").objectReferenceValue = yenileGrup;
             so.FindProperty("yenileYazi").objectReferenceValue = yenileYazi;
@@ -193,7 +194,7 @@ namespace Glowbite.Editor
             for (int i = 0; i < kartlar.Length; i++)
             {
                 SerializedProperty e = kartProp.GetArrayElementAtIndex(i);
-                ParsomenKart k = kartlar[i];
+                SecimKarti k = kartlar[i];
                 e.FindPropertyRelative("buton").objectReferenceValue = k.buton;
                 e.FindPropertyRelative("grup").objectReferenceValue = k.grup;
                 e.FindPropertyRelative("zemin").objectReferenceValue = k.zemin;
@@ -211,35 +212,36 @@ namespace Glowbite.Editor
         }
 
         // Alan y=492, kart 984x332, aralık 36: üç hit alanı ayrık.
-        private static ParsomenKart KartKur(RectTransform ebeveyn, int i, Dictionary<string, Sprite> sp, TMP_FontAsset bold, TMP_FontAsset extra)
+        private static SecimKarti KartKur(RectTransform ebeveyn, int i, Dictionary<string, Sprite> sp, TMP_FontAsset bold, TMP_FontAsset extra)
         {
-            ParsomenKart k = new ParsomenKart();
+            SecimKarti k = new SecimKarti();
             RectTransform kart = Kutu($"Kart_{i}", ebeveyn);
             Yerlestir(kart, 48f, 492f + i * 368f, 984f, 332f);
 
             k.zemin = kart.gameObject.AddComponent<Image>();
-            k.zemin.sprite = sp["Parsomen"];
+            k.zemin.sprite = sp["KartCam"];
             k.grup = kart.gameObject.AddComponent<CanvasGroup>();
             k.buton = kart.gameObject.AddComponent<ModernButonEfekti>();
             BasisAyarla(k.buton);
 
-            k.ikonKutusu = Resim("IkonKutusu", kart, sp["Boya"], Color.white);
+            Yerlestir(Resim("IkonParilti", kart, ArayuzV3.Parilti, new Color(0.45f, 0.95f, 0.88f, 0.30f)).rectTransform, -4f, -4f, 340f, 340f);
+            k.ikonKutusu = Resim("IkonKutusu", kart, null, Color.white);
             Yerlestir(k.ikonKutusu.rectTransform, 34f, 34f, 264f, 264f);
             k.ikon = Resim("Ikon", k.ikonKutusu.transform, sp["IkonKalp"], Color.white);
             k.ikon.preserveAspect = true;
             Yerlestir(k.ikon.rectTransform, 30f, 30f, 204f, 204f);
 
-            Yerlestir(Resim("Ayrac", kart, null, new Color(Murekkep.r, Murekkep.g, Murekkep.b, 0.45f)).rectTransform, 324f, 48f, 5f, 236f);
+            Yerlestir(Resim("Ayrac", kart, null, new Color(Nane.r, Nane.g, Nane.b, 0.35f)).rectTransform, 326f, 52f, 3f, 228f);
 
-            k.baslik = Yazi("Baslik", kart, "Zırhlı Kalp", extra, 62f, Murekkep, TextAlignmentOptions.Left);
+            k.baslik = Yazi("Baslik", kart, "Zırhlı Kalp", extra, 62f, Krem, TextAlignmentOptions.Left);
             Yerlestir(k.baslik.rectTransform, 356f, 34f, 590f, 86f);
             SigdirmaAyarla(k.baslik, 42f, 62f);
 
-            k.etki = Yazi("Etki", kart, "Açıklama", bold, 40f, Murekkep, TextAlignmentOptions.TopLeft);
+            k.etki = Yazi("Etki", kart, "Açıklama", bold, 40f, KremSoluk, TextAlignmentOptions.TopLeft);
             Yerlestir(k.etki.rectTransform, 356f, 124f, 590f, 124f);
             SigdirmaAyarla(k.etki, 32f, 40f);
 
-            k.dalYazi = Yazi("DalSeviye", kart, "DAYANIKLILIK · Sv. 1", extra, 30f, Murekkep, TextAlignmentOptions.Left);
+            k.dalYazi = Yazi("DalSeviye", kart, "DAYANIKLILIK · Sv. 1", extra, 30f, Nane, TextAlignmentOptions.Left);
             Yerlestir(k.dalYazi.rectTransform, 356f, 254f, 590f, 46f);
 
             // Birleşim etiketi kartın içinde kalır; alttaki karta taşmaz.
@@ -322,9 +324,8 @@ namespace Glowbite.Editor
         {
             Directory.CreateDirectory(Klasor);
             var sozluk = new Dictionary<string, Sprite>();
-            Kaydet(sozluk, "Parsomen", Parsomen(false), Vector4.zero);
-            Kaydet(sozluk, "ParsomenAltin", Parsomen(true), Vector4.zero);
-            Kaydet(sozluk, "Boya", Boya(), Vector4.zero);
+            Kaydet(sozluk, "KartCam", KartCam(false), Vector4.zero);
+            Kaydet(sozluk, "KartCamAltin", KartCam(true), Vector4.zero);
             Kaydet(sozluk, "Etiket", Ciz(128, 64, p => Katman(Color.clear, Color.white, Kutucuk(p, new Vector2(64f, 32f), new Vector2(62f, 30f), 28f))), new Vector4(32f, 30f, 32f, 30f));
             Kaydet(sozluk, "Elmas", Ciz(80, 96, p => Katman(Color.clear, Color.white, (Mathf.Abs(p.x - 40f) / 36f + Mathf.Abs(p.y - 48f) / 44f - 1f) * 28f)), Vector4.zero);
             Kaydet(sozluk, "Yenile", Ciz(128, 128, YenileIkonu), Vector4.zero);
@@ -375,11 +376,6 @@ namespace Glowbite.Editor
             return t;
         }
 
-        private static float Gurultu(Vector2 p, float olcek)
-        {
-            return Mathf.PerlinNoise(p.x * olcek + 17.3f, p.y * olcek + 41.7f) - 0.5f;
-        }
-
         // İşaretli mesafe (negatif = içeride) ile yumuşak kenarlı katman.
         private static Color Katman(Color alt, Color ust, float d)
         {
@@ -409,31 +405,22 @@ namespace Glowbite.Editor
             return (pa - ba * h).magnitude - r;
         }
 
-        // Yırtık kenarlı, lifli krem kâğıt; altın sürümde safran çerçeve (yalnız birleşim açan kart).
-        private static Texture2D Parsomen(bool altin)
+        // Üst HUD ile aynı gece camı: yarı saydam petrol-lacivert, ince kenarlık, üstte cam parıltısı.
+        // Kenarlık turkuazdır; evrim açan kartta altına döner ve içeriden hafif ısınır.
+        private static Texture2D KartCam(bool altin)
         {
+            Color kenar = altin ? Safran : Hex("#4FC3BE");
             return Ciz(984, 332, p =>
             {
-                float yirtik = Gurultu(p, 0.045f) * 9f + Gurultu(p, 0.19f) * 4f;
-                float d = Kutucuk(p, new Vector2(492f, 166f), new Vector2(482f, 156f), 34f) + yirtik;
-                float leke = Gurultu(p, 0.011f) * 0.09f + Gurultu(p, 0.09f) * 0.045f + Gurultu(new Vector2(p.x * 0.12f, p.y), 0.35f) * 0.035f;
-                Color kagit = Hex("#FCE7BE");
-                kagit = new Color(kagit.r + leke, kagit.g + leke, kagit.b + leke, 1f);
-                float kenarKoyu = Mathf.InverseLerp(-30f, 0f, d);
-                kagit = Color.Lerp(kagit, Hex("#D9B57C"), kenarKoyu * kenarKoyu * 0.8f);
-                if (altin && d > -13f) kagit = Color.Lerp(Safran, Hex("#FFE08A"), Gurultu(p, 0.06f) + 0.3f);
-                return Katman(Color.clear, kagit, d);
-            });
-        }
-
-        // Guaj fırça lekesi; Image.color ile dal rengine boyanır.
-        private static Texture2D Boya()
-        {
-            return Ciz(264, 264, p =>
-            {
-                float d = Kutucuk(p, new Vector2(132f, 132f), new Vector2(122f, 122f), 30f) + Gurultu(p, 0.035f) * 18f + Gurultu(p, 0.14f) * 6f;
-                float v = 0.92f + Gurultu(p, 0.022f) * 0.28f + Gurultu(p, 0.16f) * 0.12f;
-                return Katman(Color.clear, new Color(v, v, v, 1f), d);
+                float d = Kutucuk(p, new Vector2(492f, 166f), new Vector2(488f, 162f), 34f);
+                Color cam = Color.Lerp(Hex("#0A2737"), Hex("#134359"), Mathf.SmoothStep(0f, 1f, p.y / 332f));
+                // İkonun durduğu sol taraf bir ton aydınlıktır.
+                cam = Color.Lerp(cam, altin ? Hex("#5A4A22") : Hex("#1D6470"), 0.55f * Mathf.Clamp01(1f - Vector2.Distance(p, new Vector2(166f, 166f)) / 230f));
+                if (d > -9f && d < -5.5f) cam = Color.Lerp(cam, Hex("#BFEFF0"), 0.22f * Mathf.SmoothStep(0f, 1f, (p.y - 190f) / 110f));
+                cam.a = 0.90f;
+                Color c = Katman(Color.clear, cam, d);
+                kenar.a = altin ? 1f : 0.85f;
+                return Katman(c, kenar, Mathf.Abs(d + 2.5f) - (altin ? 2.6f : 1.9f));
             });
         }
 

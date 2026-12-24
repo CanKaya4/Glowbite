@@ -12,8 +12,8 @@ using V3 = Glowbite.Editor.ArayuzV3;
 namespace Glowbite.Editor
 {
     /// <summary>
-    /// Ilk_Fikir gecesi: koyu petrol ortam, ıslak taş, tek dilli mor böcekler, baskın jeneratör, fener konisi ve skil butonu.
-    /// 12, 15 veya 18 yeniden çalıştırılırsa bu menü en son bir kez daha çalıştırılmalıdır.
+    /// Ilk_Fikir gecesi: koyu petrol ortam gölgesi, eğik temiz ay ışığı, tek dilli indigo böcekler, baskın jeneratör, fener konisi ve skil butonu.
+    /// 12, 15 veya 18 yeniden çalıştırılırsa ardından menü 22 çalıştırılır; 22 bu menüyü de çağırır.
     /// </summary>
     public static class Savas06GeceKurucu
     {
@@ -23,17 +23,15 @@ namespace Glowbite.Editor
         private const string FenerAd = "MiraFeneri";
 
         // Gece tonu. Böcek ve zemin okunmazsa önce GokOrtam açılır, fener kısılmaz.
-        public static readonly Color AyRenk = new Color(0.50f, 0.72f, 0.92f);
-        public const float AySiddet = 0.55f;
-        public const float DolguSiddet = 0.12f;
-        public static readonly Color GokOrtam = new Color(0.135f, 0.255f, 0.325f);
-        public static readonly Color UfukOrtam = new Color(0.095f, 0.190f, 0.245f);
+        public static readonly Color AyRenk = new Color(0.66f, 0.80f, 0.93f);
+        public const float AySiddet = 1.05f;
+        public const float DolguSiddet = 0.10f;
+        public static readonly Color GokOrtam = new Color(0.150f, 0.290f, 0.370f);
+        public static readonly Color UfukOrtam = new Color(0.105f, 0.215f, 0.285f);
         public static readonly Color YerOrtam = new Color(0.045f, 0.095f, 0.130f);
         public static readonly Color Sis = new Color(0.040f, 0.110f, 0.150f);
         public static readonly Color ArkaPlan = new Color(0.020f, 0.065f, 0.095f);
-        public static readonly Color Tas = new Color(0.185f, 0.285f, 0.305f);
-        public static readonly Color Cerceve = new Color(0.150f, 0.215f, 0.255f);
-        public const float SpotSiddet = 800f;
+        public const float SpotSiddet = 420f;
 
         [MenuItem("Glowbite/GorselV2/19 Gece, Fener Konisi ve Skil Butonu")]
         public static void Uygula()
@@ -43,7 +41,6 @@ namespace Glowbite.Editor
             if (sahne.path != SahneYolu || oyun == null) { Debug.LogError("GECE_HATA: CamSera_Savas açık değil"); return; }
 
             IsikKur();
-            ZeminKur();
             BocekKur();
             JeneratorKur();
             var so = new SerializedObject(oyun);
@@ -86,32 +83,16 @@ namespace Glowbite.Editor
             mimari.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void ZeminKur()
-        {
-            Islat("CamSera/Mat_CamSera_TapinakTasi", Tas, 0.85f, 0.62f);
-            Islat("CamSera/Mat_CamSera_BakirCerceve", Cerceve, 0.70f, 0.66f);
-        }
-
-        private static void Islat(string ad, Color renk, float islaklik, float puruzsuzluk)
-        {
-            var m = AssetDatabase.LoadAssetAtPath<Material>(Mat + ad + ".mat");
-            m.SetColor("_BaseColor", renk);
-            m.SetFloat("_Kontrast", 0.34f);
-            m.SetFloat("_Islaklik", islaklik);
-            m.SetFloat("_Smoothness", puruzsuzluk);
-            m.SetColor("_GokYansima", new Color(0.11f, 0.24f, 0.31f));
-            EditorUtility.SetDirty(m);
-        }
-
         // ---- Böcekler ----
 
         private static void BocekKur()
         {
             Savas06DusmanKurucu.MateryalleriYenile();
             Texture palet = AssetDatabase.LoadAssetAtPath<Material>(Mat + "Savas06/MatSavas06_BitPalet.mat").GetTexture("_BaseMap");
-            Material bit = Savas06DusmanKurucu.KitinMateryali(Mat + "Dusman/Mat_Bit_Kitin.mat", palet, new Color(0.20f, 0.075f, 0.30f), Savas06DusmanKurucu.KoyuKitin, 0.096f);
-            // Boss aynı kitin, daha kızıl: dizinin en ağır üyesi.
-            Savas06DusmanKurucu.KitinMateryali(Mat + "Savas06/MatSavas06_BossKabuk.mat", palet, new Color(0.30f, 0.06f, 0.20f), new Color(0.075f, 0.025f, 0.10f), 0.096f);
+            Material bit = Savas06DusmanKurucu.KitinMateryali(Mat + "Dusman/Mat_Bit_Kitin.mat", palet, new Color(0.205f, 0.265f, 0.405f), Savas06DusmanKurucu.KoyuKitin, 0.096f);
+            bit.SetFloat("_PaletGozu", 1f);
+            // Boss aynı mat indigo, bir ton mora yakın: dizinin en ağır üyesi.
+            Savas06DusmanKurucu.KitinMateryali(Mat + "Savas06/MatSavas06_BossKabuk.mat", palet, new Color(0.265f, 0.240f, 0.420f), new Color(0.125f, 0.110f, 0.215f), 0.096f).SetFloat("_PaletGozu", 1f);
             foreach (string ad in new[] { "PF_Bit_V2", "PF_Kosucu_V2", "PF_Kabuk_V2", "PF_Tokmak_V2" })
             {
                 using (var p = new PrefabUtility.EditPrefabContentsScope(Prefab + ad + ".prefab"))
@@ -163,7 +144,7 @@ namespace Glowbite.Editor
             isik.transform.SetParent(kok.transform, false);
             FenerGorunumu.SpotYerlestir(isik.transform);
             isik.type = LightType.Spot;
-            isik.color = new Color(1f, 0.46f, 0.18f);
+            isik.color = new Color(1f, 0.72f, 0.36f);
             isik.intensity = SpotSiddet;
             isik.range = 18f;
             isik.spotAngle = 42f;
@@ -173,17 +154,69 @@ namespace Glowbite.Editor
             isik.renderMode = LightRenderMode.ForcePixel;
 
             Material koni = Al("Savas06/MatSavas06_FenerKonisi", "Glowbite/FenerKonisi");
-            koni.SetColor("_BaseColor", new Color(1f, 0.50f, 0.13f));
-            koni.SetFloat("_Zemin", 0.36f);
-            koni.SetFloat("_Hava", 0.10f);
-            koni.SetFloat("_Ortu", 0.70f);
+            koni.SetColor("_BaseColor", new Color(1f, 0.70f, 0.28f));
+            koni.SetFloat("_Zemin", 0.03f);
+            koni.SetFloat("_Hava", 0.11f);
+            koni.SetFloat("_Ortu", 0f);
 
             var f = kok.AddComponent<FenerGorunumu>();
             var so = new SerializedObject(f);
             so.FindProperty("spot").objectReferenceValue = isik;
             so.FindProperty("koniMat").objectReferenceValue = koni;
+            so.FindProperty("toz").objectReferenceValue = TozKur(kok.transform);
             so.ApplyModifiedPropertiesWithoutUndo();
             return f;
+        }
+
+        // Koninin içinde ağır ağır yükselen 8–12 minik altın tane. Yerel uzaydadır: ışık döndükçe yeni tozları gösterir.
+        private static ParticleSystem TozKur(Transform kok)
+        {
+            var go = new GameObject("AltinToz");
+            go.transform.SetParent(kok, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule m = ps.main;
+            m.loop = true;
+            m.prewarm = true;
+            m.maxParticles = 12;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(2.2f, 3.2f);
+            m.startSpeed = 0f;
+            m.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.12f);
+            m.startColor = new Color(1f, 0.80f, 0.38f);
+            m.simulationSpace = ParticleSystemSimulationSpace.Local;
+            ParticleSystem.EmissionModule e = ps.emission;
+            e.rateOverTime = 4f;
+
+            ParticleSystem.ShapeModule s = ps.shape;
+            s.shapeType = ParticleSystemShapeType.Circle;
+            s.radius = 5.8f;
+            s.radiusThickness = 0.75f;
+            s.arc = 54f;
+            // Daire XY düzlemindedir: önce yayı ileri eksene ortala, sonra zemine yatır.
+            s.rotation = new Vector3(90f, 0f, 63f);
+            s.position = new Vector3(0f, 0.45f, 0f);
+
+            ParticleSystem.VelocityOverLifetimeModule v = ps.velocityOverLifetime;
+            v.enabled = true;
+            v.space = ParticleSystemSimulationSpace.Local;
+            v.x = new ParticleSystem.MinMaxCurve(-0.10f, 0.10f);
+            v.y = new ParticleSystem.MinMaxCurve(0.08f, 0.32f);
+            v.z = new ParticleSystem.MinMaxCurve(-0.10f, 0.10f);
+
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[]
+            {
+                new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0.55f, 0.5f), new GradientAlphaKey(1f, 0.72f), new GradientAlphaKey(0f, 1f)
+            });
+            ParticleSystem.ColorOverLifetimeModule c = ps.colorOverLifetime;
+            c.enabled = true;
+            c.color = g;
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Mat + "Savas06/MatSavas06_Polen.mat");
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.lightProbeUsage = LightProbeUsage.Off;
+            return ps;
         }
 
         // ---- Skil butonu ----
