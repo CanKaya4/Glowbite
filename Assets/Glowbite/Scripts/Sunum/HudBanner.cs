@@ -13,8 +13,12 @@ namespace Glowbite.Sunum
         private TextMeshProUGUI _yazi;
         private Image _serit;
         private Sequence _dizi;
+        private bool _ince;
 
-        public static HudBanner Olustur(Transform ebeveyn, TMP_FontAsset font, Sprite zemin)
+        private const float InceBoy = 54f, IncePay = 34f, InceEnCok = 820f;
+
+        /// <summary><paramref name="ince"/>: metne göre daralan tek satırlık şerit; savaş alanını örtmez.</summary>
+        public static HudBanner Olustur(Transform ebeveyn, TMP_FontAsset font, Sprite zemin, bool ince = false)
         {
             var go = new GameObject("HudBanner", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
             go.transform.SetParent(ebeveyn, false);
@@ -51,6 +55,21 @@ namespace Glowbite.Sunum
             b._yazi.alignment = TextAlignmentOptions.Center;
             b._yazi.raycastTarget = false;
 
+            b._ince = ince;
+            if (ince)
+            {
+                b._rect.sizeDelta = new Vector2(480f, InceBoy);
+                b._yazi.fontSize = 28f;
+                b._yazi.characterSpacing = 3f;
+                b._yazi.textWrappingMode = TextWrappingModes.NoWrap;
+                b._yazi.overflowMode = TextOverflowModes.Overflow;
+                arka.color = new Color32(0x0C, 0x1A, 0x20, 0xC4);
+                serit.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+                serit.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+                serit.rectTransform.sizeDelta = new Vector2(120f, 2f);
+                serit.rectTransform.anchoredPosition = new Vector2(0f, 5f);
+            }
+
             b._grup = go.GetComponent<CanvasGroup>();
             b._grup.blocksRaycasts = false;
             go.SetActive(false);
@@ -65,13 +84,14 @@ namespace Glowbite.Sunum
             _yazi.text = metin;
             _yazi.color = renk;
             _serit.color = renk;
+            if (_ince) _rect.sizeDelta = new Vector2(Mathf.Min(_yazi.GetPreferredValues(metin).x + IncePay * 2f, InceEnCok), InceBoy);
             _grup.alpha = 0f;
             _rect.anchoredPosition = new Vector2(0f, -200f);
 
             _dizi = DOTween.Sequence();
             _dizi.Append(DOTween.To(() => _grup.alpha, a => _grup.alpha = a, 1f, 0.14f));
             _dizi.Join(DOTween.To(() => _rect.anchoredPosition, p => _rect.anchoredPosition = p, new Vector2(0f, -236f), 0.26f).SetEase(Ease.OutBack));
-            _dizi.AppendInterval(1.4f);
+            _dizi.AppendInterval(_ince ? 1.0f : 1.4f);
             _dizi.Append(DOTween.To(() => _grup.alpha, a => _grup.alpha = a, 0f, 0.3f));
             _dizi.OnComplete(() => gameObject.SetActive(false));
         }

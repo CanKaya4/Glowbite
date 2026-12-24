@@ -318,6 +318,8 @@ namespace Glowbite.Sunum
 
         private void KalkanEsitle(DalgaSavasSimulasyonu sim, Vector3 mira)
         {
+            // Orman'da ayak altına halka çizilmez: kalkanı can yazısındaki +N ve darbe anındaki ışık yayı anlatır.
+            if (VurusIsiklari.Aktif != null) return;
             bool acik = sim.Kalkan > 0;
             if (_kalkanZemin == null)
             {

@@ -18,7 +18,6 @@ namespace Glowbite.EditorAraclari
         private const string KesifAltKlasoru = "Assets/Glowbite/Ses/Muzik/Muzik_Kesif";
         private const string AksiyonAltKlasoru = "Assets/Glowbite/Ses/Muzik/Muzik_Aksiyon";
         private const string Impact = "Assets/Glowbite/Ses/Sfx/Impact/Audio/";
-        private const string SciFi = "Assets/Glowbite/Ses/Sfx/SciFi/Audio/";
         private const string Interface = "Assets/Glowbite/Ses/Sfx/Interface/Audio/";
         private const string Rpg = "Assets/Glowbite/Ses/Sfx/Rpg/Audio/";
         private const float MinMuzikSuresi = 8f;
@@ -87,33 +86,40 @@ namespace Glowbite.EditorAraclari
                 Impact + "impactMining_002.ogg");
 
             // 4 Silah imzası
-            eksik += Grup(so, "igneAtisYeni", 0.40f, 1.14f, 0.06f, 0.06f, 0f, 5200f,
-                SciFi + "laserSmall_000.ogg",
-                SciFi + "laserSmall_001.ogg",
-                SciFi + "laserSmall_002.ogg");
+            eksik += Grup(so, "igneAtisYeni", 0.46f, 1.12f, 0.06f, 0.06f, 0f, 2600f,
+                Impact + "impactSoft_medium_001.ogg",
+                Impact + "impactSoft_medium_003.ogg",
+                Impact + "impactSoft_medium_004.ogg");
 
-            eksik += Grup(so, "tufekIsabetGercek", 0.38f, 1.22f, 0.06f, 0.05f, 0f, 4600f,
-                SciFi + "laserRetro_000.ogg",
-                SciFi + "laserRetro_001.ogg",
-                SciFi + "laserRetro_002.ogg");
+            // Tok gövdenin üstünde kısık cam tınısı: büyü hissi buradan gelir, tiz süzgeçte kalır.
+            eksik += Grup(so, "kristalTini", 0.13f, 1.18f, 0.08f, 0.09f, 0.012f, 4200f,
+                Impact + "impactGlass_light_000.ogg",
+                Impact + "impactGlass_light_002.ogg",
+                Impact + "impactGlass_light_004.ogg");
 
-            eksik += Grup(so, "tohumAtis", 0.46f, 1.20f, 0.06f, 0.06f, 0f, 3800f,
-                SciFi + "laserLarge_000.ogg",
-                SciFi + "laserLarge_002.ogg",
-                SciFi + "laserLarge_004.ogg");
+            eksik += Grup(so, "tufekIsabetGercek", 0.40f, 1.06f, 0.07f, 0.05f, 0f, 3200f,
+                Impact + "impactGeneric_light_000.ogg",
+                Impact + "impactGeneric_light_002.ogg",
+                Impact + "impactSoft_medium_002.ogg");
 
-            eksik += Grup(so, "yayAtis", 0.44f, 1.16f, 0.06f, 0.06f, 0f, 4200f,
-                SciFi + "laserLarge_001.ogg",
-                SciFi + "laserLarge_003.ogg");
+            eksik += Grup(so, "tohumAtis", 0.50f, 0.90f, 0.06f, 0.06f, 0f, 2200f,
+                Impact + "impactSoft_heavy_001.ogg",
+                Impact + "impactSoft_heavy_003.ogg",
+                Impact + "impactSoft_medium_000.ogg");
 
-            eksik += Grup(so, "tohumIsabet", 0.42f, 1.35f, 0.06f, 0.06f, 0f, 4400f,
-                SciFi + "forceField_000.ogg",
-                SciFi + "forceField_002.ogg");
+            eksik += Grup(so, "yayAtis", 0.44f, 1.00f, 0.06f, 0.06f, 0f, 2600f,
+                Impact + "impactSoft_medium_001.ogg",
+                Impact + "impactWood_light_002.ogg");
 
-            eksik += Grup(so, "savurma", 0.58f, 0.78f, 0.06f, 0.10f, 0.04f, 2400f,
+            eksik += Grup(so, "tohumIsabet", 0.40f, 0.96f, 0.07f, 0.06f, 0f, 3000f,
+                Impact + "impactSoft_medium_003.ogg",
+                Impact + "impactGeneric_light_004.ogg");
+
+            eksik += Grup(so, "savurma", 0.58f, 0.82f, 0.06f, 0.10f, 0.03f, 2600f,
                 Rpg + "cloth1.ogg",
                 Rpg + "cloth2.ogg",
-                Rpg + "cloth3.ogg");
+                Rpg + "cloth3.ogg",
+                Rpg + "cloth4.ogg");
 
             eksik += Grup(so, "cekicIsabet", 0.72f, 0.90f, 0.06f, 0.08f, 0f, 3200f,
                 Impact + "impactPunch_heavy_000.ogg",
@@ -121,15 +127,19 @@ namespace Glowbite.EditorAraclari
                 Impact + "impactWood_heavy_001.ogg",
                 Impact + "impactWood_heavy_003.ogg");
 
-            eksik += Grup(so, "yumruk", 0.54f, 1.18f, 0.07f, 0.06f, 0f, 4200f,
+            eksik += Grup(so, "yumruk", 0.54f, 1.06f, 0.07f, 0.06f, 0f, 3200f,
                 Impact + "impactPunch_medium_000.ogg",
                 Impact + "impactPunch_medium_001.ogg",
                 Impact + "impactPunch_medium_003.ogg");
 
-            eksik += Grup(so, "eldivenAgirGercek", 0.76f, 1.00f, 0.06f, 0.08f, 0f, 4400f,
+            eksik += Grup(so, "eldivenSavurma", 0.34f, 1.18f, 0.08f, 0.09f, 0f, 2800f,
+                Rpg + "cloth1.ogg",
+                Rpg + "cloth4.ogg");
+
+            eksik += Grup(so, "eldivenAgirGercek", 0.74f, 0.94f, 0.06f, 0.08f, 0f, 3000f,
                 Impact + "impactPunch_heavy_001.ogg",
                 Impact + "impactPunch_heavy_003.ogg",
-                SciFi + "impactMetal_001.ogg");
+                Impact + "impactPunch_heavy_004.ogg");
 
             // Skiller & patlamalar
             eksik += Grup(so, "sarsinti", 0.62f, 0.80f, 0.05f, 0.25f, 0.02f, 2800f,
@@ -144,40 +154,41 @@ namespace Glowbite.EditorAraclari
                 Rpg + "clothBelt.ogg",
                 Rpg + "clothBelt2.ogg");
 
-            eksik += Grup(so, "patlama", 0.78f, 0.96f, 0.05f, 0.14f, 0f, 0f,
-                SciFi + "explosionCrunch_000.ogg",
-                SciFi + "explosionCrunch_001.ogg");
+            eksik += Grup(so, "patlama", 0.80f, 0.70f, 0.05f, 0.14f, 0f, 2600f,
+                Impact + "impactPunch_heavy_000.ogg",
+                Impact + "impactSoft_heavy_002.ogg",
+                Impact + "impactPlank_medium_004.ogg");
 
             eksik += Grup(so, "kasaCatirti", 0.36f, 0.94f, 0.06f, 0.14f, 0.015f, 4000f,
                 Impact + "impactPlank_medium_000.ogg",
                 Impact + "impactPlank_medium_002.ogg");
 
             // XP, Seviye Atlama & Kartlar
-            eksik += Grup(so, "xpKristalGercek", 0.52f, 1.00f, 0f, 0.04f, 0f, 0f,
+            eksik += Grup(so, "xpKristalGercek", 0.26f, 1.00f, 0f, 0.05f, 0f, 5200f,
                 Interface + "glass_001.ogg");
 
-            eksik += Grup(so, "kartAcilisGercek", 0.58f, 1.00f, 0f, 0.04f, 0f, 0f,
+            eksik += Grup(so, "kartAcilisGercek", 0.34f, 0.94f, 0f, 0.04f, 0f, 4200f,
                 Interface + "drop_002.ogg",
                 Interface + "drop_003.ogg");
 
-            eksik += Grup(so, "kartSecimGercek", 0.60f, 1.00f, 0.04f, 0.04f, 0f, 0f,
-                Interface + "confirmation_001.ogg",
-                Interface + "confirmation_002.ogg");
+            eksik += Grup(so, "kartSecimGercek", 0.36f, 0.94f, 0.04f, 0.04f, 0f, 4600f,
+                Interface + "select_002.ogg",
+                Interface + "select_006.ogg");
 
-            eksik += Grup(so, "seviye", 0.64f, 1.00f, 0f, 0.30f, 0f, 0f,
-                Interface + "maximize_004.ogg",
-                Interface + "maximize_005.ogg");
+            eksik += Grup(so, "seviye", 0.42f, 0.90f, 0f, 0.30f, 0f, 4200f,
+                Interface + "confirmation_002.ogg");
 
             eksik += TekKlip(so, "pirincTik", Interface + "tick_001.ogg", AudioClipLoadType.DecompressOnLoad);
 
             // Jeneratör, Bakır Boru & Hasar Yeme
-            eksik += Grup(so, "jeneratorSarj", 0.60f, 1.00f, 0.04f, 0.20f, 0f, 4500f,
-                SciFi + "forceField_001.ogg",
-                SciFi + "forceField_003.ogg");
+            eksik += Grup(so, "jeneratorSarj", 0.46f, 0.82f, 0.04f, 0.20f, 0f, 2600f,
+                Impact + "impactBell_heavy_001.ogg",
+                Impact + "impactBell_heavy_003.ogg");
 
-            eksik += TekKlip(so, "jeneratorDongu", SciFi + "engineCircular_000.ogg", AudioClipLoadType.DecompressOnLoad);
+            // Motor uğultusu yok: dolum ışık ve yüzdeyle anlatılır.
+            so.FindProperty("jeneratorDongu").objectReferenceValue = null;
 
-            eksik += Grup(so, "kusatmaAkorGercek", 0.72f, 0.95f, 0f, 0.40f, 0f, 0f,
+            eksik += Grup(so, "kusatmaAkorGercek", 0.52f, 0.90f, 0f, 0.40f, 0f, 4600f,
                 Interface + "confirmation_004.ogg");
 
             eksik += Grup(so, "darbeGercek", 0.88f, 0.82f, 0.06f, 0.12f, 0f, 2200f,
@@ -191,11 +202,13 @@ namespace Glowbite.EditorAraclari
                 Rpg + "drawKnife2.ogg",
                 Rpg + "drawKnife3.ogg");
 
-            eksik += Grup(so, "asitAtisGercek", 0.56f, 1.15f, 0.06f, 0.10f, 0f, 4200f,
-                SciFi + "slime_000.ogg");
+            eksik += Grup(so, "asitAtisGercek", 0.44f, 0.82f, 0.08f, 0.10f, 0f, 2400f,
+                Impact + "footstep_snow_001.ogg",
+                Impact + "footstep_snow_004.ogg");
 
-            eksik += Grup(so, "asitCarpmaGercek", 0.54f, 0.88f, 0.06f, 0.08f, 0f, 3800f,
-                SciFi + "slime_000.ogg");
+            eksik += Grup(so, "asitCarpmaGercek", 0.46f, 0.74f, 0.08f, 0.08f, 0f, 2200f,
+                Impact + "footstep_snow_000.ogg",
+                Impact + "footstep_snow_003.ogg");
 
             var (kesif, aksiyon) = MuzikBaglaInternal(so);
             so.ApplyModifiedPropertiesWithoutUndo();

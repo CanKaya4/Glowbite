@@ -20,6 +20,11 @@ namespace Glowbite.Sunum
         [Tooltip("Kalkış ve duruşta gövdenin simülasyon noktasına yetişme süresi. Vuruş yeri değişmez.")]
         [SerializeField, Range(0f, 0.1f)] private float ivmeSuresi;
 
+        [Header("Sınıf karakterleri (boş: tek gövdeli Mira)")]
+        [Tooltip("Her sınıfın kendi gövdesi, silahı ve animatörü. Doluysa eski gövde ve torna silahlar çizilmez, Pırpır kalır.")]
+        [SerializeField] private KahramanGorunumu[] kahramanlar = System.Array.Empty<KahramanGorunumu>();
+        [SerializeField] private Renderer[] eskiGovde = System.Array.Empty<Renderer>();
+
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int HammerHash = Animator.StringToHash("Hammer");
         private static readonly int TwinStrikeHash = Animator.StringToHash("TwinStrike");
@@ -28,6 +33,7 @@ namespace Glowbite.Sunum
         private static readonly int VictoryHash = Animator.StringToHash("Victory");
         private static readonly int DownHash = Animator.StringToHash("Down");
         private static readonly int LocomotionHash = Animator.StringToHash("Locomotion");
+        private static readonly int ShootSolHash = Animator.StringToHash("ShootSol");
         private static readonly int BosHash = Animator.StringToHash("Bos");
         private static readonly int YonHash = Animator.StringToHash("KosuYonu");
         private static readonly int LanternPosId = Shader.PropertyToID("_LanternWorldPos");
@@ -102,7 +108,10 @@ namespace Glowbite.Sunum
 
         // Keskin gövde (KeskinAyarla): kök simülasyona kilitlidir, yalnız yatma yumuşar.
         // Ayak hızı kliplerden ölçüldü: 1x oynarken Walk 1,25 ve Run 3,1 birim/sn yol alır.
-        private const float WalkAyakHizi = 1.25f, RunAyakHizi = 3.1f, SolBasisFazi = 0.185f;
+        private float _walkAyakHizi = 1.25f, _runAyakHizi = 3.1f, _solBasisFazi = 0.185f;
+        // Sınıf karakterlerinin klipleri gövdeyi zaten döndürür; pivotun payı yarıya iner.
+        private const float KahramanSavurma = 0.5f;
+        private KahramanGorunumu _kahraman;
         private const float KeskinKalcaSiniri = 60f, KeskinTepmeGeri = 0.075f, KeskinTepmeEgim = 7.5f, KeskinTepmeSuresi = 0.17f;
         private const float VurguSuresi = 0.09f, VurguGucu = 0.30f, YanipSonme = 0.13f;
         private static readonly int HitFlashId = Shader.PropertyToID("_HitFlash");
@@ -154,7 +163,12 @@ namespace Glowbite.Sunum
                 if (t.name == "Hips") _kalca = t;
                 else if (t.name == "Spine") _omurga = t;
             }
-            if (TryGetComponent(out _silahlar))
+            if (kahramanlar.Length > 0)
+            {
+                foreach (Renderer r in eskiGovde) if (r != null) r.enabled = false;
+                KahramanSec(OyuncuProfili.SeciliSilah);
+            }
+            else if (TryGetComponent(out _silahlar))
             {
                 _silahlar.Kur(solEl, sagEl);
                 _silahlar.Keskin = _keskin;
@@ -168,6 +182,31 @@ namespace Glowbite.Sunum
             _pivot = new GameObject("GorselPivot").transform;
             _pivot.SetParent(transform, false);
             modelKoku.SetParent(_pivot, false);
+        }
+
+        // Seçilen sınıfın gövdesini açar; animatör, kalça, ayak ve adım ölçüsü onunkine geçer.
+        private void KahramanSec(SilahTuru tur)
+        {
+            if (tur == SilahTuru.TohumYayi) tur = SilahTuru.IgneTufegi;
+            KahramanGorunumu yeni = null;
+            foreach (KahramanGorunumu k in kahramanlar) if (k != null && k.Silah == tur) yeni = k;
+            if (yeni == null) yeni = kahramanlar[0];
+            if (yeni == null || yeni == _kahraman) return;
+            foreach (KahramanGorunumu k in kahramanlar) if (k != null) k.gameObject.SetActive(k == yeni);
+            _kahraman = yeni;
+            if (_pivot != null && yeni.transform.parent != _pivot) yeni.transform.SetParent(_pivot, false);
+            animator = yeni.Animator;
+            _ustKatman = -1;
+            _katmanArandi = _yonVar = false;
+            _kalca = yeni.Kalca;
+            _omurga = yeni.Omurga;
+            _kalcaHam = _kalcaYazilan = _kalca.localRotation;
+            _omurgaHam = _omurgaYazilan = _omurga.localRotation;
+            _ayakSol = yeni.AyakSol;
+            _ayakSag = yeni.AyakSag;
+            _walkAyakHizi = yeni.WalkAyakHizi;
+            _runAyakHizi = yeni.RunAyakHizi;
+            _solBasisFazi = yeni.SolBasisFazi;
         }
 
         // Üst gövde katmanı: saldırırken bacaklar yürümeye devam eder.
@@ -188,12 +227,14 @@ namespace Glowbite.Sunum
         public Vector3 NamluKonumu()
         {
             if (namluNoktasi != null) return namluNoktasi.position;
+            if (_kahraman != null && _kahraman.Uc != null) return _kahraman.Uc.position;
             if (_silahlar != null && _silahlar.UcKonumu(out Vector3 uc)) return uc;
             return transform.position + _yon * 0.9f + Vector3.up * 0.95f;
         }
 
         public Vector3 CekicBasiKonumu()
         {
+            if (_kahraman != null && _kahraman.Uc != null) return _kahraman.Uc.position;
             if (hammerBone != null) return hammerBone.position;
             return transform.position + _yon * 1.15f + Vector3.up * 0.65f;
         }
@@ -221,10 +262,11 @@ namespace Glowbite.Sunum
             bool yay = tur == SilahTuru.TohumYayi;
             if (_tohumYayi != null) _tohumYayi.SetActive(yay);
             if (igneTufegiObjesi != null) igneTufegiObjesi.SetActive(tur == SilahTuru.IgneTufegi || (yay && _tohumYayi == null));
-            if (kokCekiciObjesi != null) kokCekiciObjesi.SetActive(tur == SilahTuru.KokCekici);
+            if (kokCekiciObjesi != null) kokCekiciObjesi.SetActive(tur == SilahTuru.KokCekici && kahramanlar.Length == 0);
+            if (kahramanlar.Length > 0) KahramanSec(tur);
             if (_silahlar != null) _silahlar.Sec(tur);
-            _vurguRengi = tur == SilahTuru.TohumAsasi || tur == SilahTuru.TohumYayi ? new Color(0.75f, 1.35f, 0.45f)
-                : tur == SilahTuru.IsikEldiveni ? new Color(0.65f, 1.25f, 1.45f) : new Color(1.5f, 1.15f, 0.55f);
+            _vurguRengi = kahramanlar.Length == 0 && tur == SilahTuru.TohumAsasi || tur == SilahTuru.TohumYayi ? new Color(0.75f, 1.35f, 0.45f)
+                : tur == SilahTuru.IsikEldiveni && kahramanlar.Length == 0 ? new Color(0.65f, 1.25f, 1.45f) : new Color(1.5f, 1.15f, 0.55f);
 
             if (efektli)
             {
@@ -270,6 +312,7 @@ namespace Glowbite.Sunum
             _tepme = 0f;
             _vurgu = 1f;
             if (_silahlar != null) _silahlar.Ates();
+            if (_kahraman != null) _kahraman.Ates();
             SaldiriKlibi(ShootHash);
         }
 
@@ -280,7 +323,8 @@ namespace Glowbite.Sunum
             _savurma = 0f;
             _vurgu = adim < 3 ? 0.6f : 1f;
             if (_silahlar != null) _silahlar.Yumruk(adim);
-            if (adim < 3) SaldiriKlibi(ShootHash);
+            if (_kahraman != null) _kahraman.Yumruk(adim);
+            if (adim < 3) SaldiriKlibi(_kahraman != null && adim == 2 ? ShootSolHash : ShootHash);
             // Çekiç klibinin savuruş anından girilir: hazırlık kısmı komboyu geciktirmez.
             else SaldiriKlibi(HammerHash, 0.12f / HammerSuresi);
         }
@@ -290,6 +334,7 @@ namespace Glowbite.Sunum
             _poz = HucumPozu;
             _savurma = 0f;
             if (_silahlar != null) _silahlar.Yumruk(3);
+            if (_kahraman != null) _kahraman.Yumruk(3);
             SaldiriKlibi(ShootHash);
         }
 
@@ -491,10 +536,10 @@ namespace Glowbite.Sunum
         }
 
         // KosuYonu oynatma hızıdır: ayak yerde kaldığı sürece gövdeyle aynı yolu almalı, yoksa buzda kayar.
-        private static float AdimOrani(float hiz)
+        private float AdimOrani(float hiz)
         {
             if (hiz < 0.2f) return 1f;
-            float klip = Mathf.Lerp(WalkAyakHizi, RunAyakHizi, Mathf.InverseLerp(0.5f, 1f, hiz / 4.6f));
+            float klip = Mathf.Lerp(_walkAyakHizi, _runAyakHizi, Mathf.InverseLerp(0.5f, 1f, hiz / 4.6f));
             return Mathf.Clamp(hiz / klip, 0.6f, 1.9f);
         }
 
@@ -505,7 +550,7 @@ namespace Glowbite.Sunum
             if (!_keskin || !_hareketli || animator == null || !animator.isActiveAndEnabled) return false;
             AnimatorStateInfo d = animator.GetCurrentAnimatorStateInfo(0);
             if (d.shortNameHash != LocomotionHash) return false;
-            faz = Mathf.Repeat(d.normalizedTime - SolBasisFazi, 1f);
+            faz = Mathf.Repeat(d.normalizedTime - _solBasisFazi, 1f);
             return true;
         }
 
@@ -577,7 +622,7 @@ namespace Glowbite.Sunum
             if (Akici) AkiciPoz(dt, ref egilmeX, ref yanEgim, out zipla);
             float sinir = Akici ? AkiciEnCokEgim : EnCokEgim;
             egilmeX = Mathf.Clamp(egilmeX, -sinir, sinir);
-            _pivot.localRotation = Quaternion.Euler(egilmeX, savurma.y, yanEgim);
+            _pivot.localRotation = Quaternion.Euler(egilmeX, _kahraman != null ? savurma.y * KahramanSavurma : savurma.y, yanEgim);
             _pivot.localPosition = Vector3.forward * (savurma.w - (_keskin ? KeskinTepmeGeri * tepme : 0f)) + Vector3.up * zipla;
 
             KalcaDondur();

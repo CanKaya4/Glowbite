@@ -48,6 +48,8 @@ namespace Glowbite.Sunum
         [Header("HUD")]
         [SerializeField] private GameObject hudKatmanKok;
         [SerializeField] private Image avatarGorsel;
+        [Tooltip("SilahTuru sırasıyla sınıf amblemi. Boş: portre değişmez.")]
+        [SerializeField] private Sprite[] sinifAmblemleri = System.Array.Empty<Sprite>();
         [SerializeField] private Image canBarDolgu;
         [SerializeField] private TMP_Text canYazi;
         [SerializeField] private TMP_Text dalgaYazi;
@@ -243,6 +245,8 @@ namespace Glowbite.Sunum
                 mira3D.TohumYayiModeli(yuvalar != null ? yuvalar.TohumYayiPrefab : null);
                 mira3D.SilahDegistir(OyuncuProfili.SeciliSilah, false);
             }
+            int sinif = (int)OyuncuProfili.SeciliSilah;
+            if (avatarGorsel != null && sinif < sinifAmblemleri.Length && sinifAmblemleri[sinif] != null) avatarGorsel.sprite = sinifAmblemleri[sinif];
 
             _olaylar.Clear();
             if (kayittan) _sim.KayittanDevam(_olaylar);
@@ -366,7 +370,7 @@ namespace Glowbite.Sunum
                 if (ebeveyn == null) return;
                 Image kaynak = canBarDolgu != null && canBarDolgu.transform.parent != null
                     ? canBarDolgu.transform.parent.GetComponent<Image>() : null;
-                _banner = HudBanner.Olustur(ebeveyn, dalgaYazi != null ? dalgaYazi.font : null, kaynak != null ? kaynak.sprite : null);
+                _banner = HudBanner.Olustur(ebeveyn, dalgaYazi != null ? dalgaYazi.font : null, kaynak != null ? kaynak.sprite : null, OrmanCilasi);
             }
             _banner.Goster(metin, renk);
         }

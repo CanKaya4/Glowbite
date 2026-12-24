@@ -15,6 +15,12 @@ namespace Glowbite.Sunum
         private const float EmilimSuresi = 0.24f;
         private const float YaylanmaMesafesi = 0.34f;
         private static readonly Vector3 GovdeOlcek = new Vector3(0.18f, 0.28f, 0.18f);
+        // Orman: parmak ucu kadar altın tanecik; yerde leke yok, çekirdeğin çevresinde küçük sıcak hale var.
+        private static readonly Vector3 TanecikOlcek = new Vector3(0.075f, 0.135f, 0.075f);
+        private const float TanecikHale = 0.34f, TanecikIz = 0.040f;
+        private static readonly Color AltinBas = new Color(1f, 0.80f, 0.36f, 0.85f);
+        private static readonly Color AltinSon = new Color(1f, 0.52f, 0.12f, 0f);
+        private static Transform _kamera;
         private static readonly Color IzBas = new Color(0.55f, 1f, 0.88f, 0.92f);
         private static readonly Color IzSon = new Color(0.40f, 0.90f, 0.78f, 0f);
         private static Mesh _dortgen;
@@ -26,6 +32,7 @@ namespace Glowbite.Sunum
         private float _donus;
         private float _akis;
         private bool _fiskir;
+        private Vector3 _olcek;
         private float _fiskirmaGecen;
         private Vector3 _fiskirmaOfset;
         private Vector3 _sonCizimYer;
@@ -53,7 +60,8 @@ namespace Glowbite.Sunum
             k._sonCizimYer = yer;
 
             k._govde = Parca("Govde", go.transform, elmas, govdeMat);
-            k._govde.localScale = GovdeOlcek;
+            k._olcek = fiskir ? TanecikOlcek : GovdeOlcek;
+            k._govde.localScale = k._olcek;
             if (isiltiMat != null)
             {
                 k._isilti = Parca("Isilti", go.transform, Dortgen(), isiltiMat);
@@ -65,10 +73,11 @@ namespace Glowbite.Sunum
             k._iz = izGo.AddComponent<TrailRenderer>();
             k._iz.sharedMaterial = izMat;
             k._iz.time = IzSuresi;
-            k._iz.startWidth = fiskir ? 0.085f : 0.24f;
+            k._iz.startWidth = fiskir ? 1f : 0.24f;
             k._iz.endWidth = 0f;
-            k._iz.startColor = IzBas;
-            k._iz.endColor = IzSon;
+            if (fiskir) k._iz.widthMultiplier = TanecikIz;
+            k._iz.startColor = fiskir ? AltinBas : IzBas;
+            k._iz.endColor = fiskir ? AltinSon : IzSon;
             k._iz.minVertexDistance = fiskir ? 0.06f : 0.12f;
             k._iz.numCapVertices = 2;
             k._iz.shadowCastingMode = ShadowCastingMode.Off;
@@ -85,7 +94,7 @@ namespace Glowbite.Sunum
         {
             if (akiyor && _akis <= 0f)
             {
-                _iz.widthMultiplier = ZeminYuksekligi.Duz ? 0.24f : 0.075f;
+                _iz.widthMultiplier = _fiskir ? TanecikIz : ZeminYuksekligi.Duz ? 0.24f : 0.075f;
                 if (yaylan && !_yaylanmaBasladi)
                 {
                     _yaylanmaBasladi = true;
@@ -166,10 +175,25 @@ namespace Glowbite.Sunum
             float salinim = 13f * hareket * (1f - _akis);
             _govde.localPosition = new Vector3(0f, yukseklik, 0f);
             _govde.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.9f) * salinim, _donus, Mathf.Cos(t * 1.5f) * salinim);
-            _govde.localScale = Vector3.Scale(GovdeOlcek, esnemeOlcek);
+            _govde.localScale = Vector3.Scale(_olcek, esnemeOlcek);
             _iz.transform.localPosition = _govde.localPosition;
             _iz.emitting = akiyor;
-            if (_isilti != null) _isilti.localScale = Vector3.one * (0.95f + 0.1f * Mathf.Sin(t * 2.6f) * hareket);
+            if (_isilti == null) return;
+            if (_fiskir)
+            {
+                if (_kamera == null)
+                {
+                    Camera c = Camera.main;
+                    if (c == null) return;
+                    _kamera = c.transform;
+                }
+                // Dörtgen XZ düzlemindedir; yüzü kameraya çevrilir.
+                _isilti.localPosition = _govde.localPosition;
+                _isilti.rotation = _kamera.rotation * Quaternion.Euler(-90f, 0f, 0f);
+                _isilti.localScale = Vector3.one * (TanecikHale * (1f + 0.14f * Mathf.Sin(t * 5.2f) * hareket));
+                return;
+            }
+            _isilti.localScale = Vector3.one * (0.95f + 0.1f * Mathf.Sin(t * 2.6f) * hareket);
         }
 
         /// <summary>Kristal kaybolur; izi kopup kendi süresinde söner.</summary>

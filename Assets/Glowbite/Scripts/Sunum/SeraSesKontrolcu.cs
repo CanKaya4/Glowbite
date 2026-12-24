@@ -156,6 +156,7 @@ namespace Glowbite.Sunum
         public void TohumCal()
         {
             if (!Cal(ref tohumAtis)) TohumAtisFallbackCal();
+            Cal(ref kristalTini);
         }
 
         public void TohumIsabetCal()
@@ -165,6 +166,7 @@ namespace Glowbite.Sunum
 
         public void YumrukCal(bool agir)
         {
+            Cal(ref eldivenSavurma);
             if (agir)
             {
                 if (Cal(ref eldivenAgirGercek)) return;
@@ -195,6 +197,7 @@ namespace Glowbite.Sunum
         public void AtesCal()
         {
             if (!Cal(ref igneAtisYeni)) TufekAtisFallbackCal();
+            Cal(ref kristalTini);
         }
 
         /// <summary>Çekiç, yay bıçağı ve ağır darbe: aynı salınımda kaç düşman vurulursa vurulsun tek tok.</summary>

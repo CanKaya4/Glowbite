@@ -94,6 +94,7 @@ namespace Glowbite.EditorAraclari
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(sahne);
             EditorSceneManager.SaveScene(sahne, OrmanSahne);
+            ButunlukKur();
             Rapor("ORMAN: sahne kuruldu -> " + OrmanSahne);
         }
 

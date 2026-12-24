@@ -296,6 +296,83 @@ RectTransform:
   m_AnchoredPosition: {x: 356, y: -31}
   m_SizeDelta: {x: 712, y: 62}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1001 &9397067
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 750690553}
+    m_Modifications:
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6153475191440135340, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_Name
+      value: PF_Kahraman_Cevik
+      objectReference: {fileID: 0}
+    - target: {fileID: 6153475191440135340, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+--- !u!4 &9397068 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5050025330234522644, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+  m_PrefabInstance: {fileID: 9397067}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &9397069 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3983106482218776093, guid: 210ed4fc33a3da2459bd15e790dff22d, type: 3}
+  m_PrefabInstance: {fileID: 9397067}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0d4d59d4cadd9c4b90c9c805d8c50e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Glowbite.Sunum.KahramanGorunumu
 --- !u!1 &11701356
 GameObject:
   m_ObjectHideFlags: 0
@@ -7101,12 +7178,13 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 4644f46e62461714186e0ddc4bb46eb2, type: 3}
     - {fileID: 8300000, guid: be818801116095a4fb25d19097d31458, type: 3}
     - {fileID: 8300000, guid: 1f4cf47a0c34c2c4e9de2015801c7344, type: 3}
+    - {fileID: 8300000, guid: e5a5965c920c23e4c80e7b203dc4c62f, type: 3}
     ses: 0.58
-    perde: 0.78
+    perde: 0.82
     perdeOynama: 0.06
     ara: 0.1
-    gecikme: 0.04
-    kesim: 2400
+    gecikme: 0.03
+    kesim: 2600
   cekicIsabet:
     klipler:
     - {fileID: 8300000, guid: d842f6b8151ca754ea2ce1fa54483a9d, type: 3}
@@ -7145,35 +7223,36 @@ MonoBehaviour:
     kesim: 4200
   yayAtis:
     klipler:
-    - {fileID: 8300000, guid: d7c8e57f8a8c3d240aae1a77bca9d980, type: 3}
-    - {fileID: 8300000, guid: a75ed72aaf83ad6428e0d091bd5c782b, type: 3}
+    - {fileID: 8300000, guid: c1c2650847a4dd140aaed8286b10fbe1, type: 3}
+    - {fileID: 8300000, guid: 4e4fcc78e4cb6094b8aac136b8f1919f, type: 3}
     ses: 0.44
-    perde: 1.16
+    perde: 1
     perdeOynama: 0.06
     ara: 0.06
     gecikme: 0
-    kesim: 4200
+    kesim: 2600
   igneAtisYeni:
     klipler:
-    - {fileID: 8300000, guid: 3fca799834fbab240a60ed33cfc863d2, type: 3}
-    - {fileID: 8300000, guid: 494f21c318c4cf24fbf918b064a76b0f, type: 3}
-    - {fileID: 8300000, guid: 89f8f205fce2a52478aa001cc92252cc, type: 3}
-    ses: 0.4
-    perde: 1.14
+    - {fileID: 8300000, guid: c1c2650847a4dd140aaed8286b10fbe1, type: 3}
+    - {fileID: 8300000, guid: f4b5fec7eaa3fdf46aeb47a69435e4c6, type: 3}
+    - {fileID: 8300000, guid: 5a2f9cc65a7ffcd48a67f05cbbb35de4, type: 3}
+    ses: 0.46
+    perde: 1.12
     perdeOynama: 0.06
     ara: 0.06
     gecikme: 0
-    kesim: 5200
+    kesim: 2600
   patlama:
     klipler:
-    - {fileID: 8300000, guid: 923b68a4489de93409ca0178df1d1b46, type: 3}
-    - {fileID: 8300000, guid: 03fd1ec8c386889499355dee465b90fe, type: 3}
-    ses: 0.78
-    perde: 0.96
+    - {fileID: 8300000, guid: d842f6b8151ca754ea2ce1fa54483a9d, type: 3}
+    - {fileID: 8300000, guid: 69dfa431a8878604ba0f720634e21ef5, type: 3}
+    - {fileID: 8300000, guid: 2a8b88388a2b8cd4f93da28107338bcd, type: 3}
+    ses: 0.8
+    perde: 0.7
     perdeOynama: 0.05
     ara: 0.14
     gecikme: 0
-    kesim: 0
+    kesim: 2600
   kasaCatirti:
     klipler:
     - {fileID: 8300000, guid: 018e97c552a2285489d5523b7ea618dd, type: 3}
@@ -7186,46 +7265,45 @@ MonoBehaviour:
     kesim: 4000
   seviye:
     klipler:
-    - {fileID: 8300000, guid: 57da1c7f4d1824e4a98ecd26c2706b3e, type: 3}
-    - {fileID: 8300000, guid: bf9734333082a3a409f01f9899d1542f, type: 3}
-    ses: 0.64
-    perde: 1
+    - {fileID: 8300000, guid: 849f9eede65e0954b9b0e1b16d3c2144, type: 3}
+    ses: 0.42
+    perde: 0.9
     perdeOynama: 0
     ara: 0.3
     gecikme: 0
-    kesim: 0
+    kesim: 4200
   tohumAtis:
     klipler:
-    - {fileID: 8300000, guid: 712758b7665cd2543ae7568609763380, type: 3}
-    - {fileID: 8300000, guid: f96bc4689f6476e49967ed75684027df, type: 3}
-    - {fileID: 8300000, guid: 4f969d6ee8c6ccd47aa13035fe559e5b, type: 3}
-    ses: 0.46
-    perde: 1.2
+    - {fileID: 8300000, guid: 9ecc5201d6090354180cf71ff162afa8, type: 3}
+    - {fileID: 8300000, guid: 5ce33719ad9402243be39f5875554b91, type: 3}
+    - {fileID: 8300000, guid: b803d29ad9feedd4cbf02e7fd7baaa2a, type: 3}
+    ses: 0.5
+    perde: 0.9
     perdeOynama: 0.06
     ara: 0.06
     gecikme: 0
-    kesim: 3800
+    kesim: 2200
   tohumIsabet:
     klipler:
-    - {fileID: 8300000, guid: 7714035420147084dbde5ff35eb0c078, type: 3}
-    - {fileID: 8300000, guid: 03bddce22a9806a48862056b1e021198, type: 3}
-    ses: 0.42
-    perde: 1.35
-    perdeOynama: 0.06
+    - {fileID: 8300000, guid: f4b5fec7eaa3fdf46aeb47a69435e4c6, type: 3}
+    - {fileID: 8300000, guid: ed3d8b84573d7b243a771fc61b0c19ea, type: 3}
+    ses: 0.4
+    perde: 0.96
+    perdeOynama: 0.07
     ara: 0.06
     gecikme: 0
-    kesim: 4400
+    kesim: 3000
   yumruk:
     klipler:
     - {fileID: 8300000, guid: 59f9186d288215f48899c7de4397fc40, type: 3}
     - {fileID: 8300000, guid: 3494d0e3f58c66048949a9eb5069f947, type: 3}
     - {fileID: 8300000, guid: 8cc17b7706705fe408a6926ad15cfc26, type: 3}
     ses: 0.54
-    perde: 1.18
+    perde: 1.06
     perdeOynama: 0.07
     ara: 0.06
     gecikme: 0
-    kesim: 4200
+    kesim: 3200
   sarsinti:
     klipler:
     - {fileID: 8300000, guid: dbf41b471dbef594994b59b1c1046dba, type: 3}
@@ -7288,75 +7366,96 @@ MonoBehaviour:
     kesim: 3800
   tufekIsabetGercek:
     klipler:
-    - {fileID: 8300000, guid: db4cc360142f40848bf2a71fa85e4d92, type: 3}
-    - {fileID: 8300000, guid: deef87b13c8db7041b76bf9866f88e1d, type: 3}
-    - {fileID: 8300000, guid: 7132fc9320692834886ca40482067c5e, type: 3}
-    ses: 0.38
-    perde: 1.22
-    perdeOynama: 0.06
+    - {fileID: 8300000, guid: 32ca58d91bfda8841ad92d7ffba12669, type: 3}
+    - {fileID: 8300000, guid: 423c676059a02fe4d99003eb211a06cc, type: 3}
+    - {fileID: 8300000, guid: 84e39f173afedb441b3e91e28d584115, type: 3}
+    ses: 0.4
+    perde: 1.06
+    perdeOynama: 0.07
     ara: 0.05
     gecikme: 0
-    kesim: 4600
+    kesim: 3200
   eldivenAgirGercek:
     klipler:
     - {fileID: 8300000, guid: 40fa2567871412742b61c2c3b45a81ca, type: 3}
     - {fileID: 8300000, guid: 5be38d63f0280304b92303889ab057d5, type: 3}
-    - {fileID: 8300000, guid: d503de4d7ea499440ae3bcf645068378, type: 3}
-    ses: 0.76
-    perde: 1
+    - {fileID: 8300000, guid: e472ba44b2eed164780d311745e069f5, type: 3}
+    ses: 0.74
+    perde: 0.94
     perdeOynama: 0.06
     ara: 0.08
     gecikme: 0
-    kesim: 4400
+    kesim: 3000
+  kristalTini:
+    klipler:
+    - {fileID: 8300000, guid: 92bd80b2d870c9343b0efdbe0b59e790, type: 3}
+    - {fileID: 8300000, guid: c3128c6c1eb03604eb4f79d9e0eb2f8e, type: 3}
+    - {fileID: 8300000, guid: e3982cc99e064c243ba2b9e1ce146c87, type: 3}
+    ses: 0.13
+    perde: 1.18
+    perdeOynama: 0.08
+    ara: 0.09
+    gecikme: 0.012
+    kesim: 4200
+  eldivenSavurma:
+    klipler:
+    - {fileID: 8300000, guid: 4644f46e62461714186e0ddc4bb46eb2, type: 3}
+    - {fileID: 8300000, guid: e5a5965c920c23e4c80e7b203dc4c62f, type: 3}
+    ses: 0.34
+    perde: 1.18
+    perdeOynama: 0.08
+    ara: 0.09
+    gecikme: 0
+    kesim: 2800
   xpKristalGercek:
     klipler:
     - {fileID: 8300000, guid: a4e405b0915b56341b6b3a7a832bfcb7, type: 3}
-    ses: 0.52
+    ses: 0.26
     perde: 1
     perdeOynama: 0
-    ara: 0.04
+    ara: 0.05
     gecikme: 0
-    kesim: 0
+    kesim: 5200
   kartAcilisGercek:
     klipler:
     - {fileID: 8300000, guid: d8714bc64b9d73c45920188102627263, type: 3}
     - {fileID: 8300000, guid: fd4949d68c1d04a4c808eb4b06d55329, type: 3}
-    ses: 0.58
-    perde: 1
+    ses: 0.34
+    perde: 0.94
     perdeOynama: 0
     ara: 0.04
     gecikme: 0
-    kesim: 0
+    kesim: 4200
   kartSecimGercek:
     klipler:
-    - {fileID: 8300000, guid: 4adc9632c5a24594c9b98cbeb925dea7, type: 3}
-    - {fileID: 8300000, guid: 849f9eede65e0954b9b0e1b16d3c2144, type: 3}
-    ses: 0.6
-    perde: 1
+    - {fileID: 8300000, guid: 4199acc7add185b4b82bbfa7c7df4952, type: 3}
+    - {fileID: 8300000, guid: 11e2a9924f4c4524984ca092a1323356, type: 3}
+    ses: 0.36
+    perde: 0.94
     perdeOynama: 0.04
     ara: 0.04
     gecikme: 0
-    kesim: 0
+    kesim: 4600
   jeneratorSarj:
     klipler:
-    - {fileID: 8300000, guid: cb8111e285b08514ca7c25c4d1794fb9, type: 3}
-    - {fileID: 8300000, guid: 4c394a22a17eda5449a5edf0e82a7bf0, type: 3}
-    ses: 0.6
-    perde: 1
+    - {fileID: 8300000, guid: 29465cc6674e90b4e8c8fdd91f50df4e, type: 3}
+    - {fileID: 8300000, guid: 45a590ea3ec024242b493d3827a87293, type: 3}
+    ses: 0.46
+    perde: 0.82
     perdeOynama: 0.04
     ara: 0.2
     gecikme: 0
-    kesim: 4500
-  jeneratorDongu: {fileID: 8300000, guid: 3da5b5e901635b84ca083005001ca8ae, type: 3}
+    kesim: 2600
+  jeneratorDongu: {fileID: 0}
   kusatmaAkorGercek:
     klipler:
     - {fileID: 8300000, guid: 16140609e97ee804aaeb42b51f67eaf6, type: 3}
-    ses: 0.72
-    perde: 0.95
+    ses: 0.52
+    perde: 0.9
     perdeOynama: 0
     ara: 0.4
     gecikme: 0
-    kesim: 0
+    kesim: 4600
   darbeGercek:
     klipler:
     - {fileID: 8300000, guid: b0d4653f9bc51e54aac3d4aea1400c00, type: 3}
@@ -7381,22 +7480,24 @@ MonoBehaviour:
     kesim: 5800
   asitAtisGercek:
     klipler:
-    - {fileID: 8300000, guid: 6f102e20b2f32124a8e0d028003aa92b, type: 3}
-    ses: 0.56
-    perde: 1.15
-    perdeOynama: 0.06
+    - {fileID: 8300000, guid: 156c8adeda7261f48bdc98a9aa377c34, type: 3}
+    - {fileID: 8300000, guid: f51b13971cb34394b92072fb5a80f288, type: 3}
+    ses: 0.44
+    perde: 0.82
+    perdeOynama: 0.08
     ara: 0.1
     gecikme: 0
-    kesim: 4200
+    kesim: 2400
   asitCarpmaGercek:
     klipler:
-    - {fileID: 8300000, guid: 6f102e20b2f32124a8e0d028003aa92b, type: 3}
-    ses: 0.54
-    perde: 0.88
-    perdeOynama: 0.06
+    - {fileID: 8300000, guid: 084a97785a351e74a8c7ce56dfd6cbf5, type: 3}
+    - {fileID: 8300000, guid: 504f39eea4e4d7842917af2132898543, type: 3}
+    ses: 0.46
+    perde: 0.74
+    perdeOynama: 0.08
     ara: 0.08
     gecikme: 0
-    kesim: 3800
+    kesim: 2200
 --- !u!82 &571133853
 AudioSource:
   m_ObjectHideFlags: 0
@@ -8404,7 +8505,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0.025, z: 0}
-  m_LocalScale: {x: 1.15, y: 0.9, z: 1}
+  m_LocalScale: {x: 0.98, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 750690553}
@@ -11533,6 +11634,10 @@ Transform:
   - {fileID: 664518223}
   - {fileID: 1568705887}
   - {fileID: 1639316102}
+  - {fileID: 1486398023}
+  - {fileID: 1682196536}
+  - {fileID: 1019951659}
+  - {fileID: 9397068}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &750690554
@@ -11574,6 +11679,14 @@ MonoBehaviour:
   fenerIsikNoktasi: {fileID: 1568705890}
   temasGolgesi: {fileID: 664518223}
   ivmeSuresi: 0.045
+  kahramanlar:
+  - {fileID: 1486398024}
+  - {fileID: 1682196537}
+  - {fileID: 1019951660}
+  - {fileID: 9397069}
+  eskiGovde:
+  - {fileID: 1568705894}
+  - {fileID: 1826100967}
 --- !u!114 &750690556
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11951,13 +12064,19 @@ MonoBehaviour:
   skilButonu: {fileID: 105463917}
   geciciKule: {fileID: 919132149155446097, guid: ccf745bbc7e97114e806afdf171c6211, type: 3}
   geciciKuleMat: {fileID: 2100000, guid: 8b5f9a5abc0ede24abe74ea864afb136, type: 2}
-  bossKabukMat: {fileID: 2100000, guid: 410e9be098de366488f7af694a8a990f, type: 2}
+  bossKabukMat: {fileID: 0}
   bitPrefab: {fileID: 3543365222946836740, guid: e3b454c3bce8d0649b1dbf8d4b25d95c, type: 3}
   kosucuPrefab: {fileID: 7549887040232884488, guid: 342bb58d392433d4b83e7d6dc2a2a24b, type: 3}
   kabukPrefab: {fileID: 5547015558491155723, guid: 20d0096e998ee29498cdaa9a8dd41ddf, type: 3}
   tokmakPrefab: {fileID: 440587503381975875, guid: d2aab046b3cfe8a49b83df7ffe8745ec, type: 3}
   hudKatmanKok: {fileID: 754506365}
   avatarGorsel: {fileID: 2095040706}
+  sinifAmblemleri:
+  - {fileID: 21300000, guid: 6252ae3050ed5e04f8b00a5d587e7677, type: 3}
+  - {fileID: 21300000, guid: d4004d0425ebafb4cbaf9c8c89c6b523, type: 3}
+  - {fileID: 21300000, guid: 6252ae3050ed5e04f8b00a5d587e7677, type: 3}
+  - {fileID: 21300000, guid: 0cb95eb0caa122845b6617f4083522bc, type: 3}
+  - {fileID: 21300000, guid: fa4c5abbaed977c4b920aa3758d6641c, type: 3}
   canBarDolgu: {fileID: 674160819}
   canYazi: {fileID: 282923139}
   dalgaYazi: {fileID: 629385492}
@@ -13700,9 +13819,9 @@ MonoBehaviour:
   efektKatmani: {fileID: 985504414}
   igneIzi: {fileID: 1297792683}
   petIzi: {fileID: 0}
-  xpKristalMat: {fileID: 2100000, guid: 94b15e425007ea540838c472654bd119, type: 2}
-  xpIsiltiMat: {fileID: 2100000, guid: 678eab016ae37d14dae39963dc09bc25, type: 2}
-  xpIzMat: {fileID: 2100000, guid: 66a97d4e2a5e3424c91f50b51ba35e81, type: 2}
+  xpKristalMat: {fileID: 2100000, guid: c29e6e22ea771f34686627da150a5bf6, type: 2}
+  xpIsiltiMat: {fileID: 2100000, guid: 153090fff4a64db4d96041524510ba0f, type: 2}
+  xpIzMat: {fileID: 2100000, guid: 5fe01a9aaf0c553458d51618dfec6c3e, type: 2}
   hasarFont: {fileID: 11400000, guid: e4e2664eefcc7d745966a8d2213f076f, type: 2}
 --- !u!4 &985504416
 Transform:
@@ -14257,6 +14376,83 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1019125476}
   m_CullTransparentMesh: 1
+--- !u!1001 &1019951658
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 750690553}
+    m_Modifications:
+    - target: {fileID: 1429254724020637051, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_Name
+      value: PF_Kahraman_Barbar
+      objectReference: {fileID: 0}
+    - target: {fileID: 1429254724020637051, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+--- !u!4 &1019951659 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2039247389163990044, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+  m_PrefabInstance: {fileID: 1019951658}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1019951660 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5094206133363062394, guid: 9c7e701742ecde047a304ed4fbfd75f8, type: 3}
+  m_PrefabInstance: {fileID: 1019951658}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0d4d59d4cadd9c4b90c9c805d8c50e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Glowbite.Sunum.KahramanGorunumu
 --- !u!1 &1019989228
 GameObject:
   m_ObjectHideFlags: 0
@@ -23154,6 +23350,79 @@ RectTransform:
   m_AnchoredPosition: {x: 356, y: -31}
   m_SizeDelta: {x: 712, y: 62}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1001 &1486398022
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 750690553}
+    m_Modifications:
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3301057727534084013, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+      propertyPath: m_Name
+      value: PF_Kahraman_Korucu
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+--- !u!4 &1486398023 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1066979130623899932, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+  m_PrefabInstance: {fileID: 1486398022}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1486398024 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3868940194391272552, guid: 25109699934390544be0d9decbe36c0e, type: 3}
+  m_PrefabInstance: {fileID: 1486398022}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0d4d59d4cadd9c4b90c9c805d8c50e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Glowbite.Sunum.KahramanGorunumu
 --- !u!1 &1489135836
 GameObject:
   m_ObjectHideFlags: 0
@@ -24130,6 +24399,10 @@ PrefabInstance:
       value: -0.03696142
       objectReference: {fileID: 0}
     - target: {fileID: -3815880778994645280, guid: 915d71f9954351444b85e02732aff24d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3815880778994645280, guid: 915d71f9954351444b85e02732aff24d, type: 3}
       propertyPath: m_ReceiveShadows
       value: 0
       objectReference: {fileID: 0}
@@ -24172,6 +24445,10 @@ PrefabInstance:
     - target: {fileID: 1689293724524893850, guid: 915d71f9954351444b85e02732aff24d, type: 3}
       propertyPath: m_LocalRotation.z
       value: 0.03696142
+      objectReference: {fileID: 0}
+    - target: {fileID: 2361997477177377397, guid: 915d71f9954351444b85e02732aff24d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2361997477177377397, guid: 915d71f9954351444b85e02732aff24d, type: 3}
       propertyPath: m_ReceiveShadows
@@ -24242,6 +24519,11 @@ GameObject:
 --- !u!95 &1568705892 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 915d71f9954351444b85e02732aff24d, type: 3}
+  m_PrefabInstance: {fileID: 1568705886}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &1568705894 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -3815880778994645280, guid: 915d71f9954351444b85e02732aff24d, type: 3}
   m_PrefabInstance: {fileID: 1568705886}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1591339367
@@ -27721,8 +28003,8 @@ MonoBehaviour:
   zeminYuvasi: {fileID: 450732587}
   mevcutZemin: {fileID: 0}
   jeneratorPrefab: {fileID: 0}
-  bossPrefab: {fileID: 0}
-  kasaPrefab: {fileID: 0}
+  bossPrefab: {fileID: 5075129525891463798, guid: 74f7a7cbbaa9b9345a87519395eedcf9, type: 3}
+  kasaPrefab: {fileID: 5536620418441459472, guid: f5bd0b50e613c6d43ad351451fd41dbd, type: 3}
   yuvaPrefab: {fileID: 0}
   kosucuPrefab: {fileID: 2902845940336799739, guid: 2698a0631f1f7e247871a96eaa639b06, type: 3}
   kabukPrefab: {fileID: 3982734913444919325, guid: 85765f695a743904d9f696792b9bc40e, type: 3}
@@ -27749,6 +28031,83 @@ Transform:
   - {fileID: 450732587}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1682196535
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 750690553}
+    m_Modifications:
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7221833306735889480, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_Name
+      value: PF_Kahraman_Buyucu
+      objectReference: {fileID: 0}
+    - target: {fileID: 7221833306735889480, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+--- !u!4 &1682196536 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3821859050853826793, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+  m_PrefabInstance: {fileID: 1682196535}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1682196537 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2377414453419564903, guid: b5304559fad4dbc48b89e3de3e020531, type: 3}
+  m_PrefabInstance: {fileID: 1682196535}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0d4d59d4cadd9c4b90c9c805d8c50e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Glowbite.Sunum.KahramanGorunumu
 --- !u!1 &1700002924
 GameObject:
   m_ObjectHideFlags: 0
@@ -29060,6 +29419,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1823983245}
   m_CullTransparentMesh: 1
+--- !u!137 &1826100967 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2361997477177377397, guid: 915d71f9954351444b85e02732aff24d, type: 3}
+  m_PrefabInstance: {fileID: 1568705886}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1841346816
 GameObject:
   m_ObjectHideFlags: 0
@@ -33487,7 +33851,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 2104631397a5d7a4f827d7b7e4f775ca, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 6252ae3050ed5e04f8b00a5d587e7677, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1

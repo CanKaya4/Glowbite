@@ -25,6 +25,8 @@ Shader "Glowbite/GorselLabKitin"
         _Uyari ("Uyari (betik)", Range(0, 1)) = 0
         _HitFlash ("Isabet Parlamasi (betik)", Range(0, 1)) = 0
         [Toggle] _PaletGozu ("Gozu Paletten Oku", Float) = 0
+        // Dokusu renk paleti olan gövdede (Tokmak) damar ikinci UV'den okunur.
+        [Toggle] _DamarUV2 ("Damar Ikinci UV'de", Float) = 0
     }
 
     SubShader
@@ -52,6 +54,7 @@ Shader "Glowbite/GorselLabKitin"
             half _LosTaban;
             half _KenarGuc;
             half _PaletGozu;
+            half _DamarUV2;
         CBUFFER_END
         ENDHLSL
 
@@ -79,6 +82,7 @@ Shader "Glowbite/GorselLabKitin"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                float2 uv2 : TEXCOORD1;
             };
 
             struct Varyings
@@ -88,6 +92,7 @@ Shader "Glowbite/GorselLabKitin"
                 half3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 half fogCoord : TEXCOORD3;
+                float2 uvDamar : TEXCOORD4;
             };
 
             Varyings Vert(Attributes i)
@@ -98,6 +103,7 @@ Shader "Glowbite/GorselLabKitin"
                 o.positionWS = p.positionWS;
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
+                o.uvDamar = lerp(o.uv, i.uv2, step(0.5, _DamarUV2));
                 o.fogCoord = ComputeFogFactor(p.positionCS.z);
                 return o;
             }
@@ -127,7 +133,7 @@ Shader "Glowbite/GorselLabKitin"
                 renk += _KenarRenk.rgb * (pow(ters, 4.0) * smoothstep(-0.55, 0.25, n.y) * _KenarGuc);
 
                 // Damar: çekirdek ince ve parlak, çevresindeki kabuk içten ışık alır. Uyarıda mor, eflatun-kızıla döner.
-                half2 damar = SAMPLE_TEXTURE2D(_DamarMap, sampler_DamarMap, i.uv).rg * step(0.001, _DamarGuc);
+                half2 damar = SAMPLE_TEXTURE2D(_DamarMap, sampler_DamarMap, i.uvDamar).rg * step(0.001, _DamarGuc);
                 half nefes = 0.88 + 0.12 * sin(_Time.y * 2.1 + dot(UNITY_MATRIX_M._m03_m23, float2(1.7, 2.3)) + i.positionWS.y * 5.0);
                 half atim = 0.86 + 0.14 * sin(_Time.y * 34.0);
                 half3 damarIsik = lerp(_DamarRenk.rgb * (_DamarGuc * nefes), _UyariRenk.rgb * (1.55 * atim), _Uyari);

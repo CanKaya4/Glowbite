@@ -23,7 +23,7 @@ namespace Glowbite.EditorAraclari
     public static class OrmanOynanisKanit
     {
         private const string Sahne = "Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity";
-        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
+        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
         private const string Rapor = "Temp/OrmanOynanis.txt";
 
         [MenuItem("Glowbite/OrmanGecidi/4 Oynanis Denemesi (Play Mode)")]
@@ -38,6 +38,14 @@ namespace Glowbite.EditorAraclari
         public static void HisBaslat()
         {
             SessionState.SetBool(HisKipi, true);
+            Calistir(false);
+        }
+
+        /// <summary>Karakter, XP, kasa ve bildirim ile Tokmak uyarısı: iki kare, GorselKanit/Butunluk.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/9 Butunluk Kareleri (Play Mode)")]
+        public static void ButunlukBaslat()
+        {
+            SessionState.SetBool(ButunlukKipi, true);
             Calistir(false);
         }
 
@@ -67,6 +75,7 @@ namespace Glowbite.EditorAraclari
             if (d != PlayModeStateChange.EnteredEditMode) return;
             SessionState.SetBool(Bekliyor, false);
             SessionState.SetBool(HisKipi, false);
+            SessionState.SetBool(ButunlukKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
             typeof(OyuncuProfili).GetField("_kayit", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
@@ -109,6 +118,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("Patika") || f.name.Contains("Basamak")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(ButunlukKipi, false))
+                {
+                    yield return ButunlukKareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(HisKipi, false))
                 {
                     yield return HisKareleri();
@@ -281,6 +297,74 @@ namespace Glowbite.EditorAraclari
                 }
                 Birak();
                 Yaz($"his: kare {kare}/2, govde-kural kopmasi en cok {enCokKopma:0.000}, kacarken ortalama nisan sapmasi {(aciAdet > 0 ? aciTop / aciAdet : -1f):0.0}, en buyuk kacis acisi {enCokFark:0}");
+            }
+
+            private void Cagir(object hedef, string ad, params object[] deger) =>
+                hedef.GetType().GetMethod(ad, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(hedef, deger);
+
+            // XP oyunun kendi ölümlerinden gelir. Bildirim ve Tokmak doğuşu kare için sahnelenir: metin, çizim ve uyarı süresi oyunun kendisidir.
+            private IEnumerator ButunlukKareleri()
+            {
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.TohumAsasi)) k.SilahAl(SilahTuru.TohumAsasi);
+                _oyun.YenidenBaslat();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                var durak = new Vector2(1.1f, -2.4f);
+                float son = Time.time + 24f, bannerAni = -1f;
+                bool alindi = false;
+                while (Time.time < son && !alindi)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) { Birak(); Cagir(_oyun, "KartSecildi", 0); }
+                    Vector2 fark = durak - new Vector2(sim.OyuncuKonum.X, sim.OyuncuKonum.Y);
+                    // Durakta küçük daire: karakter koşu pozunda, XP mıknatısının dışında kalır.
+                    if (fark.magnitude > 0.8f) Surukle(fark.normalized);
+                    else if (bannerAni < 0f) Birak();
+                    int xp = sim.Kristaller.Count(x => SimVektor2.Mesafe(x.Konum, sim.OyuncuKonum) < 4.5f);
+                    bool kasa = sim.Kasalar.Any(x => x.Durum != KasaDurumu.Patladi && SimVektor2.Mesafe(x.Konum, sim.OyuncuKonum) < 4f);
+                    if (bannerAni < 0f && fark.magnitude < 1.2f && (xp >= 4 || Time.time > son - 3f))
+                    {
+                        Cagir(_oyun, "BannerGoster", "JENERATÖR HAZIR  •  FENERİ YAK", new Color(1f, 0.77f, 0.30f));
+                        bannerAni = Time.time;
+                    }
+                    yield return new WaitForEndOfFrame();
+                    if (bannerAni > 0f && Time.time - bannerAni > 0.32f)
+                    {
+                        GorselLabKurucu.OrmanKare("../Butunluk/Kare1_KarakterXpKasa");
+                        Yaz($"kare 1: xp {xp}, kasa {kasa}, konum {sim.OyuncuKonum.X:0.0},{sim.OyuncuKonum.Y:0.0}, dusman {sim.Dusmanlar.Count(d => d.Hayatta)}");
+                        GorselLabKurucu.OrmanButce();
+                        alindi = true;
+                    }
+                    yield return null;
+                }
+                Birak();
+
+                if (!k.SilahSec(SilahTuru.KokCekici)) k.SilahAl(SilahTuru.KokCekici);
+                _oyun.YenidenBaslat();
+                sim = _oyun.SimulasyonErisim;
+                HasarKis();
+                yield return null;
+                Cagir(sim, "TekDogur", DusmanTuru.Tokmak, new SimVektor2(sim.OyuncuKonum.X + 0.6f, sim.OyuncuKonum.Y + 6.2f));
+                son = Time.time + 22f;
+                alindi = false;
+                while (Time.time < son && !alindi)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) Cagir(_oyun, "KartSecildi", 0);
+                    DusmanVarligi t = sim.Dusmanlar.FirstOrDefault(d => d.Hayatta && d.Tur == DusmanTuru.Tokmak);
+                    yield return new WaitForEndOfFrame();
+                    if (t != null && t.SaldiriHazirliyor && t.HucumHazirligi)
+                    {
+                        float oran = 1f - t.UyariKalan / t.UyariSuresi;
+                        if (oran > 0.55f)
+                        {
+                            GorselLabKurucu.OrmanKare("../Butunluk/Kare2_TokmakUyari");
+                            Yaz($"kare 2: uyari {t.UyariSuresi:0.00} sn, oran {oran:0.00}, uzaklik {SimVektor2.Mesafe(t.Konum, sim.OyuncuKonum):0.0}");
+                            alindi = true;
+                        }
+                    }
+                    yield return null;
+                }
+                if (!alindi) Yaz("kare 2 alinamadi");
             }
 
             // Aday: ark çizilirken yakında uyarı veren böcek var ve gövdeler kadrajda.

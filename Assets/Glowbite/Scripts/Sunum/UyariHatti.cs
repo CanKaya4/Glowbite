@@ -19,6 +19,14 @@ namespace Glowbite.Sunum
         private LineRenderer _digerKenar;
         private bool _ince;
 
+        // Kademeli harita: dolgu yerine zemine oturan ince çerçeve. Basamak ve gölge altında okunur kalır.
+        private const int CerceveBoy = 26, CerceveUc = 5, CerceveNokta = (CerceveBoy + CerceveUc) * 2;
+        private const float CerceveEn = 0.055f, CerceveHale = 0.26f;
+        private static readonly Color Kizil = new Color(1f, 0.20f, 0.13f);
+        private static readonly Color Amber = new Color(1f, 0.56f, 0.18f);
+        private LineRenderer _hale;
+        private readonly Vector3[] _cerceve = new Vector3[CerceveNokta];
+
         public static UyariHatti Olustur(string ad, Transform ebeveyn, float yariGenislik, bool ince = false)
         {
             var go = new GameObject(ad);
@@ -45,6 +53,7 @@ namespace Glowbite.Sunum
             _alan.enabled = acik;
             _dolgu.enabled = acik;
             if (_ince) _digerKenar.enabled = acik;
+            if (_hale != null) _hale.enabled = acik;
             if (!acik) return;
 
             float oran = d.SaldiriHazirliyor ? 1f - Mathf.Clamp01(d.UyariKalan / Mathf.Max(0.1f, d.UyariSuresi)) : 1f;
@@ -56,9 +65,69 @@ namespace Glowbite.Sunum
                 InceCiz(bas, son, oran, nabiz);
                 return;
             }
+            if (!ZeminYuksekligi.Duz)
+            {
+                CerceveCiz(bas, son, oran, nabiz);
+                return;
+            }
             Ciz(_alan, bas, son, _yariGenislik * 2f, Mercan, 0.32f + 0.12f * nabiz);
             Vector3 kalk = Vector3.up * 0.01f;
             Ciz(_dolgu, bas + kalk, Vector3.Lerp(bas, son, oran) + kalk, _yariGenislik * 2f * (0.25f + 0.55f * oran), Color.Lerp(Safran, Mercan, oran), 0.6f);
+        }
+
+        // Vurulan koridorun dış sınırı: iki uzun kenar ve yuvarlak uçlar. İçerisi boştur; tek ince cephe çizgisi süreyi anlatır.
+        private void CerceveCiz(Vector3 bas, Vector3 son, float oran, float nabiz)
+        {
+            if (_hale == null)
+            {
+                _hale = CizgiKur("HucumHale", transform, 0);
+                foreach (LineRenderer lr in new[] { _alan, _hale })
+                {
+                    lr.loop = true;
+                    lr.numCapVertices = 0;
+                    lr.numCornerVertices = 2;
+                    lr.positionCount = CerceveNokta;
+                }
+                _dolgu.numCapVertices = 0;
+            }
+            Vector3 yon = son - bas;
+            yon.y = 0f;
+            yon = yon.sqrMagnitude > 1e-4f ? yon.normalized : Vector3.forward;
+            Vector3 yan = new Vector3(yon.z, 0f, -yon.x);
+            const float pay = 0.08f;
+            int n = 0;
+            for (int i = 0; i < CerceveBoy; i++) _cerceve[n++] = Vector3.Lerp(bas, son, i / (CerceveBoy - 1f)) + yan * _yariGenislik;
+            for (int i = 1; i <= CerceveUc; i++) _cerceve[n++] = son + Uc(yon, yan, i / (CerceveUc + 1f));
+            for (int i = 0; i < CerceveBoy; i++) _cerceve[n++] = Vector3.Lerp(son, bas, i / (CerceveBoy - 1f)) - yan * _yariGenislik;
+            for (int i = 1; i <= CerceveUc; i++) _cerceve[n++] = bas - Uc(yon, yan, i / (CerceveUc + 1f));
+            for (int i = 0; i < CerceveNokta; i++) _cerceve[i] = ZeminYuksekligi.Oturt(_cerceve[i], pay);
+
+            Color renk = Color.Lerp(Amber, Kizil, 0.35f + 0.65f * oran);
+            Boya(_alan, renk, CerceveEn * (1f + 0.35f * nabiz * oran), 0.62f + 0.24f * nabiz);
+            Boya(_hale, renk, CerceveHale, 0.07f + 0.07f * nabiz);
+            _alan.SetPositions(_cerceve);
+            _hale.SetPositions(_cerceve);
+
+            Vector3 cephe = Vector3.Lerp(bas, son, oran);
+            _dolgu.widthMultiplier = 0.045f;
+            ZeminiIzle(_dolgu, ZeminYuksekligi.Oturt(cephe - yan * (_yariGenislik * 0.94f), pay), ZeminYuksekligi.Oturt(cephe + yan * (_yariGenislik * 0.94f), pay));
+            Color c = Amber;
+            c.a = 0.55f;
+            _dolgu.startColor = _dolgu.endColor = c;
+        }
+
+        // Yarım elips uç: hattın sonu yumuşak kapanır, vurulan alanın dışına belirgin taşmaz.
+        private Vector3 Uc(Vector3 yon, Vector3 yan, float u)
+        {
+            float a = u * Mathf.PI;
+            return yan * (Mathf.Cos(a) * _yariGenislik) + yon * (Mathf.Sin(a) * _yariGenislik * 0.35f);
+        }
+
+        private static void Boya(LineRenderer lr, Color renk, float genislik, float saydamlik)
+        {
+            renk.a = saydamlik;
+            lr.widthMultiplier = genislik;
+            lr.startColor = lr.endColor = renk;
         }
 
         /// <summary>Düşman verisi olmadan kesik çizgi (yalnız ince hat): atışın geliş yönü.</summary>
@@ -100,6 +169,7 @@ namespace Glowbite.Sunum
         public void Gizle()
         {
             if (_ince) _digerKenar.enabled = false;
+            if (_hale != null) _hale.enabled = false;
             _alan.enabled = false;
             _dolgu.enabled = false;
         }

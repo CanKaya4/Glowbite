@@ -221,34 +221,31 @@ namespace Glowbite.Sunum
         public void XpEmilimParlamasi(Vector3 mira)
         {
             Vector3 p = mira + Vector3.up * 0.85f;
-            Parla(p, new Color(0.45f, 1.9f, 1.45f, 0.56f), 0.95f, 0.15f);
-            KivilcimSac(p, Vector3.up * 0.5f, 4, Camgobegi, 2.2f, 0.020f);
+            Parla(p, new Color(1.75f, 1.05f, 0.34f, 0.30f), 0.62f, 0.15f);
+            KivilcimSac(p, Vector3.up * 0.5f, 3, Altin, 1.9f, 0.014f);
         }
 
-        /// <summary>Seviye atlama: Mira'dan dışa açılan ince altın halka, yukarı uzanan altın ışık sütunu ve sıcak kıvılcımlar.</summary>
+        /// <summary>Seviye atlama: Mira'dan dışa açılan tek ince altın halka, saç teli inceliğinde yumuşak sönen ışık ve birkaç kıvılcım.</summary>
         public void SeviyeHalkasi(Vector3 mira)
         {
             Vector3 p = mira + Vector3.up * 0.55f;
-            Dalga(mira, Vector3.forward, 360f, 3.6f, 0.34f, 0.048f, Altin, AltinHale, 0f, 0.10f);
-            Dalga(mira, Vector3.forward, 360f, 2.4f, 0.28f, 0.026f, Camgobegi, AltinHale, 0.06f, 0.12f);
+            Dalga(mira, Vector3.forward, 360f, 2.6f, 0.38f, 0.020f, Altin * 0.75f, AltinHale * 0.6f, 0f, 0.10f);
             AltinSutun(mira);
-            Parla(p, new Color(1.9f, 1.55f, 0.72f, 0.68f), 1.35f, 0.18f);
-            KivilcimSac(p, Vector3.up * 0.8f, 14, Altin, 4.6f, 0.032f);
+            Parla(p, new Color(1.7f, 1.25f, 0.50f, 0.34f), 1.0f, 0.26f);
+            KivilcimSac(p, Vector3.up * 0.9f, 8, Altin, 3.4f, 0.018f);
         }
 
         private void AltinSutun(Vector3 mira)
         {
             const int n = 8;
-            Serit dis = Yeni(n, 0.35f, 0.42f, 0.26f, 0.08f, Altin, Altin * 0.65f, 2.6f, AltinHale);
-            dis.Supurme = 0.11f;
-            Serit cekirdek = Yeni(n, 0.32f, 0.15f, 0.09f, 0.02f, new Color(2.0f, 1.9f, 1.35f), Altin, 0f, default);
-            cekirdek.Supurme = 0.10f;
+            Color tel = Altin * 0.55f, uc = Altin * 0.12f;
+            tel.a = 0.75f;
+            uc.a = 0.2f;
+            Serit sutun = Yeni(n, 0.55f, 0.010f, 0.034f, 0.004f, tel, uc, 3.2f, AltinHale * 0.45f);
+            sutun.Supurme = 0.16f;
             for (int i = 0; i < n; i++)
             {
-                float y = Mathf.Lerp(0.05f, 5.8f, i / (float)(n - 1));
-                Vector3 q = mira + Vector3.up * y;
-                dis.Yol[i] = q;
-                cekirdek.Yol[i] = q;
+                sutun.Yol[i] = mira + Vector3.up * Mathf.Lerp(0.35f, 3.4f, i / (float)(n - 1));
             }
         }
 

@@ -18,6 +18,10 @@ namespace Glowbite.Sunum
         [SerializeField] private SesGrubu zirhVurus;
         [SerializeField] private SesGrubu tufekIsabetGercek;
         [SerializeField] private SesGrubu eldivenAgirGercek;
+        [Tooltip("Atışın üstündeki ince cam tınısı (tüfek ve asa). Boş: katman yok.")]
+        [SerializeField] private SesGrubu kristalTini;
+        [Tooltip("Yumruğun altındaki kısa kumaş hışırtısı. Boş: katman yok.")]
+        [SerializeField] private SesGrubu eldivenSavurma;
         [SerializeField] private SesGrubu xpKristalGercek;
         [SerializeField] private SesGrubu kartAcilisGercek;
         [SerializeField] private SesGrubu kartSecimGercek;

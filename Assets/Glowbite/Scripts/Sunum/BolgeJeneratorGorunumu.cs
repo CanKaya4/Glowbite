@@ -122,7 +122,7 @@ namespace Glowbite.Sunum
             _etiket.alignment = TextAlignmentOptions.Center;
             _etiket.color = new Color(1f, 0.95f, 0.82f);
             _etiket.sortingOrder = 5; // parlayan bakır hatların ve yön okunun üstünde okunur
-            _etiket.text = sim.SektorAkisiVar ? string.Empty : "FENERİ YAK";
+            _etiket.text = sim.SektorAkisiVar || govdeSahnede ? string.Empty : "FENERİ YAK";
             _hazir = !sim.SektorAkisiVar;
 
             _isikHavuzu = VfxHalka.Olustur("IsikHavuzu", _jenerator);
@@ -317,7 +317,8 @@ namespace Glowbite.Sunum
             if (!_hazir && sim.JeneratorHazir)
             {
                 _hazir = true;
-                _etiket.text = "FENERİ YAK";
+                // Orman'da aynı sözü üst şerit söyler; dünyada yalnız dolum yüzdesi yazılır.
+                _etiket.text = govdeSahnede ? string.Empty : "FENERİ YAK";
                 _jenerator.DOPunchScale(Vector3.one * 0.18f, 0.4f, 5, 0.6f);
             }
             // Alan sınırı dolum sırasında geri çekilir: zeminde tek belirgin çember dolumdur.

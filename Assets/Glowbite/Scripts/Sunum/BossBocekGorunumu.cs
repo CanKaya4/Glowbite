@@ -16,6 +16,11 @@ namespace Glowbite.Sunum
         private static readonly Color Mercan = ((Color)new Color32(0xFF, 0x4F, 0x5A, 0xFF)).linear;
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
 
+        // Kademeli harita: uyarılar dolgusuz, ince ve yarı saydam çerçevedir.
+        private static readonly Color Kizil = new Color(1f, 0.20f, 0.13f);
+        private static readonly Color Amber = new Color(1f, 0.56f, 0.18f);
+        private static bool Cerceve => !ZeminYuksekligi.Duz;
+
         private GameObject _uyariKok;
         private UyariHatti _hat;
         private VfxHalka _darbeAlani, _darbeDolgu, _aura;
@@ -58,7 +63,8 @@ namespace Glowbite.Sunum
             // Toparlanmada aura safrana döner: açık sırt, saldırma zamanı.
             Color aura = d.ToparlanmaKalan > 0f ? Safran : Mercan;
             _aura.gameObject.SetActive(true);
-            _aura.Ciz(d.Yaricap * 0.95f, d.Yaricap * 1.35f, 360f, Saydam(aura, 0f), Saydam(aura, 0.55f + 0.3f * nabiz), Saydam(aura, 0f));
+            if (Cerceve) IncecikHalka(_aura, d.Yaricap * 1.22f, 0.05f, d.ToparlanmaKalan > 0f ? Amber : Kizil, d.ToparlanmaKalan > 0f ? 0.55f + 0.25f * nabiz : 0.20f + 0.08f * nabiz);
+            else _aura.Ciz(d.Yaricap * 0.95f, d.Yaricap * 1.35f, 360f, Saydam(aura, 0f), Saydam(aura, 0.55f + 0.3f * nabiz), Saydam(aura, 0f));
 
             float oran = d.SaldiriHazirliyor ? 1f - Mathf.Clamp01(d.UyariKalan / Mathf.Max(0.1f, d.UyariSuresi)) : 1f;
             bool darbe = d.SaldiriHazirliyor && !d.HucumHazirligi && d.HalkaAsamasi <= HalkaAsamasi.Ic;
@@ -70,9 +76,17 @@ namespace Glowbite.Sunum
                 Vector3 merkez = ZeminYuksekligi.Yer(d.HedefNokta, 0.06f);
                 _darbeAlani.transform.position = merkez;
                 _darbeDolgu.transform.position = merkez + Vector3.up * 0.01f;
-                _darbeAlani.Ciz(yaricap * 0.86f, yaricap, 360f, Saydam(Mercan, 0.16f), Saydam(Mercan, 0.95f), Saydam(Mercan, 0.6f));
-                float r = yaricap * oran;
-                _darbeDolgu.Ciz(0f, r, 360f, Saydam(Mercan, 0.3f), Saydam(Mercan, 0.45f), Saydam(Safran, 0.85f));
+                if (Cerceve)
+                {
+                    IncecikHalka(_darbeAlani, yaricap, 0.10f, Color.Lerp(Amber, Kizil, 0.35f + 0.65f * oran), 0.62f + 0.24f * nabiz);
+                    IncecikHalka(_darbeDolgu, Mathf.Lerp(0.3f, yaricap, oran), 0.06f, Amber, 0.50f);
+                }
+                else
+                {
+                    _darbeAlani.Ciz(yaricap * 0.86f, yaricap, 360f, Saydam(Mercan, 0.16f), Saydam(Mercan, 0.95f), Saydam(Mercan, 0.6f));
+                    float r = yaricap * oran;
+                    _darbeDolgu.Ciz(0f, r, 360f, Saydam(Mercan, 0.3f), Saydam(Mercan, 0.45f), Saydam(Safran, 0.85f));
+                }
             }
 
             DisHalkaCiz(d, oran);
@@ -91,6 +105,22 @@ namespace Glowbite.Sunum
 
             Vector3 merkez = ZeminYuksekligi.Yer(d.HedefNokta, 0.06f);
             _disKenar.transform.position = merkez;
+            if (Cerceve)
+            {
+                float nabiz = 0.5f + 0.5f * Mathf.Sin(Time.time * 14f);
+                IncecikHalka(_disKenar, _disYaricap, 0.12f, Kizil, 0.60f + 0.20f * nabiz);
+                _cephe.transform.position = merkez + Vector3.up * 0.02f;
+                if (uyari)
+                {
+                    IncecikHalka(_cephe, _icYaricap + 0.12f, 0.10f, Kizil, 0.60f + 0.20f * nabiz);
+                    _disBant.transform.position = merkez + Vector3.up * 0.01f;
+                    IncecikHalka(_disBant, Mathf.Lerp(_icYaricap + 0.3f, _disYaricap, oran), 0.07f, Amber, 0.50f);
+                    return;
+                }
+                float on = Mathf.Max(_icYaricap + 0.1f, d.HalkaCephesi);
+                _cephe.Ciz(Mathf.Max(_icYaricap, on - 0.75f), on, 360f, Saydam(Kizil, 0f), Saydam(Kizil, 0.42f), Saydam(Amber, 0.95f));
+                return;
+            }
             _disKenar.Ciz(_disYaricap - 0.22f, _disYaricap, 360f, Saydam(Mercan, 0.2f), Saydam(Mercan, 1f), Saydam(Mercan, 0.8f));
             _cephe.transform.position = merkez + Vector3.up * 0.02f;
             if (uyari)
@@ -103,6 +133,10 @@ namespace Glowbite.Sunum
             float cephe = Mathf.Max(_icYaricap + 0.1f, d.HalkaCephesi);
             _cephe.Ciz(Mathf.Max(_icYaricap, cephe - 1.6f), cephe, 360f, Saydam(Mercan, 0f), Saydam(Mercan, 0.85f), new Color(1f, 0.95f, 0.85f, 1f));
         }
+
+        // Parlak çizgi halkanın dış sınırındadır; içe doğru kısa ve sönük bir hale bırakır.
+        private static void IncecikHalka(VfxHalka h, float yaricap, float en, Color renk, float saydamlik) =>
+            h.Ciz(yaricap - en * 2.6f, yaricap, 360f, Saydam(renk, 0f), Saydam(renk, saydamlik), Saydam(renk, saydamlik));
 
         public void Gizle()
         {
