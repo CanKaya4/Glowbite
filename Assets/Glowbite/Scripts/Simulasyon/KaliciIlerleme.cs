@@ -292,7 +292,7 @@ namespace Glowbite.Simulasyon
             if (sim.Durum != SavasDurumu.Zafer && sim.Durum != SavasDurumu.Yenilgi) return;
             Polen += sim.Odul.Toplam;
             Seviye = Math.Max(Seviye, sim.Seviye);
-            EnIyiDalga = Math.Max(EnIyiDalga, sim.DalgaNo);
+            EnIyiDalga = Math.Max(EnIyiDalga, sim.IlerlemeDalgasi);
             if (sim.Durum == SavasDurumu.Zafer)
             {
                 ZaferSayisi++;

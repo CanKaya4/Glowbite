@@ -249,8 +249,7 @@ namespace Glowbite.Simulasyon
         private bool NoktaBos(SimVektor2 p, float pay)
         {
             if (Math.Abs(p.X) > ArenaYariGenislik - pay || Math.Abs(p.Y) > ArenaYariDerinlik - pay) return false;
-            for (int i = 0; i < Engeller.Count; i++) if (Engeller[i].Uzaklik(p) < pay) return false;
-            return true;
+            return !EngelYakin(p, pay);
         }
     }
 }

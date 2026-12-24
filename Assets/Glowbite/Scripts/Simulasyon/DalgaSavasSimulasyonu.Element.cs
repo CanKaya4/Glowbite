@@ -118,6 +118,7 @@ namespace Glowbite.Simulasyon
             if (d.Tur == DusmanTuru.Tokmak) return 1f;
             float yavaslatma = d.IsaretKalan > 0f && !ElitMi(d.Tur) ? IsaretYavaslatma : 0f;
             if (d.TohumYavasKalan > 0f) yavaslatma = Math.Max(yavaslatma, KureYavaslatma);
+            if (HatKamastirir(d)) yavaslatma = Math.Max(yavaslatma, Sabitler.HatYavaslatma);
             for (int i = 0; i < KisIzleri.Count; i++)
                 if (SimVektor2.Mesafe(d.Konum, KisIzleri[i].Konum) <= KisIziYaricapi) yavaslatma = Math.Max(yavaslatma, KisIziYavaslatma);
             return 1f - yavaslatma;

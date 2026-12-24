@@ -26,6 +26,8 @@ namespace Glowbite.Sunum
         [SerializeField] private SavasVfxYoneticisi vfx;
         [SerializeField] private SeraSesKontrolcu ses;
         [SerializeField] private BolgeJeneratorGorunumu jenerator;
+        [Tooltip("Seferdeki sonraki jeneratörler")]
+        [SerializeField] private BolgeJeneratorGorunumu[] ekJeneratorler = Array.Empty<BolgeJeneratorGorunumu>();
         [SerializeField] private bool ikizDarbeBaslangicAcik;
         [SerializeField] private SeraMimariGorunumu mimari;
         [SerializeField] private ModelYuvalari yuvalar;
@@ -104,6 +106,7 @@ namespace Glowbite.Sunum
         private string _acilanBolum;
         private HudBanner _banner;
         private ZincirSayaci _zincir;
+        private DusmanHavuzu _havuz;
         private TMP_Text _bossAd;
         private int _sonBossCan = -1;
         private static readonly Color BannerMercan = new Color32(0xFF, 0x6B, 0x6B, 0xFF);
@@ -116,7 +119,7 @@ namespace Glowbite.Sunum
         {
             _sim = new DalgaSavasSimulasyonu(SavasSabitleri.Varsayilan());
             // Sahne dekoru da aynı veriden kurulur (Savas06DekorKurucu).
-            _sim.Harita = harita == HaritaSecimi.OrmanGecidi ? SektorHaritasi.OrmanGecidi() : SektorHaritasi.FideTezgahi();
+            _sim.Harita = harita == HaritaSecimi.OrmanGecidi ? SektorHaritasi.OrmanSeferi() : SektorHaritasi.FideTezgahi();
             // Oyunun kuralı: Mira yalnız fenerinin gösterdiğine saldırır. Görünüm yoksa oyuncu göremeyeceği kurala uymaz.
             _sim.FenerKisiti = fener != null;
             if (_sim.Harita.KeskinHareket)
@@ -211,7 +214,8 @@ namespace Glowbite.Sunum
             DOTween.Kill(this);
             if (_banner != null) _banner.Gizle();
             if (_zincir != null) _zincir.Sifirla();
-            foreach (var kv in _dusmanObjeleri) if (kv.Value != null) Destroy(kv.Value.gameObject);
+            foreach (var kv in _dusmanObjeleri)
+                if (kv.Value != null && (_havuz == null || !_havuz.Birak(kv.Value))) Destroy(kv.Value.gameObject);
             _dusmanObjeleri.Clear();
             vfx?.Temizle();
             if (isiklar != null) isiklar.Temizle();
@@ -265,7 +269,9 @@ namespace Glowbite.Sunum
             }
             _sim.Duraklatildi = false;
             _sonOynananDalga = _sim.DalgaNo;
+            if (_sim.SeferVar) HavuzKur();
             if (jenerator != null) jenerator.Kur(_sim, yuvalar != null ? yuvalar.JeneratorPrefab : null);
+            foreach (BolgeJeneratorGorunumu j in ekJeneratorler) j.Kur(_sim);
             if (sektor != null) sektor.Kur(_sim, yuvalar);
             if (pirpir3D != null) pirpir3D.DolanmaAyarla(false, Vector3.zero);
             if (mimari != null)
@@ -285,7 +291,20 @@ namespace Glowbite.Sunum
             }
             if (OrmanCilasi) skilButonu?.GorunurAyarla(true, true);
             HudGuncelle();
-            if (kayittan) BannerGoster(_sim.DalgaNo + ". DALGADAN DEVAM", BannerNane);
+            if (kayittan) BannerGoster(_sim.SeferVar ? "IŞIKTAN DEVAM" : _sim.DalgaNo + ". DALGADAN DEVAM", BannerNane);
+            else if (_sim.SeferVar) BannerGoster("JENERATÖRE GİDEN YOLU İZLE", BannerSafran);
+        }
+
+        // Büyük haritada gövdeler koşudan önce açılır; oyun sırasında yeni nesne üretilmez.
+        private void HavuzKur()
+        {
+            if (_havuz == null) _havuz = new GameObject("DusmanHavuzu").AddComponent<DusmanHavuzu>();
+            _havuz.Hazirla(bitPrefab, 52);
+            if (yuvalar == null) return;
+            _havuz.Hazirla(yuvalar.KabukPrefab, 12);
+            _havuz.Hazirla(yuvalar.KosucuPrefab, 8);
+            _havuz.Hazirla(yuvalar.TukurenPrefab, 4);
+            _havuz.Hazirla(yuvalar.KaziciPrefab, 3);
         }
 
         public void DuraklatToggle()
@@ -467,6 +486,7 @@ namespace Glowbite.Sunum
             XpEsitle(dt);
             if (fener != null) fener.Guncelle(_sim, dt);
             if (jenerator != null) jenerator.Guncelle(_sim);
+            foreach (BolgeJeneratorGorunumu j in ekJeneratorler) j.Guncelle(_sim);
             if (sektor != null) sektor.Guncelle(_sim);
             if (_sim.Durum != SavasDurumu.Zafer && _sim.Durum != SavasDurumu.Yenilgi)
             {
@@ -715,6 +735,7 @@ namespace Glowbite.Sunum
                         BannerGoster("TOKMAK GELİYOR!", BannerMercan);
                         kamera?.Sars(0.3f, 0.35f);
                     }
+                    else if (_sim.SeferYolda) BannerGoster("YANAN HATTI İZLE", BannerSafran);
                     else if (_sim.JeneratorHazir) BannerGoster("JENERATÖR HAZIR  •  FENERİ YAK", BannerSafran);
                     break;
 
@@ -1075,6 +1096,7 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.JeneratorTamamlandi:
                     ses?.JeneratorSarjGuncelle(false, 0f);
                     jenerator?.Guncelle(_sim);
+                    foreach (BolgeJeneratorGorunumu j in ekJeneratorler) j.Guncelle(_sim);
                     if (mimari != null) mimari.Aydinlat(0.7f);
                     kamera?.Sars(0.3f, 0.25f);
                     if (isiklar != null) isiklar.Catlak(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.SokYaricap, true);
@@ -1087,9 +1109,13 @@ namespace Glowbite.Sunum
                     }
                     else ses?.PatlamaCal();
                     SokSavur();
-                    BannerGoster((_sim.KapiVar ? "KAPI AÇILDI" : "FENER YANDI") + "  •  +" + o.Deger + " CAN", BannerNane);
+                    if (!_sim.SeferVar) BannerGoster((_sim.KapiVar ? "KAPI AÇILDI" : "FENER YANDI") + "  •  +" + o.Deger + " CAN", BannerNane);
                     // Bakır hat boşalması ve aydınlanma görünsün.
                     GecikmeliKartAc(0.8f);
+                    break;
+
+                case DalgaOlayTuru.JeneratorOduluVerildi:
+                    BannerGoster("IŞIK AĞI YANDI  •  " + (_sim.Jeneratorler[o.HedefId - 1].Odul == JeneratorOdulu.EkPolen ? "+" + o.Deger + " POLEN" : "TAM CAN"), BannerNane);
                     break;
 
                 case DalgaOlayTuru.OdulAlindi:
@@ -1171,8 +1197,18 @@ namespace Glowbite.Sunum
                     bool bossModeli = d.Tur == DusmanTuru.Tokmak && yuvalar != null && yuvalar.BossPrefab != null;
                     if (bossModeli) pref = yuvalar.BossPrefab;
                     if (pref == null) continue;
-                    GameObject go = Instantiate(pref, ZeminYuksekligi.Yer(d.Konum), Quaternion.identity);
-                    if (!go.TryGetComponent(out k)) k = go.AddComponent<Dusman3DKontrolcu>();
+                    GameObject go;
+                    // Tokmak ve Altın tektir ve kendi bileşenlerini taşır; sürü gövdeleri havuzdan gelir.
+                    if (_havuz != null && d.Tur != DusmanTuru.Tokmak && d.Tur != DusmanTuru.AltinBocek)
+                    {
+                        k = _havuz.Al(pref, ZeminYuksekligi.Yer(d.Konum));
+                        go = k.gameObject;
+                    }
+                    else
+                    {
+                        go = Instantiate(pref, ZeminYuksekligi.Yer(d.Konum), Quaternion.identity);
+                        if (!go.TryGetComponent(out k)) k = go.AddComponent<Dusman3DKontrolcu>();
+                    }
                     // Yuvaya atanan model kendi ölçeğiyle gelir.
                     if (d.Tur == DusmanTuru.Tokmak && !bossModeli) go.transform.localScale *= BossBocekGorunumu.OlcekCarpani;
                     go.transform.localScale *= olcek;
@@ -1193,8 +1229,12 @@ namespace Glowbite.Sunum
                     if (d.Tur == DusmanTuru.AltinBocek) k.altin = go.AddComponent<AltinBocekGorunumu>();
                     if (d.Tur == DusmanTuru.Tukuren || d.Tur == DusmanTuru.Kazici || d.Tur == DusmanTuru.Anac)
                     {
-                        k.ozel = go.AddComponent<OzelDusmanGorunumu>();
-                        k.ozel.Kur(k, d.Tur, _sim.Sabitler, yuvaModeli == null);
+                        if (k.ozel != null) k.ozel.Ac();
+                        else
+                        {
+                            k.ozel = go.AddComponent<OzelDusmanGorunumu>();
+                            k.ozel.Kur(k, d.Tur, _sim.Sabitler, yuvaModeli == null);
+                        }
                     }
                     _dusmanObjeleri[d.Id] = k;
                 }
@@ -1254,7 +1294,7 @@ namespace Glowbite.Sunum
         {
             if (canBarDolgu != null) canBarDolgu.fillAmount = _sim.OyuncuMaxCan > 0 ? _sim.OyuncuCan / (float)_sim.OyuncuMaxCan : 0f;
             if (canYazi != null) canYazi.text = _sim.Kalkan > 0 ? $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}  +{_sim.Kalkan}" : $"{_sim.OyuncuCan}/{_sim.OyuncuMaxCan}";
-            if (dalgaYazi != null) dalgaYazi.text = _sim.SarjBekliyor ? "HALKAYA DÖN" : _sim.KusatmaSuruyor ? $"KUŞATMA {Mathf.CeilToInt(_sim.KusatmaKalan)}" : $"DALGA {_sim.DalgaNo}/{_sim.ToplamDalga}";
+            if (dalgaYazi != null) dalgaYazi.text = _sim.SarjBekliyor ? "HALKAYA DÖN" : _sim.KusatmaSuruyor ? $"KUŞATMA {Mathf.CeilToInt(_sim.KusatmaKalan)}" : _sim.SeferVar ? SeferMetni() : $"DALGA {_sim.DalgaNo}/{_sim.ToplamDalga}";
 
             if (dalgaIlerlemeDolgu != null)
             {
@@ -1265,6 +1305,7 @@ namespace Glowbite.Sunum
                 int baslangic = Mathf.Max(1, _sim.DalgaBaslangicDusmanSayisi);
                 int kalan = Mathf.Clamp(_sim.DalgaKalanDusmanSayisi, 0, baslangic);
                 float oran = Mathf.Clamp01(kalan / (float)baslangic);
+                if (_sim.SeferVar) oran = SeferOrani();
                 if (_sim.KusatmaSuruyor) oran = 1f - _sim.JeneratorSarjOrani;
                 dalgaIlerlemeDolgu.fillAmount = oran;
             }
@@ -1287,6 +1328,16 @@ namespace Glowbite.Sunum
                 _sonBossCan = boss.Can;
                 _bossAd.text = $"TOKMAK  •  {boss.Can}/{boss.MaxCan}";
             }
+        }
+
+        private string SeferMetni() => _sim.SeferFinalde ? "TOKMAK" : _sim.Guvende ? "GÜVENLİ IŞIK" : _sim.AktifJeneratorSirasi == 0 ? "1. JENERATÖR" : "2. JENERATÖR";
+
+        // Yolda çubuk jeneratöre kalan yolu gösterir: yaklaştıkça dolar.
+        private float SeferOrani()
+        {
+            if (!_sim.SeferYolda) return 1f;
+            float bas = _sim.AktifJeneratorSirasi == 0 ? _sim.Harita.Baslangic.Y : _sim.Jeneratorler[_sim.AktifJeneratorSirasi - 1].Konum.Y;
+            return Mathf.InverseLerp(bas, _sim.JeneratorKonum.Y - _sim.JeneratorErisimi, _sim.OyuncuKonum.Y);
         }
 
         private void KartSeciminiAc()
@@ -1379,9 +1430,10 @@ namespace Glowbite.Sunum
             sonucPanel.transform.DOScale(1f, 0.28f).SetEase(Ease.OutBack).SetUpdate(true);
             if (sonucGorunumu != null)
             {
-                string bilgi = $"{_sim.AktifBolum.Ad} · Dalga {_sim.DalgaNo}/{_sim.ToplamDalga} · {_sim.OldurulenSayisi} düşman";
+                string yol = _sim.SeferVar ? $"Jeneratör {_sim.Jeneratorler.FindAll(j => j.Tamamlandi).Count}/{_sim.Jeneratorler.Count}" : $"Dalga {_sim.DalgaNo}/{_sim.ToplamDalga}";
+                string bilgi = $"{_sim.AktifBolum.Ad} · {yol} · {_sim.OldurulenSayisi} düşman";
                 sonucGorunumu.Goster(zafer, _sim.Odul, bilgi, OyuncuProfili.Polen, _acilanBolum, _sim.KayittanDevamEdilebilir ? _sim.KayitDalgasi : 0,
-                    OrmanCilasi ? OyuncuProfili.Kayit.Siradaki(_sim.ToplamDalga) : (SiradakiOdul?)null);
+                    OrmanCilasi ? OyuncuProfili.Kayit.Siradaki(_sim.IlerlemeToplami) : (SiradakiOdul?)null, _sim.SeferVar ? "IŞIKTAN DEVAM" : null);
             }
             if (zafer && vfx != null) vfx.OlumEfekti(ZeminYuksekligi.Yer(_sim.OyuncuKonum, 0.5f), true);
         }

@@ -9,7 +9,11 @@ namespace Glowbite.Sunum
     /// </summary>
     public static class ZeminYuksekligi
     {
-        private static float _altZ, _ustZ, _fark, _yumusak, _taban, _basamakPay;
+        private const int EnCokRampa = 6;
+        // Rampalar güneyden kuzeye sıralıdır ve üst üste binmez; hepsi aynı eğimdedir.
+        private static readonly float[] _altlar = new float[EnCokRampa];
+        private static int _rampaAdet;
+        private static float _boy, _fark, _yumusak, _taban, _basamakPay;
         private static int _basamak;
 
         public static bool Duz { get; private set; } = true;
@@ -26,27 +30,51 @@ namespace Glowbite.Sunum
             _taban = taban;
             _basamak = basamak;
             _basamakPay = Mathf.Clamp01(basamakPay);
-            _altZ = altZ;
-            _ustZ = ustZ;
+            _altlar[0] = altZ;
+            _rampaAdet = 1;
+            _boy = ustZ - altZ;
             _fark = yukseklik;
-            _yumusak = Mathf.Clamp(yumusak, 0.01f, (ustZ - altZ) * 0.5f);
+            _yumusak = Mathf.Clamp(yumusak, 0.01f, _boy * 0.5f);
             Duz = false;
+        }
+
+        /// <summary>Daha kuzeydeki aynı boyda bir merdiven: zemin her birinde bir basamak daha yükselir.</summary>
+        public static void RampaEkle(float altZ)
+        {
+            if (Duz || _rampaAdet >= EnCokRampa || altZ < _altlar[_rampaAdet - 1] + _boy) return;
+            _altlar[_rampaAdet++] = altZ;
         }
 
         public static float Al(float z)
         {
             if (Duz) return 0f;
-            float egim = _fark / (_ustZ - _altZ);
-            float rampa = egim * (Mentese(z - _altZ) - Mentese(z - _ustZ));
-            if (_basamak > 0 && _basamakPay > 0f && z > _altZ && z < _ustZ)
+            float y = _taban;
+            for (int i = 0; i < _rampaAdet && z > _altlar[i] - _yumusak; i++) y += Rampa(z, _altlar[i], _altlar[i] + _boy);
+            return y;
+        }
+
+        /// <summary>Basamaksız rampa yüksekliği: merdivenden inen boru basamak basamak kırılmaz.</summary>
+        public static float RampaAl(float z)
+        {
+            if (Duz) return 0f;
+            float y = _taban;
+            for (int i = 0; i < _rampaAdet; i++) y += _fark / _boy * (Mentese(z - _altlar[i]) - Mentese(z - _altlar[i] - _boy));
+            return y;
+        }
+
+        private static float Rampa(float z, float alt, float ust)
+        {
+            float egim = _fark / (ust - alt);
+            float rampa = egim * (Mentese(z - alt) - Mentese(z - ust));
+            if (_basamak > 0 && _basamakPay > 0f && z > alt && z < ust)
             {
                 // Taban basamağın üstüne yaklaşır: rampa ile basamak arasındaki pay, her basamağın iki ucunda sıfırdır.
-                float adim = (_ustZ - _altZ) / _basamak, u = (z - _altZ) / adim;
+                float adim = (ust - alt) / _basamak, u = (z - alt) / adim;
                 float k = Mathf.Floor(u), f = u - k;
                 float basamak = _fark / _basamak * (k + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.7f, f)));
-                rampa = Mathf.Lerp(rampa, basamak, _basamakPay * Mathf.Clamp01(Mathf.Min(z - _altZ, _ustZ - z) / _yumusak));
+                rampa = Mathf.Lerp(rampa, basamak, _basamakPay * Mathf.Clamp01(Mathf.Min(z - alt, ust - z) / _yumusak));
             }
-            return _taban + rampa;
+            return rampa;
         }
 
         // Köşesi yuvarlatılmış max(0, d): eğim de sürekli olur, yürüyen gövde sıçramaz.
@@ -69,7 +97,8 @@ namespace Glowbite.Sunum
         public static Quaternion Egim(float z)
         {
             if (Duz) return Quaternion.identity;
-            float egim = _fark / (_ustZ - _altZ) * (MenteseEgimi(z - _altZ) - MenteseEgimi(z - _ustZ));
+            float egim = 0f;
+            for (int i = 0; i < _rampaAdet; i++) egim += _fark / _boy * (MenteseEgimi(z - _altlar[i]) - MenteseEgimi(z - _altlar[i] - _boy));
             return egim > 0.0005f ? Quaternion.AngleAxis(-Mathf.Atan(egim) * Mathf.Rad2Deg, Vector3.right) : Quaternion.identity;
         }
     }

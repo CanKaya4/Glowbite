@@ -48,11 +48,11 @@ namespace Glowbite.Sunum
         }
 
         /// <param name="kayitDalgasi">Devam edilebilecek dalga; kayıt yoksa 0.</param>
-        public void Goster(bool kazandi, KosuOdulu odul, string kosuBilgisi, int cuzdandakiPolen, string acilanBolum, int kayitDalgasi = 0, SiradakiOdul? siradaki = null)
+        public void Goster(bool kazandi, KosuOdulu odul, string kosuBilgisi, int cuzdandakiPolen, string acilanBolum, int kayitDalgasi = 0, SiradakiOdul? siradaki = null, string kayitMetni = null)
         {
             bool devam = !kazandi && kayitDalgasi > 0;
             if (kayitButon != null) kayitButon.gameObject.SetActive(devam);
-            if (kayitYazi != null) kayitYazi.text = $"{kayitDalgasi}. DALGADAN DEVAM";
+            if (kayitYazi != null) kayitYazi.text = kayitMetni ?? $"{kayitDalgasi}. DALGADAN DEVAM";
             if (tekrarYazi != null) tekrarYazi.text = devam ? "YENİ KOŞU" : "TEKRAR OYNA";
             baslik.text = kazandi ? "ZAFER!" : "DÜŞTÜ";
             baslik.color = kazandi ? ZaferRengi : YenilgiRengi;

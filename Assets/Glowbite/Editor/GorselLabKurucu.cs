@@ -872,7 +872,7 @@ namespace Glowbite.EditorAraclari
             isik.range = 10.5f;
             isik.shadows = LightShadows.None;
             // Taşlara sıçrayan amber: gerçek ışık değil, zemin diski.
-            ZeminParilti(new Vector3(yer.x + 0.15f, Teras + 0.07f, yer.z - 1.55f), 2.3f, new Color(0.85f, 0.34f, 0.06f, 0.15f));
+            ZeminParilti(new Vector3(yer.x + 0.15f, yer.y + 0.07f, yer.z - 1.55f), 2.3f, new Color(0.85f, 0.34f, 0.06f, 0.15f));
 
             Mesh toz = Elmas("Zerre", 0.03f, 0.065f, Color.white);
             for (int i = 0; i < 11; i++)

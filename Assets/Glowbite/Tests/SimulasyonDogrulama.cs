@@ -87,6 +87,7 @@ namespace Glowbite.Tests
             OyunHissiTestleri(kurallarJsonYolu, ref gecen);
             BagimlilikTestleri(kurallarJsonYolu, ref gecen);
             GizlenmeTestleri(kurallarJsonYolu, ref gecen);
+            SeferTestleri(kurallarJsonYolu, ref gecen);
 
             return $"SIMULASYON_TESTLERI_BASARILI: {gecen}/{gecen} test gecti.";
         }

@@ -129,6 +129,48 @@ namespace Glowbite.Sunum
             _saldiriVar = animator.HasState(0, AttackHash);
         }
 
+        // ---- Havuz ----
+
+        private DusmanHavuzu _havuz;
+        private Vector3 _hamOlcek;
+        public GameObject HavuzPrefab { get; private set; }
+
+        public void HavuzaBagla(DusmanHavuzu havuz, GameObject prefab)
+        {
+            _havuz = havuz;
+            HavuzPrefab = prefab;
+            _hamOlcek = transform.localScale;
+        }
+
+        /// <summary>Önceki böcekten kalan her sunum durumunu siler; gövde yeni doğmuş gibi başlar.</summary>
+        public void HavuzdanCik()
+        {
+            transform.DOKill();
+            transform.localScale = temelOlcek = _hamOlcek;
+            kusatmaGerilimi = 0f;
+            _oncekiKonumHazir = _uyariAktifti = _gomuluydu = _uyuyor = false;
+            _parlamaKalan = _tutmaKalan = _olumKalan = 0f;
+            _olumSuresi = OlumSuresi;
+            _olumDevrilme = OlumDevrilme;
+            _guc = _uyari = _uyku = _gerilme = _geri = _geriHiz = _hucum = 0f;
+            _egimHiz = _donusEgim = _oncekiAci = _tozYolu = _adimFazi = 0f;
+            _girisFarki = _tutmaFarki = _olumItme = Vector3.zero;
+            _egim = Quaternion.identity;
+            _itmeYon = Vector3.forward;
+            _ezilmeGecen = EzilmeSuresi;
+            _sisme = 1f;
+            if (_model != null)
+            {
+                _model.localRotation = _modelDonus;
+                _model.localPosition = _modelKonum;
+            }
+            if (animator != null) animator.speed = 1f;
+            if (temasGolgesi != null) temasGolgesi.gameObject.SetActive(true);
+            if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
+            HatlariGizle();
+            BlokYaz();
+        }
+
         private void OnDestroy()
         {
             transform.DOKill();
@@ -140,7 +182,7 @@ namespace Glowbite.Sunum
         /// <summary>Koşucu: yerdeki hamle çizgisi. Ayrı köktür; düşman dönse de hat sabit kalır.</summary>
         public void HamleHattiKur(float yariGenislik)
         {
-            _hamleHatti = UyariHatti.Olustur("KosucuHatti", null, yariGenislik, true);
+            if (_hamleHatti == null) _hamleHatti = UyariHatti.Olustur("KosucuHatti", null, yariGenislik, true);
         }
 
         /// <summary>Doğan düşman yerden büyüyerek çıkar.</summary>
@@ -557,7 +599,7 @@ namespace Glowbite.Sunum
             float en = 1f + 0.10f * Mathf.Sin(Mathf.Min(o * 3f, 1f) * Mathf.PI) - o * o * o;
             float boy = Mathf.Max(0f, 1f - o * o);
             transform.localScale = Vector3.Scale(temelOlcek, new Vector3(Mathf.Max(en, 0.02f), Mathf.Max(boy, 0.02f), Mathf.Max(en, 0.02f)));
-            if (_olumKalan <= 0f) Destroy(gameObject);
+            if (_olumKalan <= 0f && (_havuz == null || !_havuz.Birak(this))) Destroy(gameObject);
         }
 
         // Materyal değişmez: kitin shader'ının _HitFlash değeri kısa süre yükselip söner.

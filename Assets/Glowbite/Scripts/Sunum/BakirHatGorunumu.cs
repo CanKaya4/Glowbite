@@ -180,7 +180,7 @@ namespace Glowbite.Sunum
         }
 
         // Çizginin iki kenarı saydama söner: tel zemine gömülü ısı gibi okunur, düz bant gibi değil.
-        private static Material YumusakMat()
+        internal static Material YumusakMat()
         {
             if (_yumusakMat != null) return _yumusakMat;
             const int N = 32;

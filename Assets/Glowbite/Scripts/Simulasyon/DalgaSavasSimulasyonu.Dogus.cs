@@ -119,7 +119,11 @@ namespace Glowbite.Simulasyon
             int duzen = DalgaDuzeni(dalga);
             float ilk = dalga == 1 ? 0f : DalgaArasiSn;
             GruplaraBol(DusmanTuru.Tokmak, DalgaAdedi(duzen, DusmanTuru.Tokmak), ilk, 0);
-            if (JeneratorHazir)
+            if (SeferVar && KusatmaAsamasi)
+            {
+                // Yolun sürüleri haritadadır; gezginler SeferIlerlet'ten gelir.
+            }
+            else if (JeneratorHazir)
             {
                 // Eşik geçilene kadar yalnız öncü grup vardır; gerisi kuşatmayla akar.
                 GrupEkle(DusmanTuru.Bit, Sabitler.KusatmaOncuBit, ilk);
@@ -243,6 +247,8 @@ namespace Glowbite.Simulasyon
                 BocekYuvasi y = YuvaBul(k);
                 if (k == kacinilan || (y != null && (y.Mesgul || tur == DusmanTuru.Tokmak && !GirislerOrtulu))) continue;
                 if (tur == DusmanTuru.Tokmak && y == null && Harita != null && k >= Harita.TokmakGirisAdedi) continue;
+                // Seferde küçükler yalnız yakındaki yuvalardan çıkar; uzaktaki yuva ve ışığın değdiği yer sessizdir.
+                if (tur != DusmanTuru.Tokmak && SeferVar && (y == null || SimVektor2.Mesafe(y.Konum, OyuncuKonum) > Sabitler.SeferYuvaMenzili || GuvenliBolgede(y.Konum))) continue;
                 if (GuvenliMi(CikisNoktasi(k, 0, tur), tur, y != null)) _kaynakAday.Add(k);
             }
             // Kuşatma yuvalardan akar; güvenli yuva kalmadıysa kenar girişleri devreye girer.
@@ -385,7 +391,9 @@ namespace Glowbite.Simulasyon
                     break;
             }
             if (tur == DusmanTuru.Tokmak) _bossDogdu = true;
-            d.MaxCan = (int)Math.Round(d.MaxCan * AktifBolum.CanCarpani);
+            // Tokmak'ın canı tehditle artmaz: iki jeneratörü de yakmak ceza olmaz.
+            float gece = tur == DusmanTuru.Tokmak ? 1f : 1f + Sabitler.TehditCanArtisi * GeceTehdidi;
+            d.MaxCan = (int)Math.Round(d.MaxCan * AktifBolum.CanCarpani * gece);
             d.Hiz *= AktifBolum.HizCarpani;
             d.Can = d.MaxCan;
             d.BakinisYon = (OyuncuKonum - konum).Normalize();

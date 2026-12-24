@@ -32,6 +32,7 @@ namespace Glowbite.Simulasyon
             if (Harita == null || !Harita.AltinBocek) return;
             // Yakın tohumlar ilk adımda benzer sayı verir; birkaç tur ayrıştırır.
             for (int i = 0; i < 8; i++) AltinRnd();
+            if (SeferVar) { SeferAltinSec(); return; }
             _altinDalga1 = AltinDalgaSec(Sabitler.AltinIlkDalga, Sabitler.AltinIlkSonDalga);
             if (AltinRnd() < Sabitler.AltinIkinciSans) _altinDalga2 = AltinDalgaSec(Sabitler.AltinIkinciDalga, Sabitler.AltinIkinciSonDalga);
         }
@@ -42,7 +43,7 @@ namespace Glowbite.Simulasyon
         private void AltinDogusu(List<DalgaOlayi> olaylar)
         {
             if (Harita == null || !Harita.AltinBocek || DalgaNo != _altinDalga1 && DalgaNo != _altinDalga2) return;
-            if (BossDalgasiMi(DalgaNo) || SektorAkisiVar && DalgaNo == Harita.KusatmaDalgasi) return;
+            if (BossDalgasiMi(DalgaNo) || SektorAkisiVar && DalgaNo == Harita.KusatmaDalgasi || !AltinZamani) return;
             if (!AltinYeriBul(out SimVektor2 yer)) return;
             if (DalgaNo == _altinDalga1) _altinDalga1 = 0;
             else _altinDalga2 = 0;

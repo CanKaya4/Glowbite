@@ -23,7 +23,7 @@ namespace Glowbite.EditorAraclari
     public static class OrmanOynanisKanit
     {
         private const string Sahne = "Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity";
-        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
+        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", SeferKipi = "glowbite.orman.sefer", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
         private const string Rapor = "Temp/OrmanOynanis.txt";
 
         [MenuItem("Glowbite/OrmanGecidi/4 Oynanis Denemesi (Play Mode)")]
@@ -65,6 +65,14 @@ namespace Glowbite.EditorAraclari
             Calistir(false);
         }
 
+        /// <summary>Seferin tamamını yürür: 1. jeneratör, yanan hat, boğaz, 2. jeneratör, Tokmak; iki kare, GorselKanit/Faz2A.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/15 Sefer Kareleri (Play Mode)")]
+        public static void SeferBaslat()
+        {
+            SessionState.SetBool(SeferKipi, true);
+            Calistir(false);
+        }
+
         private static void Calistir(bool kare)
         {
             if (EditorApplication.isPlaying) return;
@@ -94,6 +102,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(ButunlukKipi, false);
             SessionState.SetBool(BagimlilikKipi, false);
             SessionState.SetBool(GizlenmeKipi, false);
+            SessionState.SetBool(SeferKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
             typeof(OyuncuProfili).GetField("_kayit", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
@@ -133,9 +142,16 @@ namespace Glowbite.EditorAraclari
                 _olaylar = (List<DalgaOlayi>)typeof(Savas3DOyunKontrolcu).GetField("_olaylar", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_oyun);
                 // Gerçek basamağa oturma ölçümü için geçici çarpan.
                 foreach (MeshFilter f in GameObject.Find("Cevre").GetComponentsInChildren<MeshFilter>())
-                    if (f.name.Contains("Patika") || f.name.Contains("Basamak")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
+                    if (f.name.Contains("AileTas")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(SeferKipi, false))
+                {
+                    yield return SeferKareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(GizlenmeKipi, false))
                 {
                     yield return GizlenmeKareleri();
@@ -233,13 +249,15 @@ namespace Glowbite.EditorAraclari
                 Vector3 p = _mira.transform.position;
                 if (!Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out RaycastHit h, 4f)) return;
                 float fark = p.y - h.point.y;
+                // Karo derzinden geçen ışın ölçüme katılmaz, yalnız sayılır.
+                if (fark > 1f) { _derz++; return; }
                 if (Mathf.Abs(fark) > 0.2f && _sapma++ < 6) Yaz($"zemin sapmasi {fark:0.000} @ {p} carpilan {h.collider.name}");
-                if (p.z > 2.1f && p.z < 5.2f) { _merdivenKare++; _merdivenEn = Mathf.Max(_merdivenEn, fark); _merdivenAz = Mathf.Min(_merdivenAz, fark); }
+                if (Mathf.Abs(ZeminYuksekligi.RampaAl(p.z + 0.2f) - ZeminYuksekligi.RampaAl(p.z - 0.2f)) > 0.05f) { _merdivenKare++; _merdivenEn = Mathf.Max(_merdivenEn, fark); _merdivenAz = Mathf.Min(_merdivenAz, fark); }
                 else { _ustEn = Mathf.Max(_ustEn, fark); _ustAz = Mathf.Min(_ustAz, fark); }
             }
 
             private float _hasarAni = -1f;
-            private int _sapma;
+            private int _sapma, _derz;
 
             // Dört skil birer kez basılır; asıl denetim Console hatası ve olay akışıdır. Sonda terasta kısa yürüyüş.
             private IEnumerator SkilTuru_()
@@ -471,6 +489,139 @@ namespace Glowbite.EditorAraclari
                     foreach (TMPro.TMP_Text t in FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Exclude))
                         if (t.text.Contains("· Dalga")) Yaz($"sonuc {(zafer ? "zafer" : "yenilgi")}: {t.text}");
                 }
+            }
+
+            // Hasar kısılır ve kuşatmanın ortası atlanır; yürüyüş, sürüler, hattın yanması ve kayıt oyunun kendisidir.
+            private IEnumerator SeferKareleri()
+            {
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.IgneTufegi)) k.SilahAl(SilahTuru.IgneTufegi);
+                _oyun.YenidenBaslat();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                HasarKis();
+                SektorHaritasi h = sim.Harita;
+                float bas = Time.time;
+                var ilk = new List<SimVektor2>();
+                float[] yol = h.Alanlar[0].Yol;
+                for (int i = 0; i < yol.Length; i += 3) ilk.Add(new SimVektor2(yol[i], yol[i + 1]));
+                ilk.Add(new SimVektor2(0f, -8.4f));
+                ilk.Add(h.Jeneratorler[0].Konum + new SimVektor2(1.6f, -1.9f));
+                yield return SeferYolu(sim, ilk);
+                Yaz($"1. jenerator onu {Time.time - bas:0.0} sn, {sim.OyuncuKonum}, uyandi {sim.JeneratorUyandi}, oldurulen {sim.OldurulenSayisi}, uyuyan {sim.UyuyanSayisi}");
+                GorselLabKurucu.OrmanButce();
+                yield return SeferKusatmasi(sim, 0);
+                Yaz($"1. kusatma bitti: tehdit {sim.GeceTehdidi}, kayit {sim.KayitVar}, can {sim.OyuncuCan}/{sim.OyuncuMaxCan}, asama {sim.DalgaNo}");
+                yield return Bekle(3.2f);
+                yield return SeferYolu(sim, new List<SimVektor2> { new SimVektor2(1.0f, -6.6f) });
+                yield return Bekle(1.2f);
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../Faz2A/Kare1_IsikAgi");
+                Yaz($"kare 1: guvende {sim.Guvende}, {sim.OyuncuKonum}");
+                GorselLabKurucu.OrmanButce();
+
+                List<SimVektor2> ikinci = HatYani(h);
+                int avlu = ikinci.FindIndex(p => p.Y > 21f);
+                yield return SeferYolu(sim, ikinci.GetRange(0, avlu));
+                yield return SeferYolu(sim, new List<SimVektor2> { new SimVektor2(-0.6f, 21.4f) });
+                yield return Bekle(0.7f);
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../Faz2A/Kare2_HarabeAvlusu");
+                Yaz($"kare 2: {sim.OyuncuKonum}, dusman {sim.Dusmanlar.Count(d => d.Hayatta)}");
+                GorselLabKurucu.OrmanButce();
+
+                // Yenilgi ışıktan devam ettirir; sonra yol yeniden yürünür.
+                for (int i = 0; i < 40 && sim.Durum != SavasDurumu.Yenilgi; i++)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) Cagir(_oyun, "KartSecildi", 0);
+                    else Cagir(sim, "OyuncuyaHasarVer", 99999, sim.OyuncuKonum, _olaylar);
+                    yield return Bekle(0.1f);
+                }
+                yield return Bekle(0.5f);
+                Yaz($"yenilgi {sim.Durum}, devam {sim.KayittanDevamEdilebilir}");
+                _oyun.KayittanDevamEt();
+                yield return null;
+                HasarKis();
+                Yaz($"isiktan devam: asama {sim.DalgaNo}, {sim.OyuncuKonum}, tehdit {sim.GeceTehdidi}, durum {sim.Durum}");
+                ikinci = HatYani(h);
+                ikinci.Add(h.Jeneratorler[1].Konum + new SimVektor2(1.6f, -1.9f));
+                yield return SeferYolu(sim, ikinci);
+                GorselLabKurucu.OrmanButce();
+                yield return SeferKusatmasi(sim, 1);
+                Yaz($"2. kusatma bitti: tehdit {sim.GeceTehdidi}, final {sim.SeferFinalde}, ek polen {sim.JeneratorEkPoleni}");
+                yield return Bekle(4f);
+                DusmanVarligi t = sim.Dusmanlar.Find(d => d.Hayatta && d.Tur == DusmanTuru.Tokmak);
+                Yaz($"tokmak {(t != null ? t.Konum.ToString() : "yok")}");
+                GorselLabKurucu.OrmanButce();
+                if (t != null) t.Can = 1;
+                float son = Time.time + 20f;
+                while (Time.time < son && sim.Durum != SavasDurumu.Zafer)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi) Cagir(_oyun, "KartSecildi", 0);
+                    if (t != null && SimVektor2.Mesafe(t.Konum, sim.OyuncuKonum) > 3f) Yonel(sim, t.Konum); else Birak();
+                    yield return null;
+                }
+                Birak();
+                yield return Bekle(0.6f);
+                Yaz($"sonuc {sim.Durum}, polen {sim.Odul.Toplam}, {Time.time - bas:0} sn");
+                foreach (TMPro.TMP_Text y in FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Exclude))
+                    if (y.text.Contains("Jeneratör")) Yaz("sonuc yazisi: " + y.text);
+                var havuz = FindAnyObjectByType<DusmanHavuzu>();
+                Yaz("turler: " + string.Join(", ", sim.Dusmanlar.Where(d => d.Hayatta).GroupBy(d => d.Tur).Select(g => g.Key + "=" + g.Count())));
+                Yaz($"havuz: uretilen {havuz.Uretilen}, tasma {havuz.Tasma}, en cok dusman {_enCokDusman}; ayak-zemin [{_ustAz:0.000}..{_ustEn:0.000}], merdivende {_merdivenKare} kare [{_merdivenAz:0.000}..{_merdivenEn:0.000}], derz {_derz}");
+                Yaz("   " + string.Join(", ", _sayi.OrderBy(p => (int)p.Key).Select(p => p.Key + "=" + p.Value)));
+            }
+
+            // Hattı izler ama jeneratörün solundan geçer ve merdivenleri ortadan çıkar.
+            private static List<SimVektor2> HatYani(SektorHaritasi h)
+            {
+                var yol = new List<SimVektor2> { new SimVektor2(-1.6f, -6.6f), new SimVektor2(-5.2f, -5.4f), new SimVektor2(-5f, -1.6f) };
+                SimVektor2[] hat = h.Jeneratorler[0].Hat;
+                for (int i = 2; i < hat.Length - 1; i++)
+                    yol.Add(h.Merdivenler.Any(m => Mathf.Abs(hat[i].Y - m[1]) < 4.4f && hat[i].Y > 12f && Mathf.Abs(hat[i].X) < 2.6f) ? new SimVektor2(0f, hat[i].Y) : hat[i]);
+                return yol;
+            }
+
+            private IEnumerator SeferYolu(DalgaSavasSimulasyonu sim, List<SimVektor2> noktalar)
+            {
+                foreach (SimVektor2 p in noktalar)
+                {
+                    float son = Time.time + 7f, durgun = 0f;
+                    SimVektor2 onceki = sim.OyuncuKonum;
+                    while (SimVektor2.Mesafe(p, sim.OyuncuKonum) > 0.55f && Time.time < son && sim.Durum != SavasDurumu.Yenilgi)
+                    {
+                        // Panel kapanırken basılan parmak panele gider; insan gibi kaldırıp yeniden basılır.
+                        durgun = SimVektor2.Mesafe(onceki, sim.OyuncuKonum) > 0.001f ? 0f : durgun + Time.deltaTime;
+                        onceki = sim.OyuncuKonum;
+                        if (durgun > 0.5f) { durgun = 0f; Birak(); yield return null; yield return null; }
+                        if (sim.Durum == SavasDurumu.KartSecimi) { Birak(); Cagir(_oyun, "KartSecildi", 0); }
+                        foreach (DusmanVarligi d in sim.Dusmanlar) d.TemasHasari = 0;
+                        Yonel(sim, p);
+                        yield return null;
+                    }
+                    if (Time.time >= son) Yaz($"TAKILDI {p}: {sim.OyuncuKonum}");
+                }
+                Birak();
+            }
+
+            private IEnumerator SeferKusatmasi(DalgaSavasSimulasyonu sim, int sira)
+            {
+                float son = Time.time + 25f, atla = Time.time + 5f;
+                while (Time.time < son && !sim.Jeneratorler[sira].Tamamlandi)
+                {
+                    foreach (DusmanVarligi d in sim.Dusmanlar) d.TemasHasari = 0;
+                    if (sim.Durum == SavasDurumu.KartSecimi) Cagir(_oyun, "KartSecildi", 0);
+                    if (Time.time > atla && sim.JeneratorUyandi) { atla = float.MaxValue; sim.Jeneratorler[sira].Sarj = Mathf.Max(sim.Jeneratorler[sira].Sarj, sim.Sabitler.KusatmaSuresi - 4f); GorselLabKurucu.OrmanButce(); }
+                    yield return null;
+                }
+                yield return Bekle(1.6f);
+                if (sim.Durum == SavasDurumu.KartSecimi) Cagir(_oyun, "KartSecildi", 0);
+            }
+
+            private static IEnumerator Bekle(float sure)
+            {
+                float son = Time.time + sure;
+                while (Time.time < son) yield return null;
             }
 
             private void Yonel(DalgaSavasSimulasyonu sim, SimVektor2 hedef) =>

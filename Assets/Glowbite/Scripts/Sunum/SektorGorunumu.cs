@@ -15,6 +15,9 @@ namespace Glowbite.Sunum
         [SerializeField] private Material geciciKasaMat;
         [Tooltip("Bakır borunun jeneratörden uca 3B yolu; boşsa hat zemindeki simülasyon yolundan çizilir")]
         [SerializeField] private Vector3[] boruYolu;
+        [Header("Sefer: jeneratör sırasıyla bakır boru ve hattın zemindeki ışığı")]
+        [SerializeField] private Renderer[] hatBorulari = System.Array.Empty<Renderer>();
+        [SerializeField] private Renderer[] hatIsiklari = System.Array.Empty<Renderer>();
 
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
         // Halka mesh'i köşe rengini doğrusal okur; çevrilmezse mercan soluk pembeye döner.
@@ -44,6 +47,7 @@ namespace Glowbite.Sunum
         private GameObject _kok;
         private VfxHalka _isaret;
         private BakirHatGorunumu _hatlar;
+        private IsikAgiGorunumu _ag;
 
         /// <summary>Her koşu başında yeniden kurar.</summary>
         public void Kur(DalgaSavasSimulasyonu sim, ModelYuvalari yuvalar)
@@ -79,7 +83,9 @@ namespace Glowbite.Sunum
                 _yuvalar.Add(g);
             }
 
-            _hatlar = BakirHatGorunumu.Olustur(sim, _kok.transform, boruYolu);
+            if (sim.SeferVar) CukurlariBirlestir();
+            if (sim.SeferVar) _ag = IsikAgiGorunumu.Olustur(sim, _kok.transform, hatBorulari, hatIsiklari);
+            else _hatlar = BakirHatGorunumu.Olustur(sim, _kok.transform, boruYolu);
             _isaret = Halka("OncelikIsareti", _kok.transform, 0f);
             _isaret.gameObject.SetActive(false);
         }
@@ -89,11 +95,16 @@ namespace Glowbite.Sunum
             if (_kok == null) return;
             for (int i = 0; i < _kasalar.Count; i++) KasaGuncelle(_kasalar[i], sim.Kasalar[i], sim.Sabitler);
             for (int i = 0; i < _yuvalar.Count; i++) YuvaGuncelle(_yuvalar[i], sim.Yuvalar[i], sim.Sabitler);
-            _hatlar.Guncelle(sim);
+            if (_ag != null) _ag.Guncelle(sim);
+            else _hatlar.Guncelle(sim);
             IsaretGuncelle(sim);
         }
 
-        public void HatBosaldi(System.Action<Vector3> kivilcim) => _hatlar?.Bosalt(kivilcim);
+        public void HatBosaldi(System.Action<Vector3> kivilcim)
+        {
+            if (_ag != null) _ag.Yak(kivilcim);
+            else if (_hatlar != null) _hatlar.Bosalt(kivilcim);
+        }
 
         private void KasaGuncelle(KasaGorseli g, PatlayanKasa k, SavasSabitleri s)
         {
@@ -124,6 +135,33 @@ namespace Glowbite.Sunum
             g.Model.localScale = Vector3.one * (1f + 0.22f * oran + 0.05f * nabiz);
             g.Model.localRotation = Quaternion.Euler(0f, 0f, nabiz * 5f * oran);
         }
+
+        /// <summary>Büyük haritadaki yuva çukurları yerinden oynamaz: hepsi tek çizimdir.</summary>
+        private void CukurlariBirlestir()
+        {
+            var parca = new List<CombineInstance>();
+            Material mat = null;
+            foreach (YuvaGorseli g in _yuvalar)
+            {
+                Transform c = g.Kok.Find("Cukur");
+                if (c == null || !c.TryGetComponent(out MeshFilter f)) continue;
+                mat = c.GetComponent<MeshRenderer>().sharedMaterial;
+                parca.Add(new CombineInstance { mesh = f.sharedMesh, transform = _kok.transform.worldToLocalMatrix * c.localToWorldMatrix });
+            }
+            if (parca.Count == 0) return;
+            _cukurMesh = new Mesh { name = "Cukurlar" };
+            _cukurMesh.CombineMeshes(parca.ToArray(), true, true);
+            var go = new GameObject("Cukurlar", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(_kok.transform, false);
+            go.GetComponent<MeshFilter>().sharedMesh = _cukurMesh;
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            foreach (YuvaGorseli g in _yuvalar) g.Kok.Find("Cukur")?.gameObject.SetActive(false);
+        }
+
+        private Mesh _cukurMesh;
 
         private static void YuvaGuncelle(YuvaGorseli g, BocekYuvasi y, SavasSabitleri s)
         {
@@ -237,9 +275,11 @@ namespace Glowbite.Sunum
 
         private void Temizle()
         {
+            if (_cukurMesh != null) Destroy(_cukurMesh);
             _kasalar.Clear();
             _yuvalar.Clear();
             _hatlar = null;
+            _ag = null;
             if (_kok == null) return;
             _kok.SetActive(false);
             Destroy(_kok);

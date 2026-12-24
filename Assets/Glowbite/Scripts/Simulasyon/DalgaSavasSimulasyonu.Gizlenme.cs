@@ -69,6 +69,9 @@ namespace Glowbite.Simulasyon
         /// <summary>O an işlenen ana saldırı pusudan doğdu.</summary>
         private bool _pusuVurus, _cekicPusu, _skilPusu;
         private readonly HashSet<int> _pusuVurulan = new HashSet<int>();
+        // Çalı sorgusu ızgaradan okunur; yalnız dolmayı veya çıkışı bekleyen çalıların saati işler.
+        private readonly EngelIzgarasi _caliIzgara = new EngelIzgarasi();
+        private readonly List<SaklanmaCalisi> _bekleyenCali = new List<SaklanmaCalisi>(8);
 
         private void GizlenmeSifirla()
         {
@@ -80,8 +83,15 @@ namespace Glowbite.Simulasyon
             _pusuVurulan.Clear();
             SonGorulen = OyuncuKonum;
             Calilar.Clear();
-            if (Harita == null) return;
-            for (int i = 0; i < Harita.Calilar.Length; i++) Calilar.Add(new SaklanmaCalisi { Id = i + 1, Konum = Harita.Calilar[i] });
+            _bekleyenCali.Clear();
+            if (Harita == null || Harita.Calilar.Length == 0) return;
+            var alan = new List<ArenaEngeli>(Harita.Calilar.Length);
+            for (int i = 0; i < Harita.Calilar.Length; i++)
+            {
+                Calilar.Add(new SaklanmaCalisi { Id = i + 1, Konum = Harita.Calilar[i] });
+                alan.Add(ArenaEngeli.Daire(Harita.Calilar[i], Sabitler.CaliYaricap + Sabitler.SonGorulenPayi));
+            }
+            _caliIzgara.Kur(ArenaYariGenislik, ArenaYariDerinlik, alan);
         }
 
         // ---- Çalı ----
@@ -91,20 +101,26 @@ namespace Glowbite.Simulasyon
             if (PusuKalan > 0f) PusuKalan = Math.Max(0f, PusuKalan - dt);
             if (Calilar.Count == 0) return;
 
-            SaklanmaCalisi icinde = null;
-            bool yaninda = false;
-            for (int i = 0; i < Calilar.Count; i++)
+            for (int i = 0; i < _bekleyenCali.Count; i++)
             {
-                SaklanmaCalisi c = Calilar[i];
-                float m = SimVektor2.Mesafe(c.Konum, OyuncuKonum);
-                bool ici = m <= Sabitler.CaliYaricap;
-                if (!ici) c.CikisBekliyor = false;
+                SaklanmaCalisi c = _bekleyenCali[i];
+                if (SimVektor2.Mesafe(c.Konum, OyuncuKonum) > Sabitler.CaliYaricap) c.CikisBekliyor = false;
                 if (c.BeklemeKalan > 0f)
                 {
                     c.BeklemeKalan -= dt;
                     if (c.BeklemeKalan <= 0f) olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.CaliHazir, c.Id, c.Konum, c.Konum, 0));
                 }
-                if (ici) icinde = c;
+                if (c.Hazir) _bekleyenCali.RemoveAt(i--);
+            }
+
+            SaklanmaCalisi icinde = null;
+            bool yaninda = false;
+            int[] aday = _caliIzgara.Yakin(OyuncuKonum, 0f, out int adet);
+            for (int i = 0; i < adet; i++)
+            {
+                SaklanmaCalisi c = Calilar[aday[i]];
+                float m = SimVektor2.Mesafe(c.Konum, OyuncuKonum);
+                if (m <= Sabitler.CaliYaricap) icinde = c;
                 if (c.Hazir && m <= Sabitler.CaliYaricap + Sabitler.SonGorulenPayi) yaninda = true;
             }
 
@@ -148,6 +164,7 @@ namespace Glowbite.Simulasyon
             _gizliCali = null;
             c.BeklemeKalan = Sabitler.CaliBekleme;
             c.CikisBekliyor = true;
+            if (!_bekleyenCali.Contains(c)) _bekleyenCali.Add(c);
             SonGorulen = OyuncuKonum;
             if (neden == CalidanCikis.Kendi) PusuKalan = Sabitler.PusuSuresi;
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.CalidanCikildi, c.Id, c.Konum, OyuncuKonum, (int)neden, neden == CalidanCikis.Kendi));
@@ -252,7 +269,8 @@ namespace Glowbite.Simulasyon
         /// <summary>Yuvadan çıkan her üçüncü küçük grup uyur. Kuşatma ve boss dalgası kendi gerilimini korur.</summary>
         private bool GrupUyurMu(DusmanTuru tur, SimVektor2 yuva)
         {
-            if (!UyuyanSuru || tur != DusmanTuru.Bit && tur != DusmanTuru.Kabuk) return false;
+            // Seferde uyuyanlar haritaya yerleştirilmiştir; yuvadan çıkan gezgindir.
+            if (!UyuyanSuru || SeferVar || tur != DusmanTuru.Bit && tur != DusmanTuru.Kabuk) return false;
             if (BossDalgasiMi(DalgaNo) || SektorAkisiVar && DalgaNo == Harita.KusatmaDalgasi) return false;
             if (++_uykuGrubu % Sabitler.UykuHerKac != 2 % Sabitler.UykuHerKac) return false;
             if (SimVektor2.Mesafe(yuva, OyuncuKonum) >= Sabitler.UykuMinMesafe) return true;
@@ -263,7 +281,8 @@ namespace Glowbite.Simulasyon
         private void Uyut(DusmanVarligi d)
         {
             d.Algi = DusmanAlgisi.Uyku;
-            d.AlgiKalan = Sabitler.UykuEnUzun;
+            // Seferin sürüsü kendiliğinden uyanmaz: onu ışık, adım, ses veya vuruş uyandırır.
+            d.AlgiKalan = SeferVar ? float.MaxValue : Sabitler.UykuEnUzun;
             d.IsikGecen = 0f;
         }
 
@@ -304,7 +323,7 @@ namespace Glowbite.Simulasyon
         // Sahada yalnız uyuyanlar kaldıysa dalga onları bekleyip donmaz.
         private void YalnizUyuyanlariUyandir(float dt, List<DalgaOlayi> olaylar)
         {
-            if (!UyuyanSuru) return;
+            if (!UyuyanSuru || SeferVar) return;
             int uyuyan = UyuyanSayisi;
             if (uyuyan == 0 || BekleyenDusmanSayisi > 0 || CanliDusmanSayisi() > uyuyan) { _yalnizUyku = 0f; return; }
             _yalnizUyku += dt;

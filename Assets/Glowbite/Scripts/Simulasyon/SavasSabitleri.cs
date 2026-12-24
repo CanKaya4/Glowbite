@@ -327,6 +327,33 @@ namespace Glowbite.Simulasyon
         public float PusuCarpani = 2f;
         public float PusuSersem = 0.8f;
 
+        // Yürünen sefer: kurallar.json "expedition" (test kilitler). Yalnız SektorHaritasi.Jeneratorler dolu haritalarda.
+        /// <summary>Uyuyan sürü bu uzaklıkta, kadraja girmeden yerine konur.</summary>
+        public float SuruCikisMenzili = 21f;
+        public float GezginIlk = 6f;
+        public float GezginAraligi = 11f;
+        /// <summary>Her tehdit kademesinde aralık bu kadar kısalır; GezginEnAz'ın altına inmez.</summary>
+        public float GezginTehditAzalisi = 3f;
+        public float GezginEnAz = 6f;
+        /// <summary>Bir yolda çıkabilecek gezgin grup sayısı: beklemekle XP birikmez.</summary>
+        public int GezginEnCok = 12;
+        public float SeferYuvaMenzili = 13f;
+        public float IzKaybiMesafe = 15f;
+        public float IzKaybiSuresi = 3f;
+        /// <summary>Uyanan jeneratörün sesi bu yarıçaptaki uyuyanları kaldırır.</summary>
+        public float SeferUyanma = 11f;
+        public float SeferTemizlik = 3f;
+        public float SeferYonGecikme = 7f;
+        public float GuvenliYaricap = 4.2f;
+        public float GuvenliHatYari = 1.3f;
+        public float GuvenliItmeHizi = 6f;
+        public float GuvenliBekleme = 2f;
+        /// <summary>Saniyede dolan can.</summary>
+        public float GuvenliIyilesme = 3f;
+        public float HatYavaslatma = 0.35f;
+        public float TehditCanArtisi = 0.15f;
+        public int JeneratorEkPolen = 40;
+
         // Kısa dokunma önceliği: kurallar.json "focus" (test kilitler).
         public float OncelikSuresi = 2f;
         public float OncelikDokunmaPayi = 0.9f;

@@ -140,6 +140,17 @@ namespace Glowbite.Sunum
             if (_k.temasGolgesi != null) _k.temasGolgesi.gameObject.SetActive(gorunur);
         }
 
+        /// <summary>Havuzdan çıkan gövde: uyarı kökü yeniden açılır, gömülü kalan model görünür olur.</summary>
+        public void Ac()
+        {
+            _kok.SetActive(true);
+            _etki.gameObject.SetActive(false);
+            _catlak.gameObject.SetActive(false);
+            _nokta?.Gizle();
+            ModelGoster(true);
+            _sisti = false;
+        }
+
         public void Gizle()
         {
             if (_kok == null) return;

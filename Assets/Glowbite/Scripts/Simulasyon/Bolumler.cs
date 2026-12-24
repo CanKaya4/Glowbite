@@ -48,6 +48,9 @@ namespace Glowbite.Simulasyon
         /// <summary>Fide Tezgâhı'nda koşulan dalga sayısı: ilk durak + bölümün kendi dalgaları.</summary>
         public static int SektorDalgaSayisi(BolumTanimi b) => b.DalgaSayisi + SektorHaritasi.FideEkDalga;
 
+        /// <summary>Kartta ve ana ekranda bölümün boyu: seferde dalga değil uyandırılacak jeneratör sayılır.</summary>
+        public static string UzunlukMetni(BolumTanimi b) => b.SahneAdi == "OrmanGecidi_Savas" ? "2 jeneratör + Tokmak" : SektorDalgaSayisi(b) + " dalga";
+
         /// <summary>Açık sahnenin bölümü: seçili bölüm bu sahnedeyse o, değilse sahnenin ilk bölümü.</summary>
         public static BolumTanimi SahneBolumu(string sahneAdi, BolumTanimi secili)
         {

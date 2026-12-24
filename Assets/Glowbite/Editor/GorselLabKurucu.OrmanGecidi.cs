@@ -23,8 +23,6 @@ namespace Glowbite.EditorAraclari
         private const string OrmanKok = "Assets/Glowbite/OrmanGecidi/";
         private const string OrmanKanit = "GorselKanit/OrmanGecidi/";
 
-        // Bölge sınırları (z): alt avlu, merdiven/orta, üst teras.
-        private const float OrtaZ = 1.5f, UstZ = 6.4f;
         // Kameranın kural olarak görebileceği en geniş açı (yarım): 9:21 ekran ve küçük pay dahil.
         private const float GorusDikey = 22f, GorusYatay = 11.8f;
         private const float OyunOdakOfseti = 10.6f;
@@ -69,20 +67,25 @@ namespace Glowbite.EditorAraclari
                 Object.DestroyImmediate(sahne.GetRootGameObjects().First(g => g.name == ad));
 
             Materyaller();
+            SeferHazirla();
+            SeferHatlari(Grup("BakirHat", null), out Renderer[] borular, out Renderer[] hatIsiklari, out Renderer[] halkalar);
             Transform harita = Grup("Harita", null);
-            AltPatika(Grup("AltPatika", harita));
-            MerdivenVeTeras(Grup("MerdivenTeras", harita));
-            Kemer(Grup("Kemer", harita));
-            Ucurum(Grup("Ucurum", harita));
-            Orman3B(Grup("Orman", harita));
+            SeferHaritasiKur(harita);
             var zerreler = new List<Transform>();
-            Transform jenerator = Grup("Jenerator", null);
-            Jenerator(jenerator, new Vector3(-1.7f, Teras, 9f), zerreler);
-            BakirBoru(Grup("BakirHat", null));
+            Transform[] jeneratorler = _sefer.Jeneratorler.Select((j, i) =>
+            {
+                Transform t = Grup("Jenerator" + (i + 1), null);
+                int once = zerreler.Count;
+                Jenerator(t, new Vector3(j.Konum.X, SeferKat(j.Konum.Y), j.Konum.Y), zerreler);
+                // İki jeneratörlü haritada çizici bütçesi için dört toz tanesi yeter.
+                for (int k = zerreler.Count - 1; k >= once + 4; k--) { Object.DestroyImmediate(zerreler[k].gameObject); zerreler.RemoveAt(k); }
+                return t;
+            }).ToArray();
             Isik();
             Hacim();
 
-            BolgelereAyir(sahne);
+            SeferBolgelereAyir(new[] { harita.gameObject }.Concat(jeneratorler.Select(t => t.gameObject)).ToArray());
+            Object.DestroyImmediate(harita.gameObject);
             ZeminKur(Grup("ZeminIsiklari", null));
             GorselLabMeshler kap = MeshKabiAc(OrmanKok + "Meshes/OrmanCevre.asset");
             foreach (Mesh m in sahne.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true))
@@ -90,10 +93,11 @@ namespace Glowbite.EditorAraclari
                 AssetDatabase.AddObjectToAsset(m, kap);
             EditorUtility.SetDirty(kap);
 
-            Bagla(sahne, jenerator, zerreler);
+            Bagla(jeneratorler, zerreler, borular, hatIsiklari, halkalar);
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(sahne);
             EditorSceneManager.SaveScene(sahne, OrmanSahne);
+            ZeminYuksekligi.Sifirla();
             ButunlukKur();
             CaliKur();
             Rapor("ORMAN: sahne kuruldu -> " + OrmanSahne);
@@ -105,70 +109,27 @@ namespace Glowbite.EditorAraclari
             File.AppendAllText("Temp/OrmanRapor.txt", s + "\n");
         }
 
-        // ---------------------------------------------------------------- Üç bölge ve üçgen budama
-
-        private static void BolgelereAyir(Scene sahne)
-        {
-            GameObject[] kokler = { Kokte(sahne, "Harita"), Kokte(sahne, "Jenerator"), Kokte(sahne, "BakirHat") };
-            foreach (Transform t in kokler.SelectMany(k => k.GetComponentsInChildren<Transform>(true)).ToList())
-                if (t != null && PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject))
-                    PrefabUtility.UnpackPrefabInstance(t.gameObject, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-
-            var cizici = kokler.SelectMany(k => k.GetComponentsInChildren<MeshRenderer>())
-                .Where(r => !(r.name.EndsWith("Parilti") || r.name == "Hale" || r.name == "AltinToz")).ToList();
-            long once = cizici.Sum(r => Ucgen(r.GetComponent<MeshFilter>().sharedMesh));
-
-            // Aşırı sık otlar: her üç öbekten biri kalkar (sıra sabit, sonuç her kurulumda aynı).
-            int ot = 0;
-            foreach (MeshRenderer r in cizici.Where(r => r.sharedMaterial == _egrelti).ToList())
-                if (ot++ % 3 == 1) { cizici.Remove(r); Object.DestroyImmediate(r.gameObject); }
-
-            Transform kok = Grup("Cevre", null);
-            Transform[] bolge = { Grup("Bolge1_AltAvlu", kok), Grup("Bolge2_Merdiven", kok), Grup("Bolge3_UstTeras", kok) };
-            var parcalar = new List<(MeshRenderer r, Mesh m)>();
-            foreach (var grup in cizici.GroupBy(r => (b: r.bounds.center.z < OrtaZ ? 0 : r.bounds.center.z < UstZ ? 1 : 2, r.sharedMaterial, r.shadowCastingMode)).ToList())
-            {
-                var birlesim = new List<CombineInstance>();
-                foreach (MeshRenderer r in grup)
-                {
-                    Mesh kaynak = r.GetComponent<MeshFilter>().sharedMesh;
-                    for (int i = 0; i < kaynak.subMeshCount; i++)
-                        birlesim.Add(new CombineInstance { mesh = kaynak, subMeshIndex = i, transform = r.transform.localToWorldMatrix });
-                }
-                var m = new Mesh { name = bolge[grup.Key.b].name + "_" + grup.Key.sharedMaterial.name, indexFormat = IndexFormat.UInt32 };
-                m.CombineMeshes(birlesim.ToArray(), true, true);
-                GameObject go = Parca(bolge[grup.Key.b], m.name, m, grup.Key.sharedMaterial, Vector3.zero, Quaternion.identity, Vector3.one, grup.Key.shadowCastingMode != ShadowCastingMode.Off);
-                parcalar.Add((go.GetComponent<MeshRenderer>(), m));
-            }
-            // Boşalan modeller silinir; ışık, hale ve toz yerinde kalır.
-            foreach (MeshRenderer r in cizici) Object.DestroyImmediate(r.gameObject);
-            Object.DestroyImmediate(kokler[0]);
-            Object.DestroyImmediate(kokler[2]);
-
-            double bas = EditorApplication.timeSinceStartup;
-            GorunmeyeniBuda(parcalar);
-            Rapor("ORMAN: budama " + (EditorApplication.timeSinceStartup - bas).ToString("0") + " sn");
-            long sonra = parcalar.Sum(p => Ucgen(p.r.GetComponent<MeshFilter>().sharedMesh));
-            Rapor($"ORMAN: statik ucgen {once} -> {sonra}, cizici {parcalar.Count}; " +
-                      string.Join(", ", bolge.Select(b => b.name + "=" + b.GetComponentsInChildren<MeshFilter>().Sum(f => Ucgen(f.sharedMesh)))));
-        }
+        // ---------------------------------------------------------------- Üçgen budama
 
         /// <summary>
         /// Oyun kamerasının açısı sabittir. Mira'nın gezebileceği her yerden bakılıp hiç görülmeyen üçgen atılır
         /// (alt yüzler, arka yüzler, taşın içinde kalanlar). Gölge düşüren mesh'te aya açık yüzler de korunur.
         /// </summary>
-        private static void GorunmeyeniBuda(List<(MeshRenderer r, Mesh m)> parcalar)
+        private static void GorunmeyeniBuda(List<(MeshRenderer r, Mesh m)> parcalar, List<Vector3> kameralar)
         {
             Quaternion bakis = Quaternion.Euler(KameraEgim, KameraSapma, 0f);
-            Vector3 ileri = bakis * Vector3.forward, yatay = Quaternion.Euler(0f, KameraSapma, 0f) * Vector3.forward, ay = -(Quaternion.Euler(46f, 34f, 0f) * Vector3.forward);
-            var kameralar = new List<Vector3>();
-            for (float z = -16f; z <= 16f; z += 2.5f)
-                foreach (float x in new[] { -4f, 0f, 4f })
-                {
-                    float y = z < 2f ? 0.3f : z > 5.3f ? 2.1f : Mathf.Lerp(0.3f, 2.1f, (z - 2f) / 3.3f);
-                    // Odak, Mira'nın 3–6 birim önünde gezer (takip gecikmesi dahil).
-                    kameralar.Add(new Vector3(x, y, z) + yatay * 4.3f - ileri * KameraUzaklik);
-                }
+            Vector3 ay = -(Quaternion.Euler(46f, 34f, 0f) * Vector3.forward), odak = bakis * Vector3.forward * KameraUzaklik;
+            // Büyük haritada üçgen yalnız odağı yakınındaki kameralardan sınanır; en yakını önce, çoğu ilkinde görünür.
+            const float hucre = 3f, menzil = 21f;
+            var yakin = new Dictionary<(int, int), Vector3[]>();
+            Vector3[] Yakin(Vector3 p)
+            {
+                var k = (Mathf.FloorToInt(p.x / hucre), Mathf.FloorToInt(p.z / hucre));
+                if (yakin.TryGetValue(k, out Vector3[] l)) return l;
+                var orta = new Vector2((k.Item1 + 0.5f) * hucre, (k.Item2 + 0.5f) * hucre);
+                float Uzak(Vector3 kam) => (new Vector2(kam.x + odak.x, kam.z + odak.z) - orta).magnitude;
+                return yakin[k] = kameralar.Where(c => Uzak(c) < menzil).OrderBy(Uzak).ToArray();
+            }
 
             bool eskiArka = Physics.queriesHitBackfaces;
             var carpan = new List<MeshCollider>();
@@ -209,7 +170,7 @@ namespace Glowbite.EditorAraclari
                                 float u = Mathf.Lerp(0.04f, 0.92f, s / (float)bol), w = Mathf.Lerp(0.04f, 0.92f, q / (float)bol);
                                 if (u + w > 0.97f) { float k = 0.97f / (u + w); u *= k; w *= k; }
                                 Vector3 p = a + (b - a) * u + (c - a) * w;
-                                foreach (Vector3 kam in kameralar)
+                                foreach (Vector3 kam in Yakin(p))
                                 {
                                     Vector3 d = kam - p;
                                     if (Vector3.Dot(n, d) <= 0f) continue;
@@ -580,9 +541,13 @@ namespace Glowbite.EditorAraclari
                         p.arraySize = d.Length;
                         for (int k = 0; k < d.Length; k++) p.GetArrayElementAtIndex(k).vector3Value = d[k];
                         break;
-                    case Transform[] ts:
-                        p.arraySize = ts.Length;
-                        for (int k = 0; k < ts.Length; k++) p.GetArrayElementAtIndex(k).objectReferenceValue = ts[k];
+                    case Object[] os:
+                        p.arraySize = os.Length;
+                        for (int k = 0; k < os.Length; k++) p.GetArrayElementAtIndex(k).objectReferenceValue = os[k];
+                        break;
+                    case float[] fs:
+                        p.arraySize = fs.Length;
+                        for (int k = 0; k < fs.Length; k++) p.GetArrayElementAtIndex(k).floatValue = fs[k];
                         break;
                     default: throw new InvalidOperationException("Tur desteklenmiyor: " + deger.GetType());
                 }
@@ -592,7 +557,7 @@ namespace Glowbite.EditorAraclari
 
         private static T Tek<T>() where T : Component => Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
 
-        private static void Bagla(Scene sahne, Transform jenerator, List<Transform> zerreler)
+        private static void Bagla(Transform[] jeneratorler, List<Transform> zerreler, Renderer[] borular, Renderer[] hatIsiklari, Renderer[] halkalar)
         {
             GameObject Bocek_(string ad) => AssetDatabase.LoadAssetAtPath<GameObject>(OrmanKok + "Prefabs/PF_" + ad + "_Orman.prefab");
             var oyun = Tek<Savas3DOyunKontrolcu>();
@@ -615,15 +580,31 @@ namespace Glowbite.EditorAraclari
             // Yükseklik ve derin sis.
             var zemin = new GameObject("KademeliZemin").AddComponent<KademeliZemin>();
             zemin.transform.SetAsFirstSibling();
+            Yaz(zemin, ("altZ", _rampalar[0]), ("ustZ", _rampalar[0] + RampaBoy), ("ekAltZ", _rampalar.Skip(1).ToArray()));
             var lab = new GameObject("OrmanAtmosferi").AddComponent<GorselLabSahne>();
             lab.transform.position = new Vector3(0f, Teras, 0f);
-            Yaz(lab, ("fener", null), ("zerreler", zerreler.ToArray()));
+            Yaz(lab, ("fener", null), ("zerreler", zerreler.ToArray()), ("takip", Tek<Mira3DKontrolcu>().transform));
 
-            // Jeneratör gövdesi sahnede durur; ışığı ve halesi dolumu gösterir.
-            Yaz(Tek<BolgeJeneratorGorunumu>(), ("govdeSahnede", true), ("sahneHalesi", jenerator.Find("Hale")), ("dolumYaricap", 1.62f), ("etiketYukseklik", 3.95f),
-                ("isik", jenerator.GetComponentInChildren<Light>()));
-            Vector3[] yol = BoruYolu().Select(p => p + Vector3.up * 0.075f).ToArray();
-            Yaz(Tek<SektorGorunumu>(), ("boruYolu", yol));
+            // Jeneratör gövdeleri sahnede durur; her birinin ışığını, halesini ve ödül etiketini kendi görünümü yönetir.
+            Sprite[] simge = { AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Glowbite/Art/UI/Savas06/Ikonlar/Can.png"), AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Glowbite/Art/UI/Menu01/Ikonlar/Polen.png") };
+            if (simge.Any(s => s == null)) throw new InvalidOperationException("Odul simgesi yok");
+            var ilk = Tek<BolgeJeneratorGorunumu>();
+            var gorunum = new Component[jeneratorler.Length];
+            for (int i = 0; i < jeneratorler.Length; i++)
+            {
+                BolgeJeneratorGorunumu g = ilk;
+                if (i > 0)
+                {
+                    g = new GameObject("BolgeJeneratorGorunumu" + (i + 1)).AddComponent<BolgeJeneratorGorunumu>();
+                    g.transform.SetParent(ilk.transform.parent, false);
+                    EditorUtility.CopySerialized(ilk, g);
+                }
+                Yaz(g, ("sira", i), ("govdeSahnede", true), ("sahneHalesi", jeneratorler[i].Find("Hale")), ("dolumYaricap", 1.62f), ("etiketYukseklik", 4.05f),
+                    ("isik", jeneratorler[i].GetComponentInChildren<Light>()), ("odulSimgeleri", simge), ("guvenliIsik", halkalar[i]));
+                gorunum[i] = g;
+            }
+            Yaz(oyun, ("ekJeneratorler", gorunum.Skip(1).ToArray()));
+            Yaz(Tek<SektorGorunumu>(), ("hatBorulari", borular), ("hatIsiklari", hatIsiklari));
 
             // Mira: hafif ivme, fenerin kendi ışığı zemine ve kabuğa shader'da düşer; spot yerine zayıf bir dolgu ışığı kalır.
             var mira = Tek<Mira3DKontrolcu>();
@@ -660,7 +641,8 @@ namespace Glowbite.EditorAraclari
             cd.renderPostProcessing = true;
             cd.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
             Yaz(aks, ("hedefYatayGenislik", 13f), ("egimDerece", KameraEgim), ("sapmaDerece", KameraSapma), ("fov", KameraAcisi), ("odakZOfset", OyunOdakOfseti),
-                ("golgePayi", 14f), ("sarsintiCarpani", 0.6f));
+                ("golgePayi", 14f), ("sarsintiCarpani", 0.6f),
+                ("zeminMinXZ", new Vector2(-_sefer.YariGenislik, -_sefer.YariDerinlik)), ("zeminMaxXZ", new Vector2(_sefer.YariGenislik, _sefer.YariDerinlik)));
 
             // Atmosfer: seranın lamba ve çatı gölgesi yok; toz jeneratörün üstünde.
             var akis = Tek<AtmosferAkisi>();
@@ -669,7 +651,7 @@ namespace Glowbite.EditorAraclari
             akisSo.FindProperty("anaIsik").objectReferenceValue = null;
             akisSo.ApplyModifiedPropertiesWithoutUndo();
             Transform toz = akis.transform.Find("Toz_Jenerator");
-            if (toz != null) toz.position = new Vector3(-1.7f, Teras + 1.2f, 9f);
+            if (toz != null) toz.position = jeneratorler[0].GetComponentInChildren<Light>().transform.position + Vector3.down * 0.7f;
         }
 
         // ---------------------------------------------------------------- Bütçe ve kare
@@ -681,6 +663,7 @@ namespace Glowbite.EditorAraclari
             Camera cam = Camera.main;
             Plane[] kadraj = GeometryUtility.CalculateFrustumPlanes(cam);
             int cizici = 0, gorunen = 0, bozuk = 0;
+            var dokum = new Dictionary<string, int>();
             long tum = 0, kadrajda = 0, statik = 0, bocek = 0;
             foreach (Renderer r in Object.FindObjectsByType<Renderer>())
             {
@@ -698,14 +681,18 @@ namespace Glowbite.EditorAraclari
                 tum += u;
                 if (!GeometryUtility.TestPlanesAABB(kadraj, r.bounds)) continue;
                 gorunen++;
+                string grup = r.GetComponentInParent<Dusman3DKontrolcu>() != null ? "Dusman" : r.transform.root.name + "/" + r.name;
+                if (r.transform.root.name == "Cevre") grup = "Cevre";
+                dokum[grup] = dokum.TryGetValue(grup, out int adet) ? adet + 1 : 1;
                 kadrajda += u;
                 if (r.transform.root.name == "Cevre") statik += u;
                 if (r.GetComponentInParent<Dusman3DKontrolcu>() != null) bocek += u;
             }
             Light[] isik = Object.FindObjectsByType<Light>();
             Rapor($"ORMAN butce: kadraj ucgen={kadrajda} (statik {statik}, bocek {bocek}), sahne ucgen={tum}, kadraj cizici={gorunen}, sahne cizici={cizici}, " +
-                      $"nokta isik={isik.Count(l => l.type == LightType.Point)}, spot={isik.Count(l => l.type == LightType.Spot)}, bozukMateryal={bozuk}, " +
+                      $"nokta isik={isik.Count(l => l.type == LightType.Point && l.isActiveAndEnabled)}, spot={isik.Count(l => l.type == LightType.Spot)}, bozukMateryal={bozuk}, " +
                       $"stat: ucgen={UnityStats.triangles} cizim={UnityStats.drawCalls} setpass={UnityStats.setPassCalls}");
+            Rapor("   " + string.Join(", ", dokum.OrderByDescending(p => p.Value).Take(28).Select(p => p.Key + "=" + p.Value)));
         }
 
         /// <summary>Oyun ekranının kendisi (HUD dahil); kare sonunda çağrılır.</summary>

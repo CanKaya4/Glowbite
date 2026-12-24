@@ -20,7 +20,17 @@ namespace Glowbite.Sunum
         [SerializeField] private int basamak = 8;
         [SerializeField, Range(0f, 1f)] private float basamakPay = 0.88f;
 
-        private void Awake() => ZeminYuksekligi.RampaKur(altZ, ustZ, yukseklik, yumusak, taban, basamak, basamakPay);
+        [Tooltip("Daha kuzeydeki aynı boyda merdivenlerin başladığı dünya z'leri, güneyden kuzeye")]
+        [SerializeField] private float[] ekAltZ = System.Array.Empty<float>();
+
+        /// <summary>Kurucu, sahneyi aynı yükseklikle döşemek için düzenleme modunda da çağırır.</summary>
+        public void Uygula()
+        {
+            ZeminYuksekligi.RampaKur(altZ, ustZ, yukseklik, yumusak, taban, basamak, basamakPay);
+            foreach (float z in ekAltZ) ZeminYuksekligi.RampaEkle(z);
+        }
+
+        private void Awake() => Uygula();
         private void OnDestroy() => ZeminYuksekligi.Sifirla();
     }
 }

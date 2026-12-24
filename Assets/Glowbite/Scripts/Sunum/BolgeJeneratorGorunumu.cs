@@ -22,6 +22,15 @@ namespace Glowbite.Sunum
         [Tooltip("0: taban borusunun yarıçapı")]
         [SerializeField] private float dolumYaricap;
         [SerializeField] private float etiketYukseklik = 3.0f;
+        [Header("Sefer: her jeneratörün kendi görünümü")]
+        [Tooltip("SektorHaritasi.Jeneratorler sırası; -1: haritanın tek jeneratörü")]
+        [SerializeField] private int sira = -1;
+        [Tooltip("Ödül simgeleri: JeneratorOdulu sırası (can, Polen)")]
+        [SerializeField] private Sprite[] odulSimgeleri = System.Array.Empty<Sprite>();
+        [Tooltip("Uyanınca yanan güvenli halkanın zemindeki ışığı")]
+        [SerializeField] private Renderer guvenliIsik;
+        [Tooltip("Oyuncu bundan uzaktayken nokta ışığı söner: aynı anda en çok biri yanar")]
+        [SerializeField] private float isikMenzili = 20.5f;
 
         /// <summary>Yalnız görünüm: çarpışma ve dolum yarıçapı simülasyondadır.</summary>
         private const float GovdeOlcek = 1.4f;
@@ -67,6 +76,13 @@ namespace Glowbite.Sunum
         private bool _acik;
         private bool _hazir;
         private int _sonYuzde = -1;
+        private JeneratorDurumu _d;
+        private SpriteRenderer _odulSimge;
+        private float _guvenliGuc, _yakinlik = 1f;
+        private MaterialPropertyBlock _guvenliBlok;
+        private static readonly int RenkId = Shader.PropertyToID("_BaseColor");
+
+        private bool SeferMi => sira >= 0;
 
         /// <summary>Her koşu başında yeniden kurar.</summary>
         public void Kur(DalgaSavasSimulasyonu sim, GameObject govdePrefab = null)
@@ -74,6 +90,7 @@ namespace Glowbite.Sunum
             Temizle();
             _acik = false;
             _sonYuzde = -1;
+            _d = SeferMi && sira < sim.Jeneratorler.Count ? sim.Jeneratorler[sira] : sim.Jeneratorler[0];
             _yaricap = sim.JeneratorErisimi;
             if (_cizgiMat == null) _cizgiMat = new Material(Shader.Find("Sprites/Default"));
 
@@ -81,7 +98,7 @@ namespace Glowbite.Sunum
 
             _jenerator = new GameObject("FenerJeneratoru").transform;
             _jenerator.SetParent(_kok.transform, false);
-            _jenerator.position = ZeminYuksekligi.Yer(sim.JeneratorKonum);
+            _jenerator.position = ZeminYuksekligi.Yer(_d.Konum);
 
             if (govdeSahnede)
             {
@@ -124,13 +141,50 @@ namespace Glowbite.Sunum
             _etiket.sortingOrder = 5; // parlayan bakır hatların ve yön okunun üstünde okunur
             _etiket.text = sim.SektorAkisiVar || govdeSahnede ? string.Empty : "FENERİ YAK";
             _hazir = !sim.SektorAkisiVar;
+            if (SeferMi) OdulEtiketiKur(sim.Sabitler.JeneratorEkPolen);
+            // Kayıttan devamda yanmış jeneratör yanık açılır.
+            if (SeferMi && _d.Tamamlandi) { _acik = true; Renklendir(_alanHalkasi, Pirinc, 0.25f); OdulEtiketi(false); }
+            GuvenliYaz(_acik ? 1f : 0f);
 
             _isikHavuzu = VfxHalka.Olustur("IsikHavuzu", _jenerator);
             _isikHavuzu.transform.localPosition = new Vector3(0f, 0.03f, 0f);
 
             if (sim.KapiVar) KapiKur(sim.Sabitler.BolgeSinirY, sim.ArenaYariGenislik);
             else _kapi = null;
-            OdulKur(ZeminYuksekligi.Yer(sim.OdulKonum), sim.Sabitler.OdulYaricap);
+            if (sira <= 0) OdulKur(ZeminYuksekligi.Yer(sim.OdulKonum), sim.Sabitler.OdulYaricap);
+            else _odul = _odulElmas = null;
+        }
+
+        // Ödül simgesi yazının üstünde durur: yaklaşan oyuncu ne kazanacağını kuşatmadan önce bilir.
+        private void OdulEtiketiKur(int ekPolen)
+        {
+            _etiket.fontSize = 2.5f;
+            _etiket.text = _d.Odul == JeneratorOdulu.CanYenileme ? "TAM CAN + KART" : $"+{ekPolen} POLEN + KART";
+            int o = (int)_d.Odul;
+            _odulSimge = null;
+            if (o >= odulSimgeleri.Length || odulSimgeleri[o] == null) return;
+            _odulSimge = new GameObject("OdulSimgesi").AddComponent<SpriteRenderer>();
+            _odulSimge.transform.SetParent(_etiket.transform, false);
+            _odulSimge.sprite = odulSimgeleri[o];
+            _odulSimge.sortingOrder = 5;
+            _odulSimge.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+            _odulSimge.transform.localScale = Vector3.one * (0.62f / Mathf.Max(0.01f, _odulSimge.sprite.bounds.size.y));
+        }
+
+        private void OdulEtiketi(bool acik)
+        {
+            if (!acik) _etiket.text = string.Empty;
+            if (_odulSimge != null) _odulSimge.gameObject.SetActive(acik);
+        }
+
+        private void GuvenliYaz(float guc)
+        {
+            _guvenliGuc = guc;
+            if (guvenliIsik == null) return;
+            guvenliIsik.enabled = guc > 0.01f;
+            if (_guvenliBlok == null) _guvenliBlok = new MaterialPropertyBlock();
+            _guvenliBlok.SetColor(RenkId, new Color(1f, 1f, 1f, guc));
+            guvenliIsik.SetPropertyBlock(_guvenliBlok);
         }
 
         // Kameraya dönük sıcak hale: gerçek ışığın mobildeki ucuz hacmi.
@@ -223,12 +277,12 @@ namespace Glowbite.Sunum
             if (isik == null) return;
             if (_isikSiddet < 0f) _isikSiddet = isik.intensity;
             float gucCarpan = Mathf.Lerp(0.85f, 1.55f, oran) + 0.60f * gerilim + titreme;
-            isik.intensity = _isikSiddet * gucCarpan * nabiz;
+            isik.intensity = _isikSiddet * gucCarpan * nabiz * _yakinlik;
         }
 
         private void TitresimGuncelle(DalgaSavasSimulasyonu sim, float gerilim)
         {
-            Vector3 temelYer = ZeminYuksekligi.Yer(sim.JeneratorKonum);
+            Vector3 temelYer = ZeminYuksekligi.Yer(_d.Konum);
             if (gerilim <= 0f || OyuncuProfili.AzHareket)
             {
                 _jenerator.position = temelYer;
@@ -293,18 +347,27 @@ namespace Glowbite.Sunum
         {
             if (_kok == null) return;
 
-            float oran = sim.JeneratorSarjOrani;
-            bool suruyor = sim.JeneratorUyandi && !sim.JeneratorTamamlandi;
+            // Sırası gelmeyen jeneratör şarj göstermez; tek jeneratörlü haritada hep etkin olandır.
+            bool etkin = _d == sim.AktifJenerator;
+            float oran = etkin ? sim.JeneratorSarjOrani : _d.Tamamlandi ? 1f : 0f;
+            bool suruyor = _d.Uyandi && !_d.Tamamlandi;
             float gerilim = suruyor ? Mathf.InverseLerp(0.80f, 1.0f, oran) : 0f;
-            float nabiz = 1f + Mathf.Sin(Time.time * (sim.JeneratorUyandi ? Mathf.Lerp(8f, 14f, gerilim) : 2.5f)) * (0.08f + 0.05f * gerilim);
+            float nabiz = 1f + Mathf.Sin(Time.time * (_d.Uyandi ? Mathf.Lerp(8f, 14f, gerilim) : 2.5f)) * (0.08f + 0.05f * gerilim);
             _cekirdek.localScale = Vector3.one * (0.30f + 0.24f * oran) * nabiz;
-            IsikGuncelle(sim.JeneratorTamamlandi ? 1f : oran, OyuncuProfili.AzHareket ? 1f : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f), gerilim);
+            _yakinlik = 1f;
+            if (SeferMi && isik != null)
+            {
+                _yakinlik = Mathf.InverseLerp(isikMenzili, isikMenzili - 5f, SimVektor2.Mesafe(sim.OyuncuKonum, _d.Konum));
+                isik.enabled = _yakinlik > 0f;
+            }
+            IsikGuncelle(_d.Tamamlandi ? 1f : oran, OyuncuProfili.AzHareket ? 1f : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f), gerilim);
             TitresimGuncelle(sim, gerilim);
             DolumGuncelle(suruyor, oran, nabiz);
 
-            if (sim.JeneratorTamamlandi)
+            if (_d.Tamamlandi)
             {
-                if (!_acik) Ac(sim.Sabitler.SokYaricap, !sim.OdulAlindi);
+                if (!_acik) Ac(sim.Sabitler.SokYaricap, sira <= 0 && !sim.OdulAlindi);
+                if (SeferMi && _guvenliGuc < 1f) GuvenliYaz(Mathf.MoveTowards(_guvenliGuc, 1f, Time.deltaTime * 1.6f));
                 if (_odulElmas != null)
                 {
                     _odulElmas.localPosition = new Vector3(0f, 1.15f + Mathf.Sin(Time.time * 3f) * 0.18f, 0f);
@@ -314,22 +377,23 @@ namespace Glowbite.Sunum
             }
 
             // 4. dalgaya kadar uyur: soluk halka, etiket yok. Hazır olunca eşik parlar.
-            if (!_hazir && sim.JeneratorHazir)
+            if (!_hazir && etkin && sim.JeneratorHazir)
             {
                 _hazir = true;
                 // Orman'da aynı sözü üst şerit söyler; dünyada yalnız dolum yüzdesi yazılır.
-                _etiket.text = govdeSahnede ? string.Empty : "FENERİ YAK";
+                if (!SeferMi) _etiket.text = govdeSahnede ? string.Empty : "FENERİ YAK";
                 _jenerator.DOPunchScale(Vector3.one * 0.18f, 0.4f, 5, 0.6f);
             }
             // Alan sınırı dolum sırasında geri çekilir: zeminde tek belirgin çember dolumdur.
-            Renklendir(_alanHalkasi, Safran, sim.JeneratorHazir ? 0.55f + 0.4f * Mathf.PingPong(Time.time * 1.6f, 1f) : suruyor ? 0.16f : _hazir ? 0.35f : 0.12f);
+            Renklendir(_alanHalkasi, Safran, etkin && sim.JeneratorHazir ? 0.55f + 0.4f * Mathf.PingPong(Time.time * 1.6f, 1f) : suruyor ? 0.16f : _hazir ? 0.35f : 0.12f);
             float yogunluk = suruyor ? (0.05f + 0.20f * oran) * nabiz : 0f;
             _isikHavuzu.Ciz(0f, _yaricap * (0.7f + 0.3f * oran), 360f,
                 new Color(1f, 0.8f, 0.35f, yogunluk), new Color(1f, 0.72f, 0.18f, yogunluk * 0.45f), new Color(1f, 0.72f, 0.18f, 0f));
             int yuzde = Mathf.FloorToInt(oran * 100f);
-            if (sim.JeneratorUyandi && yuzde != _sonYuzde)
+            if (_d.Uyandi && yuzde != _sonYuzde)
             {
                 _sonYuzde = yuzde;
+                if (_odulSimge != null) _odulSimge.gameObject.SetActive(false);
                 _etiket.SetText("FENER %{0}", yuzde);
             }
         }
@@ -343,7 +407,7 @@ namespace Glowbite.Sunum
         private void Ac(float sokYaricap, bool odulVar)
         {
             _acik = true;
-            _etiket.text = string.Empty;
+            OdulEtiketi(false);
             Renklendir(_alanHalkasi, Pirinc, 0.25f);
             _jenerator.DOPunchScale(Vector3.one * 0.22f, 0.45f, 6, 0.6f);
             if (VurusIsiklari.Aktif == null) SokHalkasi(_jenerator.position, sokYaricap, Safran);

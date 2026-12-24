@@ -21,6 +21,7 @@ Shader "Glowbite/GorselLabMat"
         _DerinBoy ("Kararma Boyu", Float) = 1.4
         _DerinKoyu ("Kararma Gucu", Range(0, 1)) = 0.7
         [HDR] _EmissionColor ("Isima", Color) = (0, 0, 0, 1)
+        _KoseRenk ("Rengi Koseden Al (birlesik cevre)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -47,8 +48,9 @@ Shader "Glowbite/GorselLabMat"
             float _DerinBoy;
             half _DerinKoyu;
             half _Yuzlu;
+            half _KoseRenk;
         CBUFFER_END
-        // GorselLabSahne yazar. Sis: x derinlik başlangıcı (z), y yan başlangıcı (|x|), z yoğunluk.
+        // GorselLabSahne yazar. Sis: x derinlik başlangıcı (z), y yan başlangıcı (|x|), z yoğunluk, w yan ölçünün ortası.
         float4 _GBDerinSis;
         half4 _GBDerinRenk;
         // Kademeli haritada Mira'nın bastığı zeminin yüksekliği (FenerGorunumu yazar); vitrinde 0.
@@ -88,6 +90,16 @@ Shader "Glowbite/GorselLabMat"
                 half3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 half fogCoord : TEXCOORD3;
+                half4 kose : TEXCOORD4;
+            };
+
+            struct RenkliGirdi
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                half4 renk : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             // Zemin kaması simülasyon hüzmesinden daha keskin çizilir: kenar kısa, yumuşak bir şeritte söner.
@@ -102,7 +114,7 @@ Shader "Glowbite/GorselLabMat"
                     * (0.82 + 0.18 * (1.0 - saturate(yan))) * (0.92 + 0.45 * yakin * yakin) * _GBFenerYer.w;
             }
 
-            Varyings Vert(Attributes i)
+            Varyings Vert(RenkliGirdi i)
             {
                 Varyings o;
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -112,6 +124,8 @@ Shader "Glowbite/GorselLabMat"
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
                 o.fogCoord = ComputeFogFactor(p.positionCS.z);
+                // Birleşik çevre: rgb üst yüzün karekökü, a yan yüzün üst yüze oranı. Kapalıyken köşe rengi okunmaz.
+                o.kose = lerp(half4(1.0, 1.0, 1.0, 1.0), half4(i.renk.rgb * i.renk.rgb, i.renk.a), _KoseRenk);
                 return o;
             }
 
@@ -124,7 +138,7 @@ Shader "Glowbite/GorselLabMat"
                 half3 yuz = normalize(cross(ddy(i.positionWS), ddx(i.positionWS)) + float3(0.0, 0.000001, 0.0));
                 yuz *= dot(yuz, n) < 0.0 ? -1.0 : 1.0;
                 n = normalize(lerp(n, yuz, _Yuzlu) + half3(0.0, 0.0001, 0.0));
-                half3 albedo = lerp(_YanRenk.rgb, _BaseColor.rgb, smoothstep(0.35, 0.85, n.y)) * ton;
+                half3 albedo = lerp(_YanRenk.rgb * i.kose.a, _BaseColor.rgb, smoothstep(0.35, 0.85, n.y)) * i.kose.rgb * ton;
                 half sicak = smoothstep(0.05, 0.18, palet.r - palet.g) * _IkinciPay;
                 albedo = lerp(albedo, _IkinciRenk.rgb * ton, sicak);
 
@@ -150,7 +164,7 @@ Shader "Glowbite/GorselLabMat"
                 renk += _EmissionColor.rgb;
                 renk = MixFog(renk, i.fogCoord);
                 // Üst, yan ve dip derinliği: üstel olarak petrol-kömür sise karışır.
-                float uzak = max(i.positionWS.z - _GBDerinSis.x, 0.0) + max(abs(i.positionWS.x) - _GBDerinSis.y, 0.0) * 1.2 + max(-i.positionWS.y, 0.0) * 0.7;
+                float uzak = max(i.positionWS.z - _GBDerinSis.x, 0.0) + max(abs(i.positionWS.x - _GBDerinSis.w) - _GBDerinSis.y, 0.0) * 1.2 + max(-i.positionWS.y, 0.0) * 0.7;
                 renk = lerp(renk, _GBDerinRenk.rgb, (1.0 - exp(-uzak * _GBDerinSis.z)) * 0.88);
                 return half4(clamp(renk, half3(0.0, 0.0, 0.0), half3(2.0, 2.0, 2.0)), 1.0);
             }

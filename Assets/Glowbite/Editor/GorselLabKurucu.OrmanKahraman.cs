@@ -674,6 +674,10 @@ namespace Glowbite.EditorAraclari
                 Material kitin = OrmanMat("Kitin_Tokmak", "Glowbite/GorselLabKitin", m =>
                 {
                     KitinAyarla(m, AssetDatabase.LoadAssetAtPath<Material>(OrmanKok + "Materials/Orman_Kitin_Kabuk.mat"), false);
+                    // Kopya özellik tablosunu kaynağınkiyle değiştirir; shader yeniden bağlanmazsa _DamarUV2 yazılmaz ve damar kaybolur.
+                    Shader s = m.shader;
+                    m.shader = Shader.Find("Universal Render Pipeline/Lit");
+                    m.shader = s;
                     m.SetTexture("_BaseMap", eski.GetTexture("_BaseMap"));
                     m.SetTexture("_EmissionMap", null);
                     m.SetTexture("_DamarMap", AssetDatabase.LoadAssetAtPath<Texture2D>(damarYolu));
@@ -688,6 +692,7 @@ namespace Glowbite.EditorAraclari
                     m.SetFloat("_Smoothness", 0.38f);
                     m.SetColor("_GozRenk", Renk(1.35f, 0.58f, 0.13f));
                 });
+                if (kitin.GetFloat("_DamarUV2") < 0.5f) throw new InvalidOperationException("Damar UV2 yazilmadi: " + kitin.name);
                 r.sharedMesh = mesh;
                 r.sharedMaterials = Enumerable.Repeat(kitin, r.sharedMaterials.Length).ToArray();
 

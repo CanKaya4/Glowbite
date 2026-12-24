@@ -18,7 +18,7 @@ namespace Glowbite.EditorAraclari
         private const string CaliKoku = "SaklanmaCalilari", MenuSahnesi = "Assets/Glowbite/Scenes/AnaMenu.unity";
 
         /// <summary>
-        /// Simülasyondaki her çalı noktasına KayKit çalı kümesi kurar: ortası boş, önü alçak; çömelen kahraman içinde kalır.
+        /// Simülasyondaki her çalı noktasına KayKit çalı kümesi kurar: uzun ot, eğrelti ve alçak çalı; bel hizasında yayvan, çömelen kahraman içinde kalır.
         /// Yalnız kendi kökünü yeniler, sahnenin kalanına dokunmaz.
         /// </summary>
         [MenuItem("Glowbite/OrmanGecidi/12 Saklanma Calilarini kur ve bagla")]
@@ -40,34 +40,50 @@ namespace Glowbite.EditorAraclari
                 m.SetFloat("_KenarGuc", 0.42f);
                 m.SetFloat("_LosTaban", 0.13f);
             });
+            // Küme tek çizimdir: yaprağın ve otun rengi köşede taşınır, ailenin kenar ışığı ve yüzlü gölgesi ortaktır.
+            Material kume_ = AileMat("SaklanmaKume", cali, 0.80f, 1.10f, 0.36f, 0.17f, 0.13f);
+            kume_.SetFloat("_Yuzlu", 0.6f);
             Material ot = AssetDatabase.LoadAssetAtPath<Material>("Assets/Glowbite/GorselLab/Materials/Lab_Egrelti.mat");
 
             _ot = new System.Random(47);
             GorselLabMeshler kap = MeshKabiAc(OrmanKok + "Meshes/OrmanCalilar.asset");
             var kok = new GameObject(CaliKoku);
             SceneManager.MoveGameObjectToScene(kok, sahne);
-            SimVektor2[] yerler = SektorHaritasi.OrmanGecidi().Calilar;
+            SektorHaritasi harita = SektorHaritasi.OrmanSeferi();
+            SimVektor2[] yerler = harita.Calilar;
+            _rampalar = harita.Merdivenler.Select(m => m[1]).Distinct().OrderBy(z => z).ToArray();
             var kumeler = new Transform[yerler.Length];
-            // Mobil bütçe: ailenin 132–168 üçgenlik modelleri; küme başına en çok ~1700 üçgen.
-            string[] otlar = { "Grass_1_A_Color1", "Grass_1_B_Color1" };
             for (int i = 0; i < yerler.Length; i++)
             {
                 Transform kume = Grup("Cali_" + (i + 1), kok.transform);
                 float don = Ot(-18f, 18f);
                 Vector3 Cevre(float aci, float uzak) => Quaternion.Euler(0f, aci + don, 0f) * Vector3.forward * uzak;
-                Koy(kume, Orman + "Bush_1_D_Color1", Cevre(-62f, 0.82f), Ot(0f, 360f), new Vector3(0.72f, 1.05f, 0.72f), cali);
-                Koy(kume, Orman + "Bush_1_D_Color1", Cevre(8f, 0.88f), Ot(0f, 360f), new Vector3(0.88f, 1.32f, 0.88f), cali);
-                Koy(kume, Orman + "Bush_1_C_Color1", Cevre(60f, 0.92f), Ot(0f, 360f), new Vector3(0.90f, 1.10f, 0.90f), cali);
-                Koy(kume, Orman + "Bush_1_D_Color1", Cevre(112f, 0.82f), Ot(0f, 360f), new Vector3(0.78f, 1.10f, 0.78f), cali);
-                // Kameraya bakan yüz alçaktır: silüet yaprakların üstünden seçilir.
-                Koy(kume, Orman + "Bush_1_D_Color1", Cevre(205f, 0.80f), Ot(0f, 360f), new Vector3(0.80f, 0.70f, 0.80f), cali);
-                Koy(kume, Orman + "Bush_1_C_Color1", Cevre(252f, 0.90f), Ot(0f, 360f), new Vector3(0.86f, 0.80f, 0.86f), cali);
-                for (int k = 0; k < 5; k++)
-                    Koy(kume, Orman + otlar[_ot.Next(otlar.Length)], Cevre(120f + k * 46f, Ot(0.95f, 1.2f)), Ot(0f, 360f), Vector3.one * Ot(0.9f, 1.3f), ot, false);
-                Birlestir(kume, kap);
-                kume.position = new Vector3(yerler[i].X, (yerler[i].Y < OrtaZ ? 0f : Teras) - 0.04f, yerler[i].Y);
+                // Uzun yaprak dışa yatar: çömelen kahramanın çevresinde eğrelti gibi açılır, küre silüeti kalmaz.
+                void Yaprak(string model, float aci, float uzak, float yatik, Vector3 olcek, Material m)
+                {
+                    GameObject go = Koy(kume, Orman + model, Cevre(aci, uzak), Ot(0f, 360f), olcek, m, false);
+                    Vector3 disari = Cevre(aci, 1f);
+                    go.transform.RotateAround(Cevre(aci, uzak), Vector3.Cross(Vector3.up, disari), yatik);
+                }
+                // Alçak gövde: yatayda yayvan, boyu eninin ~0,6'sı. Kameraya bakan yüz daha da alçaktır.
+                for (int k = 0; k < 6; k++)
+                {
+                    float aci = k * 60f + Ot(-9f, 9f), arka = Mathf.Cos((aci + don) * Mathf.Deg2Rad), en = Ot(0.92f, 1.12f);
+                    Koy(kume, Orman + (k % 2 == 0 ? "Bush_4_B_Color1" : "Bush_3_A_Color1"), Cevre(aci, 0.80f), Ot(0f, 360f),
+                        new Vector3(en, en * (k % 2 == 0 ? 0.62f : 0.80f) * (1f + 0.22f * arka), en), cali);
+                }
+                for (int k = 0; k < 9; k++)
+                {
+                    float aci = k * 40f + Ot(-10f, 10f), arka = Mathf.Cos((aci + don) * Mathf.Deg2Rad), boy = Ot(0.78f, 0.98f) + 0.14f * arka;
+                    Yaprak(k % 3 == 0 ? "Grass_2_B_Color1" : "Grass_1_B_Color1", aci, Ot(0.62f, 0.86f), Ot(24f, 38f), new Vector3(1.75f, boy * (k % 3 == 0 ? 1f : 1.45f), 1.75f), cali);
+                }
+                for (int k = 0; k < 11; k++)
+                    Yaprak(k % 2 == 0 ? "Grass_2_A_Color1" : "Grass_1_A_Color1", k * 33f + Ot(-9f, 9f), Ot(1.02f, 1.2f), Ot(34f, 52f), new Vector3(1.9f, Ot(0.72f, 0.95f), 1.9f), k % 3 == 0 ? cali : ot);
+                Birlestir(kume, kap, kume_);
+                kume.position = new Vector3(yerler[i].X, SeferKat(yerler[i].Y) - 0.04f, yerler[i].Y);
                 kumeler[i] = kume;
             }
+            RenkliBosalt();
             EditorUtility.SetDirty(kap);
 
             var g = kok.AddComponent<SaklanmaCalisiGorunumu>();
@@ -80,22 +96,23 @@ namespace Glowbite.EditorAraclari
 
             AssetDatabase.SaveAssetIfDirty(kap);
             AssetDatabase.SaveAssetIfDirty(cali);
+            AssetDatabase.SaveAssetIfDirty(kume_);
             EditorSceneManager.MarkSceneDirty(sahne);
             EditorSceneManager.SaveScene(sahne);
             Rapor($"ORMAN: {kumeler.Length} saklanma calisi, {kok.GetComponentsInChildren<MeshFilter>().Sum(f => Ucgen(f.sharedMesh))} ucgen, {kok.GetComponentsInChildren<Renderer>().Length} cizici");
         }
 
         // Kümenin parçaları materyal başına tek mesh olur.
-        private static void Birlestir(Transform kume, GorselLabMeshler kap)
+        private static void Birlestir(Transform kume, GorselLabMeshler kap, Material tek)
         {
             var eski = new List<GameObject>();
             foreach (Transform c in kume) eski.Add(c.gameObject);
-            foreach (var grup in kume.GetComponentsInChildren<MeshRenderer>().GroupBy(r => r.sharedMaterial).ToList())
+            foreach (var grup in kume.GetComponentsInChildren<MeshRenderer>().GroupBy(r => tek).ToList())
             {
                 var parca = new List<CombineInstance>();
                 foreach (MeshRenderer r in grup)
                 {
-                    Mesh m = r.GetComponent<MeshFilter>().sharedMesh;
+                    Mesh m = KoseyeYaz(r.GetComponent<MeshFilter>().sharedMesh, r.sharedMaterial);
                     for (int s = 0; s < m.subMeshCount; s++) parca.Add(new CombineInstance { mesh = m, subMeshIndex = s, transform = kume.worldToLocalMatrix * r.transform.localToWorldMatrix });
                 }
                 var birlesik = new Mesh { name = kume.name + "_" + grup.Key.name };
@@ -107,7 +124,7 @@ namespace Glowbite.EditorAraclari
                 go.GetComponent<MeshFilter>().sharedMesh = birlesik;
                 var cizici = go.GetComponent<MeshRenderer>();
                 cizici.sharedMaterial = grup.Key;
-                cizici.shadowCastingMode = grup.Key.name == "Lab_Egrelti" ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                cizici.shadowCastingMode = ShadowCastingMode.On;
             }
             foreach (GameObject go in eski) Object.DestroyImmediate(go);
         }

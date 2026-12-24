@@ -21,26 +21,28 @@ namespace Glowbite.Simulasyon
         private float _kusatmaBekleme;
         private float _takviyeSoguma;
 
-        public bool SektorAkisiVar => Harita != null && Harita.KusatmaDalgasi > 0;
+        public bool SektorAkisiVar => Harita != null && (Harita.KusatmaDalgasi > 0 || Harita.SeferVar);
+        /// <summary>Jeneratörün uyandırılabildiği veya savunulduğu dalga. Seferde Tokmak'tan önceki her aşama böyledir.</summary>
+        private bool KusatmaAsamasi => SeferVar ? DalgaNo < ToplamDalga : DalgaNo == Harita.KusatmaDalgasi;
 
         /// <summary>Kuşatmayı başlatan uzaklık; geniş kaideli haritada harita verir.</summary>
         public float JeneratorErisimi => Harita != null && Harita.JeneratorErisim > 0f ? Harita.JeneratorErisim : Sabitler.JeneratorYaricap;
 
         /// <summary>Bakır eşik geçilebilir: kuşatma dalgası geldi ve jeneratör henüz uyanmadı.</summary>
-        public bool JeneratorHazir => SektorAkisiVar && DalgaNo == Harita.KusatmaDalgasi && !JeneratorUyandi;
+        public bool JeneratorHazir => SektorAkisiVar && KusatmaAsamasi && !JeneratorUyandi;
         public bool KusatmaSuruyor => SektorAkisiVar && JeneratorUyandi && !JeneratorTamamlandi;
         public float KusatmaKalan => KusatmaSuruyor ? Math.Max(0f, Sabitler.KusatmaSuresi - JeneratorSarj) : 0f;
         /// <summary>Kuşatmanın son saniyeleri: hat uyarı verir, süre bitince boşalır.</summary>
         public bool BakirHatParliyor => KusatmaSuruyor && KusatmaKalan <= Sabitler.HatUyari;
         /// <summary>Jeneratörü açmayan oyuncuya yön gösterilir.</summary>
-        public bool YonOkuGerekli => JeneratorHazir && _kusatmaBekleme >= Sabitler.YonOkuGecikme;
+        public bool YonOkuGerekli => JeneratorHazir && _kusatmaBekleme >= (SeferVar ? Sabitler.SeferYonGecikme : Sabitler.YonOkuGecikme);
 
         /// <summary>Bu dalganın kartı olayla gelir; XP eşiği ikinci bir pencere açmaz.</summary>
         private bool KartiGarantiDalga => SektorAkisiVar && DalgaNo < ToplamDalga &&
-            (DalgaNo == Harita.KusatmaDalgasi || DalgaNo == Harita.KusatmaDalgasi + 1);
+            (SeferVar ? KusatmaSuruyor : DalgaNo == Harita.KusatmaDalgasi || DalgaNo == Harita.KusatmaDalgasi + 1);
 
         /// <summary>Sektörde kuşatmanın ardından gelen dalga ve son dalga boss dalgasıdır.</summary>
-        public bool BossDalgasiMi(int dalga) => dalga == ToplamDalga || (SektorAkisiVar && dalga == Harita.KusatmaDalgasi + 1);
+        public bool BossDalgasiMi(int dalga) => dalga == ToplamDalga || (SektorAkisiVar && !SeferVar && dalga == Harita.KusatmaDalgasi + 1);
 
         private void SektorAkisiniSifirla()
         {
@@ -62,15 +64,19 @@ namespace Glowbite.Simulasyon
         /// </summary>
         private bool KusatmaIlerlet(float dt, List<DalgaOlayi> olaylar)
         {
-            if (JeneratorTamamlandi || DalgaNo != Harita.KusatmaDalgasi) return false;
+            if (JeneratorTamamlandi || !KusatmaAsamasi) return false;
 
             if (!JeneratorUyandi)
             {
                 _kusatmaBekleme += dt;
-                if (SimVektor2.Mesafe(OyuncuKonum, JeneratorKonum) > JeneratorErisimi) return false;
+                float uzak = SimVektor2.Mesafe(OyuncuKonum, JeneratorKonum);
+                if (SeferVar) YonIpucuIlerlet(uzak);
+                if (uzak > JeneratorErisimi) return false;
                 JeneratorUyandi = true;
+                if (SeferVar) { DalgaNo++; BekleyenleriBirak(); }
                 KusatmaDalgasiKur();
-                CevreyiUyandir(JeneratorKonum, float.MaxValue, UyanmaNedeni.Jenerator, olaylar);
+                // Büyük haritada yalnız yakındaki sürüler duyar.
+                CevreyiUyandir(JeneratorKonum, SeferVar ? Sabitler.SeferUyanma : float.MaxValue, UyanmaNedeni.Jenerator, olaylar);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.JeneratorSarjBasladi, 0, OyuncuKonum, JeneratorKonum, (int)(Sabitler.KusatmaSuresi * 1000f)));
             }
 
@@ -88,19 +94,24 @@ namespace Glowbite.Simulasyon
             JeneratorTamamlandi = true;
             BekleyenleriBirak();
             BakirHattiBosalt(olaylar);
-            OyuncuCan = Math.Min(OyuncuMaxCan, OyuncuCan + Sabitler.JeneratorCanOdulu);
+            if (SeferVar) AgiYak(olaylar);
+            else OyuncuCan = Math.Min(OyuncuMaxCan, OyuncuCan + Sabitler.JeneratorCanOdulu);
             GarantiKartAc(DalgaGecisi.Kusatma);
-            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.JeneratorTamamlandi, 0, OyuncuKonum, JeneratorKonum, Sabitler.JeneratorCanOdulu));
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.JeneratorTamamlandi, SeferVar ? AktifJenerator.Id : 0, OyuncuKonum, JeneratorKonum, Sabitler.JeneratorCanOdulu));
             return true;
         }
+
+        private const int SeferKusatmaDuzeni = 4;
 
         // Öncü grup dalga başında çıktı; kalan bileşim kuşatma saatine yayılır.
         private void KusatmaDalgasiKur()
         {
-            int duzen = Harita.KusatmaDalgasi;
-            GruplaraBol(DusmanTuru.Bit, Math.Max(0, DalgaAdedi(duzen, DusmanTuru.Bit) - Sabitler.KusatmaOncuBit), _dogusSaat, 0);
+            int duzen = SeferVar ? SeferKusatmaDuzeni : Harita.KusatmaDalgasi;
+            // Seferde öncü grup yoktur: bekçi sürüsü zaten oradadır.
+            GruplaraBol(DusmanTuru.Bit, Math.Max(0, DalgaAdedi(duzen, DusmanTuru.Bit) - (SeferVar ? 0 : Sabitler.KusatmaOncuBit)), _dogusSaat, 0);
             GruplaraBol(DusmanTuru.Kosucu, DalgaAdedi(duzen, DusmanTuru.Kosucu), _dogusSaat, 0);
             GruplaraBol(DusmanTuru.Kabuk, DalgaAdedi(duzen, DusmanTuru.Kabuk), _dogusSaat, 2);
+            if (SeferVar) SeferKusatmaEki();
             _takviyeSoguma = Sabitler.KusatmaTakviyeAraligi;
         }
 
@@ -131,7 +142,8 @@ namespace Glowbite.Simulasyon
                 DusmanVarligi d = Dusmanlar[i];
                 // Boss hattan etkilenmez.
                 if (!d.Hayatta || d.Gomulu || d.Tur == DusmanTuru.Tokmak) continue;
-                if (Harita.HattaUzaklik(d.Konum, out SimVektor2 yakin) - d.Yaricap > Sabitler.HatYariGenislik) continue;
+                float uzak = SeferVar ? SektorHaritasi.HatUzakligi(AktifJenerator.Hat, d.Konum, out SimVektor2 yakin) : Harita.HattaUzaklik(d.Konum, out yakin);
+                if (uzak - d.Yaricap > Sabitler.HatYariGenislik) continue;
                 isabet++;
                 if (d.Tur == DusmanTuru.Bit)
                 {
@@ -152,8 +164,8 @@ namespace Glowbite.Simulasyon
 
         private void SektorDalgaSonu(List<DalgaOlayi> olaylar)
         {
-            // Kuşatma dalgasını yalnız jeneratör bitirir.
-            if (DalgaNo == Harita.KusatmaDalgasi) return;
+            // Kuşatma dalgasını yalnız jeneratör bitirir; seferin yolu da jeneratörde biter.
+            if (KusatmaAsamasi) return;
 
             if (BossDalgasiMi(DalgaNo))
             {
@@ -194,6 +206,7 @@ namespace Glowbite.Simulasyon
         {
             DalgaGecisi gecis = _gecis;
             _gecis = DalgaGecisi.Yok;
+            if (SeferVar) { SeferGecisi(olaylar); return; }
             if (gecis == DalgaGecisi.Boss) OyuncuCan = OyuncuMaxCan;
             DalgaNo++;
             // Hattan sağ çıkanlar sahada kalır: kırık zırh yeni dalgada fırsattır.
@@ -288,6 +301,9 @@ namespace Glowbite.Simulasyon
             public bool IkizDarbe;
             public string SabitKart;
             public string[] Kartlar;
+            // Sefer: çıkmış sürüler geri gelmez, verilmiş ek Polen kalır.
+            public bool[] Suruler;
+            public int EkPolen;
         }
 
         private KayitNoktasi _kayit;
@@ -305,7 +321,9 @@ namespace Glowbite.Simulasyon
                 DalgaNo = DalgaNo, Seviye = Seviye, Xp = Xp, SonrakiSeviyeXp = SonrakiSeviyeXp, MaxCan = OyuncuMaxCan,
                 Olduren = OldurulenSayisi, TeklifSayisi = _kartTeklifSayisi, KartRng = _kartRng, IkizDarbe = IkizDarbeAktif,
                 SabitKart = SabitKartId,
-                Kartlar = _secimSirasi.ToArray()
+                Kartlar = _secimSirasi.ToArray(),
+                Suruler = _suruCikti.ToArray(),
+                EkPolen = JeneratorEkPoleni
             };
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KayitAlindi, 0, OyuncuKonum, OyuncuKonum, DalgaNo));
         }
@@ -322,6 +340,7 @@ namespace Glowbite.Simulasyon
             int yenileme = KalanYenileme;
             // Çıkmış altın ve kazandırdığı Polen geri gelmez; bekleyen çıkış yerinde kalır.
             int altinPoleni = AltinPoleni, altinDalga1 = _altinDalga1, altinDalga2 = _altinDalga2;
+            float altinEsik1 = _altinEsik1, altinEsik2 = _altinEsik2;
             uint altinRng = _altinRng;
             var patlayan = new HashSet<int>();
             for (int i = 0; i < Kasalar.Count; i++) if (Kasalar[i].Durum == KasaDurumu.Patladi) patlayan.Add(Kasalar[i].Id);
@@ -346,13 +365,19 @@ namespace Glowbite.Simulasyon
             KalanYenileme = yenileme;
             OyuncuMaxCan = k.MaxCan;
             OyuncuCan = OyuncuMaxCan;
-            JeneratorUyandi = true;
-            JeneratorTamamlandi = true;
-            JeneratorSarj = JeneratorSarjSuresi;
+            if (SeferVar) SeferKaydiniYukle(k);
+            else
+            {
+                JeneratorUyandi = true;
+                JeneratorTamamlandi = true;
+                JeneratorSarj = JeneratorSarjSuresi;
+            }
             OdulAlindi = odulAlindi;
             AltinPoleni = altinPoleni;
             _altinDalga1 = altinDalga1;
             _altinDalga2 = altinDalga2;
+            _altinEsik1 = altinEsik1;
+            _altinEsik2 = altinEsik2;
             _altinRng = altinRng;
             for (int i = 0; i < Kasalar.Count; i++) if (patlayan.Contains(Kasalar[i].Id)) Kasalar[i].Durum = KasaDurumu.Patladi;
 

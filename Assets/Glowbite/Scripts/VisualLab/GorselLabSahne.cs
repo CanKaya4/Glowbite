@@ -17,6 +17,8 @@ namespace Glowbite.Sunum
         [Tooltip("x: derinlik başlangıcı (z), y: yan başlangıcı (|x|), z: yoğunluk")]
         [SerializeField] private Vector3 derinSis = new Vector3(11.5f, 5.2f, 0.12f);
         [SerializeField] private Color derinRenk = new Color(0.016f, 0.034f, 0.040f);
+        [Tooltip("Boş değilse sis bu nesneyle yürür: başlangıçlar ona göre ölçülür (büyük harita)")]
+        [SerializeField] private Transform takip;
 
         private const float ZerreHizi = 0.22f, ZerreBoyu = 2.4f;
         private static readonly int FenerYerId = Shader.PropertyToID("_GBFenerYer");
@@ -57,7 +59,8 @@ namespace Glowbite.Sunum
 
         public void Uygula()
         {
-            Shader.SetGlobalVector(SisId, derinSis);
+            Vector3 merkez = takip != null ? takip.position : Vector3.zero;
+            Shader.SetGlobalVector(SisId, new Vector4(derinSis.x + merkez.z, derinSis.y, derinSis.z, merkez.x));
             Shader.SetGlobalColor(SisRenkId, derinRenk);
             if (fener == null) return;
             Vector3 p = fener.position, ileri = fener.forward;

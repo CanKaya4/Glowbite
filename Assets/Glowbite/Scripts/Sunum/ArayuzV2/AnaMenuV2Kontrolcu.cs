@@ -342,7 +342,7 @@ namespace Glowbite.Sunum
             if (konumMetin != null)
             {
                 BolumTanimi bolum = OyuncuProfili.Kayit.SeciliBolum;
-                konumMetin.text = $"{bolum.Ad}  •  {Bolumler.SektorDalgaSayisi(bolum)} dalga";
+                konumMetin.text = $"{bolum.Ad}  •  {Bolumler.UzunlukMetni(bolum)}";
             }
 
             if (profilAdMetin != null)

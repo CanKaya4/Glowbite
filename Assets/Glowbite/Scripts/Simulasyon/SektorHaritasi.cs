@@ -57,6 +57,8 @@ namespace Glowbite.Simulasyon
         public bool JeneratorGovdesiEngel;
         /// <summary>Kuşatmayı başlatan uzaklık; 0 ise genel değer.</summary>
         public float JeneratorErisim;
+        /// <summary>Akış alanının oyuncu çevresinde güncellediği karenin kenarı; 0 ise bütün harita.</summary>
+        public float AkisPenceresi;
 
         public const int FideEkDalga = 5;
 
@@ -67,16 +69,28 @@ namespace Glowbite.Simulasyon
             yakin = p;
             foreach (SimVektor2[] hat in BakirHatlar)
             {
-                for (int i = 1; i < hat.Length; i++)
-                {
-                    SimVektor2 ab = hat[i] - hat[i - 1];
-                    float t = Math.Max(0f, Math.Min(1f, SimVektor2.Nokta(p - hat[i - 1], ab) / Math.Max(1e-6f, ab.UzunlukKare)));
-                    SimVektor2 q = hat[i - 1] + ab * t;
-                    float m = SimVektor2.Mesafe(p, q);
-                    if (m >= enKisa) continue;
-                    enKisa = m;
-                    yakin = q;
-                }
+                float m = HatUzakligi(hat, p, out SimVektor2 q);
+                if (m >= enKisa) continue;
+                enKisa = m;
+                yakin = q;
+            }
+            return enKisa;
+        }
+
+        /// <summary>Noktanın tek bir hatta uzaklığı.</summary>
+        public static float HatUzakligi(SimVektor2[] hat, SimVektor2 p, out SimVektor2 yakin)
+        {
+            float enKisa = float.MaxValue;
+            yakin = p;
+            for (int i = 1; i < hat.Length; i++)
+            {
+                SimVektor2 ab = hat[i] - hat[i - 1];
+                float t = Math.Max(0f, Math.Min(1f, SimVektor2.Nokta(p - hat[i - 1], ab) / Math.Max(1e-6f, ab.UzunlukKare)));
+                SimVektor2 q = hat[i - 1] + ab * t;
+                float m = SimVektor2.Mesafe(p, q);
+                if (m >= enKisa) continue;
+                enKisa = m;
+                yakin = q;
             }
             return enKisa;
         }
