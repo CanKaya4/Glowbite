@@ -34,6 +34,38 @@ namespace Glowbite.Simulasyon
             }
         }
 
+        /// <summary>HUD ritim noktası sayısı (0: haritada pasif yok). Asada zincirin sıçrama sayısıdır.</summary>
+        public int PasifBoyu
+        {
+            get
+            {
+                if (!SinifPasifi) return 0;
+                switch (Silah)
+                {
+                    case SilahTuru.IgneTufegi: return Sabitler.AgirOkHerKac;
+                    case SilahTuru.KokCekici: return Sabitler.KiranHerKac;
+                    case SilahTuru.IsikEldiveni: return KomboBoyu;
+                    default: return Sabitler.ZincirSicrama;
+                }
+            }
+        }
+
+        /// <summary>Ritimde tamamlanan vuruş; asada sıradaki kürenin dolumu. Yalnız gösterge okur, kural değiştirmez.</summary>
+        public float PasifDolu
+        {
+            get
+            {
+                if (!SinifPasifi) return 0f;
+                switch (Silah)
+                {
+                    case SilahTuru.IgneTufegi: return _atisSayaci % Sabitler.AgirOkHerKac;
+                    case SilahTuru.KokCekici: return (CekicYaySayaci + Sabitler.KiranHerKac - (_cekicBekliyor ? 1 : 0)) % Sabitler.KiranHerKac;
+                    case SilahTuru.IsikEldiveni: return _yumrukSayaci % KomboBoyu;
+                    default: return Sabitler.ZincirSicrama * (1f - Math.Min(1f, Math.Max(0f, _atesSoguma * SaldiriHizCarpani / AsaPeriyodu)));
+                }
+            }
+        }
+
         private float _komboBosta;
 
         private void PasifIlerlet(float dt)

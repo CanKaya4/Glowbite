@@ -46,6 +46,11 @@ namespace Glowbite.Sunum
         private MaterialPropertyBlock _blok;
         private System.Action<Vector3> _kivilcim;
         private float _ucYer, _ucBas, _ucBekle;
+        // Uyanış dalgası: jeneratörden dışa borunun üstünde koşan kısa parlak ışık.
+        private const float DalgaHizi = 38f, DalgaBoy = 4.2f, DalgaMenzil = 21f;
+        private LineRenderer _dalga, _dalgaHale;
+        private Hat _dalgaHat;
+        private float _dalgaYer;
         private bool _yanAcik;
 
         /// <summary>Hattın dünyadaki yolu: zemini izler, merdivende basamaklara gömülmeden düz iner. Boruyu döşeyen kurucu da bunu kullanır.</summary>
@@ -115,6 +120,10 @@ namespace Glowbite.Sunum
             _uc = Cizgi("YolIsigi", 2, TelEn * 1.9f);
             _uc.positionCount = UcNokta;
             _uc.enabled = false;
+            _dalgaHale = Cizgi("UyanisHalesi", 2, HaleEn * 1.15f);
+            _dalga = Cizgi("UyanisDalgasi", 3, TelEn * 1.7f);
+            _dalga.positionCount = _dalgaHale.positionCount = UcNokta;
+            _dalga.enabled = _dalgaHale.enabled = false;
             _ok = new LineRenderer[OkSayisi];
             for (int i = 0; i < OkSayisi; i++)
             {
@@ -138,6 +147,47 @@ namespace Glowbite.Sunum
 
         /// <summary>Kuşatma bitti: hat jeneratörden başlayarak yanar, ucu ilerledikçe kıvılcım saçar.</summary>
         public void Yak(System.Action<Vector3> kivilcim) => _kivilcim = kivilcim;
+
+        /// <summary>Jeneratör uyandı: enerji boru boyunca dışa akar, geçtiği boru kısa süre ısınır.</summary>
+        public void UyanisDalgasi(int sira)
+        {
+            if (sira < 0 || sira >= _hatlar.Count) return;
+            _dalgaHat = _hatlar[sira];
+            _dalgaYer = 0f;
+        }
+
+        private void DalgaIlerlet(float dt)
+        {
+            if (_dalgaHat == null) return;
+            _dalgaYer += DalgaHizi * dt;
+            float son = Mathf.Min(DalgaMenzil, _dalgaHat.Boy), u = _dalgaYer / (son + DalgaBoy);
+            bool acik = u < 1f && !_dalgaHat.Jenerator.Tamamlandi;
+            _dalga.enabled = _dalgaHale.enabled = acik;
+            if (_dalgaHat.Boru != null)
+            {
+                _blok.Clear();
+                _blok.SetColor(IsimaId, YanikBoru * (0.85f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(u))));
+                if (!_dalgaHat.Jenerator.Tamamlandi) _dalgaHat.Boru.SetPropertyBlock(acik ? _blok : null);
+            }
+            if (!acik) { _dalgaHat = null; return; }
+            for (int k = 0; k < UcNokta; k++)
+            {
+                Vector3 p = Nokta(_dalgaHat.Yol, _dalgaHat.Yer, Mathf.Clamp(_dalgaYer - DalgaBoy + DalgaBoy * k / (UcNokta - 1), 0f, son)) + Vector3.up * 0.03f;
+                _dalga.SetPosition(k, p);
+                _dalgaHale.SetPosition(k, p);
+            }
+            float guc = Mathf.Clamp01((1f - u) * 2.2f);
+            Color kuyruk = Safran, bas = Color.Lerp(Kor, Color.white, 0.6f), hale = Amber;
+            kuyruk.a = 0f;
+            bas.a = guc;
+            _dalga.startColor = kuyruk;
+            _dalga.endColor = bas;
+            kuyruk = hale;
+            kuyruk.a = 0f;
+            hale.a = 0.42f * guc;
+            _dalgaHale.startColor = kuyruk;
+            _dalgaHale.endColor = hale;
+        }
 
         public void Guncelle(DalgaSavasSimulasyonu sim)
         {
@@ -168,6 +218,7 @@ namespace Glowbite.Sunum
         // Yanma kart paneli açıkken de sürer; bu yüzden kendi zamanıyla ilerler.
         private void Update()
         {
+            DalgaIlerlet(Time.deltaTime);
             foreach (Hat h in _hatlar)
             {
                 if (!h.Jenerator.Tamamlandi) continue;

@@ -24,6 +24,8 @@ namespace Glowbite.Sunum
         /// <summary>Tür ritimli harita: ölüm, toz ve boşta kalma işareti türe göre ayrışır.</summary>
         [System.NonSerialized] public bool ritim;
         [System.NonSerialized] public DusmanTuru tur;
+        /// <summary>Sert darbe dili (Orman): keskin sıcak parlama, vuruş ekseninde ezilme ve belirgin geri sekme.</summary>
+        [System.NonSerialized] public bool sert;
         /// <summary>Kuşatma gerilimi (0..1): damar ve gözler daha agresif parlar, adım temposu gerginleşir.</summary>
         [System.NonSerialized] public float kusatmaGerilimi;
         private float _olumSuresi = OlumSuresi, _olumDevrilme = OlumDevrilme;
@@ -57,6 +59,8 @@ namespace Glowbite.Sunum
         private const float ParlamaSuresi = 0.08f;
         // Sıcak tonla karışım tavanı: böcek kendi kitinini korur, beyaz silüete dönmez.
         private const float ParlamaGucu = 0.33f;
+        private const float SertParlama = 0.06f, SertHafifEzilme = 0.22f, SertAgirEzilme = 0.33f, SertSavrulma = 0.42f, SertYetisme = 15f;
+        private Vector3 _ezilmeYon;
         private static readonly int HitFlashId = Shader.PropertyToID("_HitFlash");
         private static readonly int UyariId = Shader.PropertyToID("_Uyari");
         // Uyku: sırt damarı ve gözler neredeyse söner, gövde yavaşça soluk alır.
@@ -160,6 +164,7 @@ namespace Glowbite.Sunum
             _egim = Quaternion.identity;
             _itmeYon = Vector3.forward;
             _ezilmeGecen = EzilmeSuresi;
+            _ezilmeYon = Vector3.zero;
             _sisme = 1f;
             if (_model != null)
             {
@@ -310,7 +315,7 @@ namespace Glowbite.Sunum
             if (_tutmaKalan > 0f) _tutmaFarki = transform.position - yeniKonum - _girisFarki;
             else
             {
-                _tutmaFarki = _tutmaFarki.sqrMagnitude > 4f ? Vector3.zero : _tutmaFarki * Mathf.Exp(-YetismeHizi * dt);
+                _tutmaFarki = _tutmaFarki.sqrMagnitude > 4f ? Vector3.zero : _tutmaFarki * Mathf.Exp(-(sert ? SertYetisme : YetismeHizi) * dt);
                 Vector3 p = yeniKonum + _tutmaFarki + _girisFarki;
                 transform.position = ZeminYuksekligi.Duz ? p : ZeminYuksekligi.Oturt(p);
                 if (d.UcusKalan > 0f)
@@ -494,6 +499,7 @@ namespace Glowbite.Sunum
             _uyanisKalan = parlama;
             _uyari = 1f;
             _ezilmeGecen = 0f;
+            _ezilmeYon = Vector3.zero;
             _ezilmeGenlik = HafifEzilme * (OyuncuProfili.AzHareket ? 0.5f : 1f);
             BlokYaz();
         }
@@ -509,7 +515,7 @@ namespace Glowbite.Sunum
         }
 
         /// <summary>Tepki anlık ve kısadır; ağır (çekiç/yay) isabet daha çok ezer.</summary>
-        public void VurusTepkisi(bool agir)
+        public void VurusTepkisi(bool agir, Vector3 yon = default)
         {
             // Uyarı pozu darbeyle bölünmez: tehlike okunur kalır, isabeti parlama ve ezilme gösterir.
             if (!_uyariAktifti && animator != null && animator.isActiveAndEnabled && animator.HasState(0, HitHash))
@@ -517,13 +523,27 @@ namespace Glowbite.Sunum
                 animator.Play(HitHash, 0, 0f);
             }
 
-            _parlamaKalan = ParlamaSuresi;
-            Parlama(ParlamaGucu);
+            ParlamaBaslat();
 
             transform.DOKill(true);
-            _ezilmeGenlik = (agir ? AgirEzilme : HafifEzilme) * (OyuncuProfili.AzHareket ? 0.5f : 1f);
+            yon.y = 0f;
+            _ezilmeYon = sert && yon.sqrMagnitude > 0.0001f ? yon.normalized : Vector3.zero;
+            _ezilmeGenlik = (sert ? (agir ? SertAgirEzilme : SertHafifEzilme) : agir ? AgirEzilme : HafifEzilme) * (OyuncuProfili.AzHareket ? 0.5f : 1f);
             _ezilmeGecen = 0f;
             OlcekYaz();
+        }
+
+        private void ParlamaBaslat()
+        {
+            _parlamaKalan = sert ? SertParlama : ParlamaSuresi;
+            Parlama(ParlamaDegeri());
+        }
+
+        // Sert darbede parlama sürenin çoğunda tam kalır, sonda kesilir: yumuşak sönüş çamur gibi okunurdu.
+        private float ParlamaDegeri()
+        {
+            if (!sert) return ParlamaGucu * Mathf.Clamp01(_parlamaKalan / ParlamaSuresi);
+            return (OyuncuProfili.AzHareket ? 0.55f : 1f) * Mathf.Clamp01(_parlamaKalan / (SertParlama * 0.35f));
         }
 
         /// <summary>Tüküren ve Anaç'ın hazırlık şişmesi.</summary>
@@ -537,14 +557,23 @@ namespace Glowbite.Sunum
         private void OlcekYaz()
         {
             float boy = 1f;
+            Vector3 eksen = Vector3.one;
             if (_ezilmeGecen < EzilmeSuresi)
             {
-                boy -= _ezilmeGenlik * Mathf.Exp(-EzilmeSonum * _ezilmeGecen) * Mathf.Cos(2f * Mathf.PI * EzilmeFrekans * _ezilmeGecen);
+                float e = _ezilmeGenlik * Mathf.Exp(-EzilmeSonum * _ezilmeGecen) * Mathf.Cos(2f * Mathf.PI * EzilmeFrekans * _ezilmeGecen);
+                if (_ezilmeYon == Vector3.zero) boy -= e;
+                else
+                {
+                    // Vuruş ekseninde kısalır, öteki iki eksende kabarır; salınımın dönüşünde aynı eksende uzar.
+                    Vector3 y = Quaternion.Inverse(transform.rotation) * _ezilmeYon;
+                    float x2 = y.x * y.x, z2 = y.z * y.z;
+                    eksen = new Vector3(1f + e * (0.5f - 1.5f * x2), 1f + 0.45f * e, 1f + e * (0.5f - 1.5f * z2));
+                }
             }
             boy -= GerilmeEzme * _gerilme;
             if (_uyku > 0f) boy -= _uyku * (UykuCokme + (OyuncuProfili.AzHareket ? 0f : UykuSoluk * Mathf.Sin(Time.time * 2.1f + _faz * 6.283f)));
             float en = 1f / Mathf.Sqrt(boy);
-            transform.localScale = Vector3.Scale(temelOlcek * _sisme, new Vector3(en, boy, en));
+            transform.localScale = Vector3.Scale(temelOlcek * _sisme, new Vector3(en * eksen.x, boy * eksen.y, en * eksen.z));
         }
 
         /// <summary>Darbe yönünde kısa çizim savrulması; simülasyon konumu değişmez.</summary>
@@ -554,7 +583,11 @@ namespace Glowbite.Sunum
             if (boss != null || yon.sqrMagnitude < 0.0001f) return;
             _itmeYon = yon.normalized;
             _geriHiz += 34f * miktar;
-            if (_tutmaKalan <= 0f) _tutmaFarki = Vector3.ClampMagnitude(_tutmaFarki + _itmeYon * miktar, 0.32f);
+            if (_tutmaKalan > 0f) return;
+            Vector3 once = _tutmaFarki;
+            _tutmaFarki = Vector3.ClampMagnitude(once + _itmeYon * miktar, sert ? SertSavrulma : 0.32f);
+            // Gövde aynı karede yer değiştirir: ardından gelen tutma geri sekmeyi silmez, sekmiş hâlde dondurur.
+            if (sert) transform.position += _tutmaFarki - once;
         }
 
         /// <summary>Sırt tepesi ve gövde yarıçapı, dünya biriminde.</summary>
@@ -600,8 +633,7 @@ namespace Glowbite.Sunum
             _olumEksen = itmeYonu.sqrMagnitude > 0.001f ? Vector3.Cross(Vector3.up, itmeYonu) : transform.right;
             _olumKalan = _olumSuresi;
             if (temasGolgesi != null) temasGolgesi.gameObject.SetActive(false);
-            _parlamaKalan = ParlamaSuresi;
-            Parlama(ParlamaGucu);
+            ParlamaBaslat();
         }
 
         private void Update()
@@ -610,7 +642,7 @@ namespace Glowbite.Sunum
             if (_parlamaKalan > 0f)
             {
                 _parlamaKalan -= dt;
-                Parlama(ParlamaGucu * Mathf.Clamp01(_parlamaKalan / ParlamaSuresi));
+                Parlama(ParlamaDegeri());
             }
             if (_tutmaKalan > 0f)
             {

@@ -34,6 +34,8 @@ namespace Glowbite.Sunum
 
         private Camera _cam;
         private Vector3 _sarsintiOfset, _darbe, _darbeHizi;
+        private Vector3 _tok;
+        private float _yakin, _yakinOran, _yakinSure, _yakinGecen = 9f, _tokSiddet, _tokSure, _tokGecen = 9f;
         private Vector3 _yumusakOdak;
         private float _golgeOnceki = -1f;
 
@@ -73,6 +75,7 @@ namespace Glowbite.Sunum
             }
             _yumusakOdak = OdakKisitla(_yumusakOdak);
             DarbeIlerlet(Mathf.Min(Time.deltaTime, 0.033f));
+            VurguIlerlet(Time.deltaTime);
             KonumUygula();
         }
 
@@ -91,6 +94,50 @@ namespace Glowbite.Sunum
             yon.y = 0f;
             if (OyuncuProfili.AzHareket || yon.sqrMagnitude < 0.0001f) return;
             _darbeHizi = yon.normalized * (siddet * 60f * sarsintiCarpani);
+        }
+
+        private const float DurtmeTavani = 0.20f;
+
+        /// <summary>Yönlü mikro dürtme: üst üste gelen vuruşlar toplanır ama tavanı aşmaz. Az hareket ayarında kapalıdır.</summary>
+        public void Durt(Vector3 yon, float siddet)
+        {
+            yon.y = 0f;
+            if (OyuncuProfili.AzHareket || yon.sqrMagnitude < 0.0001f) return;
+            _darbeHizi = Vector3.ClampMagnitude(_darbeHizi + yon.normalized * (siddet * 60f * sarsintiCarpani), DurtmeTavani * 60f);
+        }
+
+        /// <summary>Kısa yakınlaşma ve yumuşak geri oturma. Oran: odak uzaklığının payı.</summary>
+        public void Yakinlas(float oran, float sure)
+        {
+            if (OyuncuProfili.AzHareket) return;
+            _yakinOran = oran;
+            _yakinSure = sure;
+            _yakinGecen = 0f;
+        }
+
+        /// <summary>Tok, düşük frekanslı sarsıntı: ağır gövdenin yere oturuşu. Rastgele titreme içermez.</summary>
+        public void TokSars(float siddet, float sure)
+        {
+            if (OyuncuProfili.AzHareket) return;
+            _tokSiddet = siddet * sarsintiCarpani;
+            _tokSure = sure;
+            _tokGecen = 0f;
+        }
+
+        private void VurguIlerlet(float dt)
+        {
+            _yakin = 0f;
+            if (_yakinGecen < _yakinSure)
+            {
+                _yakinGecen += dt;
+                float t = Mathf.Clamp01(_yakinGecen / _yakinSure);
+                _yakin = _yakinOran * (t < 0.35f ? 1f - (1f - t / 0.35f) * (1f - t / 0.35f) : Mathf.SmoothStep(1f, 0f, (t - 0.35f) / 0.65f));
+            }
+            _tok = Vector3.zero;
+            if (_tokGecen >= _tokSure) return;
+            _tokGecen += dt;
+            float u = Mathf.Clamp01(_tokGecen / _tokSure), sonme = (1f - u) * (1f - u) * _tokSiddet;
+            _tok = transform.up * (-Mathf.Sin(_tokGecen * 50f) * sonme) + transform.right * (Mathf.Sin(_tokGecen * 31f) * 0.35f * sonme);
         }
 
         public void HedefeAnindaOdaklan()
@@ -181,7 +228,7 @@ namespace Glowbite.Sunum
 
             Quaternion donus = Quaternion.Euler(egimDerece, sapmaDerece, 0f);
             transform.rotation = donus;
-            transform.position = odak - donus * Vector3.forward * uzaklik + _sarsintiOfset + _darbe;
+            transform.position = odak - donus * Vector3.forward * (uzaklik * (1f - _yakin)) + _sarsintiOfset + _darbe + _tok;
         }
 
         // Uzaklık ekran oranıyla değişir: kırpma düzlemleri, sis ve gölge menzili onu izler.

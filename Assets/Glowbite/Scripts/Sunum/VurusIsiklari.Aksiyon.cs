@@ -26,7 +26,7 @@ namespace Glowbite.Sunum
             iz.Supurme = 0.045f;
             OkBasi(uc, yon, 0.26f, 0.045f, 0.16f, 0.03f);
             Yildiz(uc, 0.34f, 0.13f, Camgobegi, CamgobegiHale, 0.035f);
-            KivilcimSac(uc, -yon, 7, Altin, 3.8f, 0.026f, 0.035f);
+            KivilcimSac(uc, -yon, 3, Altin, 3.2f, 0.022f, 0.035f);
             Parla(uc, new Color(0.45f, 1.2f, 1.5f, 0.40f), 0.55f, 0.12f, 0.035f);
         }
 
@@ -221,16 +221,37 @@ namespace Glowbite.Sunum
 
         // ---- Kuşatma ----
 
-        /// <summary>Çekirdek yandı: ışık sütunu, iri yıldız ve sürünün uyuduğu yere yürüyen iki enerji dalgası.</summary>
-        public void JeneratorUyanisi(Vector3 merkez, float yaricap)
+        private const int UyanisKoru = 11;
+        private static readonly Color UyanisAltini = new Color(1.55f, 0.92f, 0.30f);
+
+        /// <summary>Mekanik uyanış: tabandan yere yatık açılan iki ince sıcak halka ve ağır ağır yükselen korlar.</summary>
+        public void JeneratorUyanisi(Vector3 merkez)
         {
-            Vector3 p = merkez + Vector3.up * 1.2f;
-            Yildiz(p, 2.6f, 0.34f, RuhAltin, RuhHale);
-            AltinSutun(merkez);
-            Dalga(merkez, Vector3.forward, 360f, yaricap * 0.55f, 0.46f, 0.130f, RuhAltin, RuhHale, 0f, 0.05f);
-            Dalga(merkez, Vector3.forward, 360f, yaricap, 0.75f, 0.075f, Altin, AltinHale, 0.09f, 0.05f);
-            for (int i = 0; i < 6; i++) KivilcimSac(merkez + Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward * 1.2f + Vector3.up * 0.4f, Vector3.up * 1.3f, 4, Altin, 5.8f, 0.038f, 0.02f * i);
-            Parla(p, new Color(2.0f, 1.55f, 0.70f, 0.75f), 3.6f, 0.34f);
+            ZeminHalkasi(merkez, 4.4f, 0.45f, 0.064f, UyanisAltini, AltinHale, 0f);
+            ZeminHalkasi(merkez, 7.2f, 0.62f, 0.036f, UyanisAltini * 0.8f, AltinHale, 0.07f);
+            for (int i = 0; i < UyanisKoru; i++)
+            {
+                Vector3 d = Quaternion.Euler(0f, i * 360f / UyanisKoru + Random.Range(-14f, 14f), 0f) * Vector3.forward;
+                KorBirak(merkez + d * Random.Range(0.75f, 1.35f) + Vector3.up * 0.25f, d * Random.Range(0.25f, 0.7f) + Vector3.up * Random.Range(2.2f, 4.0f), 0.022f * i);
+            }
+        }
+
+        private void ZeminHalkasi(Vector3 merkez, float yaricap, float sure, float en, Color renk, Color hale, float gecikme)
+        {
+            Dalga(merkez, Vector3.forward, 360f, yaricap, sure, en, renk, hale, gecikme, 0.20f);
+            // Son şerit az önce kurulandır; halka zemine oturur.
+            _serit[(_sSira + SeritTavan - 1) % SeritTavan].Yukseklik = 0.10f;
+        }
+
+        // Kor: yerçekimine düşmez, yavaşlayarak yükselir ve söner.
+        private void KorBirak(Vector3 yer, Vector3 hiz, float gecikme)
+        {
+            _kivilcim[_kSira] = new Kivilcim
+            {
+                Yer = yer, Hiz = hiz, Renk = Random.value < 0.35f ? Altin : Koz, Sure = Random.Range(0.75f, 1.25f),
+                Gecen = -gecikme, Boy = Random.Range(0.026f, 0.044f), Kor = true
+            };
+            _kSira = (_kSira + 1) % KivilcimTavan;
         }
 
         /// <summary>Uyuyan böceğin sırtı ve gözleri bir an yanar; bütün sürüde aynı karede.</summary>

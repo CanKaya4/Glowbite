@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Glowbite.Sunum
 {
     /// <summary>Fener jeneratörü ve bölge kapısı. Kuralı değiştirmez; simülasyon durumunu gösterir.</summary>
-    public sealed class BolgeJeneratorGorunumu : MonoBehaviour
+    public sealed partial class BolgeJeneratorGorunumu : MonoBehaviour
     {
         [SerializeField] private Material pirincMat;
         [SerializeField] private Material camMat;
@@ -92,6 +92,7 @@ namespace Glowbite.Sunum
             _sonYuzde = -1;
             _d = SeferMi && sira < sim.Jeneratorler.Count ? sim.Jeneratorler[sira] : sim.Jeneratorler[0];
             _yaricap = sim.JeneratorErisimi;
+            CanliKur();
             if (_cizgiMat == null) _cizgiMat = new Material(Shader.Find("Sprites/Default"));
 
             _kok = new GameObject("BolgeJenerator");
@@ -276,7 +277,7 @@ namespace Glowbite.Sunum
             }
             if (isik == null) return;
             if (_isikSiddet < 0f) _isikSiddet = isik.intensity;
-            float gucCarpan = Mathf.Lerp(0.85f, 1.55f, oran) + 0.60f * gerilim + titreme;
+            float gucCarpan = Mathf.Lerp(0.85f, 1.55f, oran) + 0.60f * gerilim + titreme + CanliIsik();
             isik.intensity = _isikSiddet * gucCarpan * nabiz * _yakinlik;
         }
 
@@ -351,8 +352,9 @@ namespace Glowbite.Sunum
             bool etkin = _d == sim.AktifJenerator;
             float oran = etkin ? sim.JeneratorSarjOrani : _d.Tamamlandi ? 1f : 0f;
             bool suruyor = _d.Uyandi && !_d.Tamamlandi;
-            float gerilim = suruyor ? Mathf.InverseLerp(0.80f, 1.0f, oran) : 0f;
-            float nabiz = 1f + Mathf.Sin(Time.time * (_d.Uyandi ? Mathf.Lerp(8f, 14f, gerilim) : 2.5f)) * (0.08f + 0.05f * gerilim);
+            float gerilim = suruyor ? Mathf.InverseLerp(SeferMi ? TempoEsigi : 0.80f, 1.0f, oran) : 0f;
+            CanliDurum(oran);
+            float nabiz = 1f + Mathf.Sin(SeferMi ? _nabizFaz : Time.time * (_d.Uyandi ? Mathf.Lerp(8f, 14f, gerilim) : 2.5f)) * (0.08f + 0.05f * gerilim);
             _cekirdek.localScale = Vector3.one * (0.30f + 0.24f * oran) * nabiz;
             _yakinlik = 1f;
             if (SeferMi && isik != null)
@@ -362,7 +364,7 @@ namespace Glowbite.Sunum
             }
             // Seferde kuşatma baştan canlıdır: ışık derin soluk alır, çekirdekten köz yükselir.
             bool canli = SeferMi && suruyor && !OyuncuProfili.AzHareket;
-            float nefes = OyuncuProfili.AzHareket ? 1f : canli ? 1.10f + 0.20f * Mathf.Sin(Time.time * Mathf.Lerp(5.2f, 9.5f, oran)) : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f);
+            float nefes = OyuncuProfili.AzHareket ? 1f : canli ? 1.10f + Mathf.Lerp(0.12f, 0.27f, _tempo) * Mathf.Sin(_nabizFaz) : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f);
             IsikGuncelle(_d.Tamamlandi ? 1f : oran, nefes, gerilim);
             if (canli && VurusIsiklari.Aktif != null && (_nefesSayac -= Time.deltaTime) <= 0f)
             {
@@ -415,6 +417,7 @@ namespace Glowbite.Sunum
         private void Ac(float sokYaricap, bool odulVar)
         {
             _acik = true;
+            _parilti = 1f;
             OdulEtiketi(false);
             Renklendir(_alanHalkasi, Pirinc, 0.25f);
             _jenerator.DOPunchScale(Vector3.one * 0.22f, 0.45f, 6, 0.6f);

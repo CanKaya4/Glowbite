@@ -32,6 +32,13 @@ namespace Glowbite.Sunum
         private float _sag, _sol, _olcekSag, _olcekSol;
         private Transform _kamera;
 
+        // Ateşli silahın geri tepmesi: atışta anlık geri çekilir ve namlu kalkar, sonra sönerek yerine oturur.
+        private const float TepmeSuresi = 0.20f, TepmeSonum = 19f, TepmeGeri = 0.17f, TepmeAci = 11f;
+        private Transform _silah;
+        private Vector3 _silahYer;
+        private Quaternion _silahDonus;
+        private float _tepme = TepmeSuresi, _tepmeGuc;
+
         public SilahTuru Silah => silah;
         public Animator Animator => animator;
         public Transform Kalca => kalca;
@@ -47,9 +54,37 @@ namespace Glowbite.Sunum
         {
             _olcekSag = haleSag != null ? haleSag.localScale.x : 0f;
             _olcekSol = haleSol != null ? haleSol.localScale.x : 0f;
+            if ((silah == SilahTuru.IgneTufegi || silah == SilahTuru.TohumAsasi) && uc != null && uc.parent != null && uc.parent.name == "Silah")
+            {
+                _silah = uc.parent;
+                _silahYer = _silah.localPosition;
+                _silahDonus = _silah.localRotation;
+            }
         }
 
-        public void Ates() => _sag = _sol = 1f;
+        private void OnDisable()
+        {
+            _tepme = TepmeSuresi;
+            if (_silah != null) _silah.SetLocalPositionAndRotation(_silahYer, _silahDonus);
+        }
+
+        public void Ates(bool agir = false)
+        {
+            _sag = _sol = 1f;
+            _tepme = 0f;
+            _tepmeGuc = (agir ? 1.7f : 1f) * (OyuncuProfili.AzHareket ? 0.4f : 1f);
+        }
+
+        private void Tep(float dt)
+        {
+            if (_silah == null || _tepme >= TepmeSuresi) return;
+            _silah.SetLocalPositionAndRotation(_silahYer, _silahDonus);
+            float a = _tepmeGuc * Mathf.Exp(-TepmeSonum * _tepme) * (1f - _tepme / TepmeSuresi);
+            _tepme += dt;
+            if (_tepme >= TepmeSuresi) return;
+            Vector3 ileri = transform.forward;
+            _silah.SetPositionAndRotation(_silah.position - ileri * (TepmeGeri * a), Quaternion.AngleAxis(-TepmeAci * a, transform.right) * _silah.rotation);
+        }
 
         /// <summary>1 sağ, 2 sol, 3 ikisi birden.</summary>
         public void Yumruk(int adim)
@@ -66,6 +101,7 @@ namespace Glowbite.Sunum
                 if (c == null) return;
                 _kamera = c.transform;
             }
+            Tep(Time.deltaTime);
             float dt = Time.deltaTime, soluk = OyuncuProfili.AzHareket ? 0f : 0.05f * Mathf.Sin(Time.time * 3.2f);
             _sag = Mathf.MoveTowards(_sag, 0f, dt * 5f);
             _sol = Mathf.MoveTowards(_sol, 0f, dt * 5f);

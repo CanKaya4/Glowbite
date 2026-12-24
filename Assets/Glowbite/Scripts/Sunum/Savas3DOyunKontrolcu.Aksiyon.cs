@@ -7,8 +7,27 @@ namespace Glowbite.Sunum
     public sealed partial class Savas3DOyunKontrolcu
     {
         private const float AgirOkDurmasi = 0.030f, HizIziAraligi = 0.045f;
+        // Mikro hitstop: Time.timeScale değişmez, yalnız simülasyon adımı bekler. Sürü biçilirken peş peşe ölümler
+        // oyunu ağırlaştırmasın diye ölüm duraklamaları arasında en az bu kadar geçer.
+        private const float KiranDurmasi = 0.035f, GolgeDurmasi = 0.032f, OlumDurmasi = 0.028f, OlumDurmaAraligi = 0.14f;
+        private float _sonOlumDurmasi = -9f;
         private KusatmaSeridi _kusatmaSeridi;
         private float _hizIzi;
+
+        private void PasifDarbesi(Vector3 yon, float durma, float durtme)
+        {
+            _durma = Mathf.Max(_durma, durma);
+            mira3D?.Tut(durma);
+            kamera?.Durt(yon, durtme);
+        }
+
+        private void OlumDarbesi(Vector3 yon)
+        {
+            kamera?.Durt(yon, 0.065f);
+            if (Time.time - _sonOlumDurmasi < OlumDurmaAraligi) return;
+            _sonOlumDurmasi = Time.time;
+            _durma = Mathf.Max(_durma, OlumDurmasi);
+        }
 
         private void AksiyonOlayi(in DalgaOlayi o, Vector3 namlu)
         {
@@ -19,12 +38,9 @@ namespace Glowbite.Sunum
             {
                 case DalgaOlayTuru.AgirOkAtildi:
                     isiklar?.AgirOk(namlu, hedef);
-                    kamera?.Sars(0.12f, 0.11f);
+                    PasifDarbesi(yon, AgirOkDurmasi, 0.13f);
                     ses?.AgirOkCal();
                     Ayarlar.Titret(18);
-                    // Kısa hitstop: Time.timeScale değişmez, yalnız simülasyon adımı bekler.
-                    _durma = Mathf.Max(_durma, AgirOkDurmasi);
-                    mira3D?.Tut(AgirOkDurmasi);
                     break;
 
                 case DalgaOlayTuru.ZincirBuyusu:
@@ -35,14 +51,14 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.KiranSavurma:
                     isiklar?.KiranYayi(bas, yon, _sim.KiranMenzili);
                     mira3D?.TamTurBaslat();
-                    kamera?.Sars(0.15f, 0.13f);
+                    PasifDarbesi(yon, KiranDurmasi, 0.15f);
                     ses?.KiranCal();
                     Ayarlar.Titret(22);
                     break;
 
                 case DalgaOlayTuru.GolgePatlamasi:
                     isiklar?.GolgePatlamasi(hedef, yon);
-                    kamera?.Sars(0.15f, 0.12f);
+                    PasifDarbesi(yon, GolgeDurmasi, 0.15f);
                     ses?.GolgeCal();
                     Ayarlar.Titret(22);
                     break;

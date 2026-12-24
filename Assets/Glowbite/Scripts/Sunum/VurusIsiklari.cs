@@ -48,7 +48,7 @@ namespace Glowbite.Sunum
         }
 
         // Yaprak: hafiftir, süzülür ve döner; kıvılcım ise hızı yönünde uzar. Gecen eksiyken parça bekler.
-        private struct Kivilcim { public Vector3 Yer, Hiz; public Color Renk; public float Sure, Gecen, Boy, Donus; public bool Yaprak; }
+        private struct Kivilcim { public Vector3 Yer, Hiz; public Color Renk; public float Sure, Gecen, Boy, Donus; public bool Yaprak, Kor, Cizgi; }
         private struct Parlak { public Vector3 Yer; public Color Renk; public float Sure, Gecen, Cap; }
 
         private readonly Serit[] _serit = new Serit[SeritTavan];
@@ -171,6 +171,7 @@ namespace Glowbite.Sunum
         {
             Hilal(merkez, yon, yaricap * 0.96f, aci, 0.62f, 0.070f, 0.20f, false, Altin, Yosun, AltinHale);
             Hilal(merkez, yon, yaricap * 0.80f, aci * 0.72f, 0.56f, 0.030f, 0.16f, false, Yosun, Yosun, YosunHale);
+            KesmeIzi(merkez, yon, yaricap, aci * 0.92f, 0.66f, false, AltinHale);
         }
 
         public void SopaTemasi(Vector3 yer, Vector3 yon)
@@ -187,6 +188,7 @@ namespace Glowbite.Sunum
             bool agir = adim >= 3;
             Hilal(merkez, yon, agir ? yaricap * 0.96f : yaricap * 0.82f, agir ? aci : 46f, agir ? 0.6f : 0.78f, agir ? 0.065f : 0.045f, agir ? 0.20f : 0.13f,
                 adim == 2, Camgobegi, Camgobegi, CamgobegiHale);
+            KesmeIzi(merkez, yon, yaricap * (agir ? 1f : 0.88f), agir ? aci * 0.9f : 38f, 0.80f, adim == 2, CamgobegiHale);
             Vector3 uc = merkez + yon * (yaricap * 0.72f) + Vector3.up * 0.7f;
             if (agir) Dikenler(uc, yon, 5, 0.7f, Camgobegi, CamgobegiHale);
             KivilcimSac(uc, yon, agir ? 12 : 5, Camgobegi, agir ? 4.8f : 3.2f, 0.028f);
@@ -203,12 +205,52 @@ namespace Glowbite.Sunum
             Parla(p, new Color(0.45f, 1.25f, 0.28f, 0.34f), 0.95f, 0.14f);
         }
 
-        /// <summary>Kritik/öldürücü vuruşta keskin çakma ve eflatun kan-ışık kıvılcımı.</summary>
+        private const int DarbeCizgiTavani = 9;
+        private static readonly Color DarbeBeyazi = new Color(2.0f, 1.80f, 1.30f), DarbeAmberi = new Color(1.95f, 1.10f, 0.36f);
+        private int _darbeKare = -1, _darbeAdet;
+
+        /// <summary>Her isabette silahın gidiş yönüne dar bir koniyle fırlayan 3-5 ince çizgi. Kalabalık darbede kare başına sınırlıdır.</summary>
+        public void DarbeCizgileri(Vector3 yer, Vector3 yon, bool guclu)
+        {
+            yon.y = 0f;
+            if (yon.sqrMagnitude < 0.0001f) return;
+            if (_darbeKare != Time.frameCount) { _darbeKare = Time.frameCount; _darbeAdet = 0; }
+            if (_darbeAdet >= DarbeCizgiTavani) return;
+            _darbeAdet++;
+            yon.Normalize();
+            int adet = guclu ? 5 : Random.Range(3, 5);
+            if (OyuncuProfili.AzHareket) adet = 3;
+            for (int i = 0; i < adet; i++)
+            {
+                float a = ((i + 0.5f) / adet - 0.5f) * 58f + Random.Range(-5f, 5f);
+                Vector3 d = Quaternion.AngleAxis(a, Vector3.up) * yon;
+                d.y = Random.Range(0.05f, 0.42f);
+                _kivilcim[_kSira] = new Kivilcim
+                {
+                    Yer = yer + d * 0.16f, Hiz = d * (Random.Range(7.5f, 11.5f) * (guclu ? 1.25f : 1f)), Renk = i % 2 == 0 ? DarbeBeyazi : DarbeAmberi,
+                    Sure = Random.Range(0.13f, 0.20f), Boy = guclu ? 0.021f : 0.016f, Cizgi = true
+                };
+                _kSira = (_kSira + 1) % KivilcimTavan;
+            }
+        }
+
+        /// <summary>Savuruşun ucunda net ve hızlı sönen ince kesme izi: yayı keskinleştirir, bittiği yerde teğet bir çizgi bırakır.</summary>
+        private void KesmeIzi(Vector3 merkez, Vector3 yon, float yaricap, float aci, float yukseklik, bool ters, Color hale)
+        {
+            Hilal(merkez, yon, yaricap, aci, yukseklik, 0.030f, 0.12f, ters, DarbeAmberi, DarbeBeyazi, hale);
+            float son = (ters ? -0.5f : 0.5f) * aci;
+            Vector3 d = Quaternion.AngleAxis(son, Vector3.up) * yon, teget = new Vector3(d.z, 0f, -d.x) * (ters ? -1f : 1f);
+            Vector3 p = ZeminYuksekligi.Oturt(merkez + d * yaricap, yukseklik);
+            Serit s = DuzIz(p - teget * 0.12f, p + teget * 0.62f, 0.13f, 0.030f, 0.022f, 0.001f, DarbeBeyazi, DarbeAmberi, 2.4f, hale);
+            s.Gecen = -0.035f;
+        }
+
+        /// <summary>Kritik/öldürücü vuruşta keskin çakma ve sıcak kıvılcım.</summary>
         public void OlumCakmasi(Vector3 yer, Vector3 itme, bool buyuk)
         {
             Vector3 p = yer + Vector3.up * 0.5f;
-            KivilcimSac(p, itme.sqrMagnitude > 0.0001f ? itme.normalized : Vector3.zero, buyuk ? 26 : 12, Eflatun, buyuk ? 5.5f : 3.8f, 0.034f);
-            Parla(p, new Color(1.2f, 0.45f, 1.1f, 0.40f), buyuk ? 1.8f : 0.8f, 0.14f);
+            KivilcimSac(p, itme.sqrMagnitude > 0.0001f ? itme.normalized : Vector3.zero, buyuk ? 26 : 9, Toprak, buyuk ? 5.5f : 3.8f, 0.030f);
+            Parla(p, new Color(1.9f, 1.35f, 0.62f, 0.42f), buyuk ? 1.8f : 0.8f, 0.11f);
         }
 
         /// <summary>Kök Sarsıntısı, patlama ve jeneratör boşalması: halka yerine alanın ucuna yürüyen ince zemin çatlakları.</summary>
@@ -392,8 +434,8 @@ namespace Glowbite.Sunum
             if (k.Gecen < 0f) { k.Gecen = Mathf.Min(k.Gecen + dt, 0f); return; }
             float t = k.Gecen / k.Sure;
             if (t >= 1f) { k.Sure = -1f; return; }
-            k.Hiz.y -= (k.Yaprak ? YaprakCekimi : Yercekimi) * dt;
-            k.Hiz *= Mathf.Exp((k.Yaprak ? -4.2f : -3.2f) * dt);
+            k.Hiz.y -= (k.Yaprak ? YaprakCekimi : k.Kor ? -0.6f : k.Cizgi ? 3f : Yercekimi) * dt;
+            k.Hiz *= Mathf.Exp((k.Yaprak ? -4.2f : k.Kor ? -1.9f : k.Cizgi ? -6.5f : -3.2f) * dt);
             k.Yer += k.Hiz * dt;
             float zemin = ZeminYuksekligi.Al(k.Yer.z) + 0.03f;
             if (k.Yer.y < zemin) { k.Yer.y = zemin; k.Hiz.y = Mathf.Abs(k.Hiz.y) * 0.35f; }
@@ -402,6 +444,8 @@ namespace Glowbite.Sunum
             Vector3 yon = k.Hiz.sqrMagnitude > 0.01f ? k.Hiz.normalized : Vector3.up;
             Vector3 yan = Vector3.Cross(yon, bakis).normalized;
             float en = k.Boy * (1f - 0.6f * t), boy = en * (1.6f + 0.35f * k.Hiz.magnitude);
+            // Yönlü darbe çizgisi: eni sabit ve ince, boyu hızla uzar.
+            if (k.Cizgi) { en = k.Boy * (1f - 0.4f * t); boy = 0.05f + 0.030f * k.Hiz.magnitude; }
             if (k.Yaprak)
             {
                 float a = k.Donus + k.Gecen * (k.Donus > Mathf.PI ? 7f : -7f);

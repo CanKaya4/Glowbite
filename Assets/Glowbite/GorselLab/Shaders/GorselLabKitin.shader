@@ -141,7 +141,8 @@ Shader "Glowbite/GorselLabKitin"
                 renk += damarIsik * (damar.g * (0.09 + 0.50 * _Uyari));
                 // Kabuk kenarı da ısınır: arkadan bakışta bile uyarı okunur.
                 renk += _UyariRenk.rgb * (_Uyari * _Uyari * pow(ters, 3.0) * 0.55);
-                renk = lerp(renk, half3(0.95, 1.00, 1.20), _HitFlash * 0.55);
+                // Darbe: temiz sıcak beyaz-amber; gövdenin ışığı altta kalır, böcek düz silüete dönmez.
+                renk = lerp(renk, half3(1.80, 1.16, 0.48) * (0.66 + 0.34 * saturate(n.y)), _HitFlash * 0.86);
 
                 half goz = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).r;
                 half3 gozAna = lerp(_EmissionColor.rgb, _UyariRenk.rgb * 1.6, _Uyari), gozPalet = lerp(_GozRenk.rgb, _UyariRenk.rgb * 1.6, _Uyari);

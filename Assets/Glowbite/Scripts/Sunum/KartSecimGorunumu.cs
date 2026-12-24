@@ -22,6 +22,15 @@ namespace Glowbite.Sunum
         public GameObject birlesimEtiketi;
     }
 
+    /// <summary>Yalın kartın ek parçaları (menü 23). Dizi boşsa kart eski düzeninde kalır.</summary>
+    [Serializable]
+    public struct SecimKartiEki
+    {
+        public Image serit;
+        public Image isik;
+        public Image[] noktalar;
+    }
+
     /// <summary>
     /// Koyu camdan seviye seçimi. Yalnız simülasyondaki teklifi gösterir ve tıklamayı bildirir;
     /// hangi kartın geleceğine ve yenileme hakkına simülasyon karar verir.
@@ -42,6 +51,9 @@ namespace Glowbite.Sunum
         [SerializeField] private ModernButonEfekti yenileButon;
         [SerializeField] private CanvasGroup yenileGrup;
         [SerializeField] private TMP_Text yenileYazi;
+        [Header("Yalın kart (menü 23)")]
+        [SerializeField] private SecimKartiEki[] ekler = Array.Empty<SecimKartiEki>();
+        [SerializeField] private Sprite kartMaskesi;
 
         private static readonly string[] DalKodlari = { "K", "N", "P", "M", "E", "Z" };
         private static readonly string[] DalAdlari = { "KORUYUCU", "NİŞANCI", "YOLDAŞ", "YAKIN DÖVÜŞ", "MÜHENDİS", "ELEMENT" };
@@ -54,6 +66,17 @@ namespace Glowbite.Sunum
             new Color32(0xE8, 0xD7, 0x74, 0xFF), new Color32(0x8E, 0xC5, 0xFF, 0xFF)
         };
 
+        // Yalın kartta tür bir bakışta okunur: şerit, etiket ve seviye noktaları aynı renktedir. Sıra DalKodlari.
+        private static readonly int[] DalTuru = { 1, 0, 2, 0, 2, 0 };
+        private static readonly string[] TurAdlari = { "SALDIRI", "SAVUNMA", "YOLDAŞ", "EVRİM" };
+        private static readonly Color32[] TurRengi =
+        {
+            new Color32(0xFF, 0x8A, 0x5C, 0xFF), new Color32(0x67, 0xE5, 0xC8, 0xFF),
+            new Color32(0xC9, 0xB2, 0xF2, 0xFF), new Color32(0xFC, 0xB8, 0x2D, 0xFF)
+        };
+        private static readonly Color NoktaBos = new Color(0.62f, 0.68f, 0.74f, 0.26f);
+
+        private bool Yalin => ekler.Length > 0;
         private float _acilisZamani;
         private bool _seciliyor;
         private Image _karartma;
@@ -165,6 +188,7 @@ namespace Glowbite.Sunum
                 k.dalYazi.gameObject.SetActive(!birlesim);
                 k.birlesimEtiketi.SetActive(birlesim);
                 k.zemin.sprite = birlesim ? altinZemin : normalZemin;
+                if (Yalin) EkGuncelle(i, veri.Dal, birlesim ? 3 : DalTuru[dal], yol, sim.DalSeviyesi(veri.Dal));
                 k.ikon.sprite = YolIkonu(dal);
 
                 k.buton.KorumayiSifirla();
@@ -201,6 +225,29 @@ namespace Glowbite.Sunum
             YenileGuncelle(sim);
         }
 
+        private void EkGuncelle(int i, string dal, int tur, string yol, int seviye)
+        {
+            SecimKartiEki e = ekler[i];
+            Color renk = TurRengi[tur];
+            e.serit.color = renk;
+            e.isik.DOKill();
+            e.isik.color = new Color(renk.r, renk.g, renk.b, 0f);
+            TMP_Text etiket = kartlar[i].dalYazi;
+            etiket.gameObject.SetActive(true);
+            etiket.text = TurAdlari[tur] == yol ? yol : TurAdlari[tur] + "  ·  " + yol;
+            etiket.color = renk;
+            int toplam = 0;
+            foreach (KartVerisi v in DalgaSavasSimulasyonu.TumKartlar) if (v.Dal == dal) toplam++;
+            for (int n = 0; n < e.noktalar.Length; n++)
+            {
+                Image p = e.noktalar[n];
+                p.gameObject.SetActive(n < toplam);
+                // Dolu: eldeki seviye. Parlak ve büyük: bu kartla kazanılacak seviye.
+                p.color = n < seviye ? renk : n == seviye ? Color.Lerp(renk, Color.white, 0.72f) : NoktaBos;
+                p.rectTransform.localScale = Vector3.one * (n == seviye ? 1.32f : 1f);
+            }
+        }
+
         /// <summary>Seçilen kart kısa bir altın parlamayla büyüyüp kapanırken diğer ikisi hızla solar.</summary>
         public void SecimleGizle(int secilenIdx)
         {
@@ -232,10 +279,16 @@ namespace Glowbite.Sunum
                         DOTween.Sequence()
                             .SetTarget(p)
                             .SetUpdate(true)
-                            .Append(p.DOFade(0.55f, 0.06f).SetEase(Ease.OutQuad))
+                            .Append(p.DOFade(Yalin ? 0.24f : 0.55f, 0.06f).SetEase(Ease.OutQuad))
                             .Append(p.DOFade(0f, 0.12f).SetEase(Ease.InQuad));
                     }
-                    rt.DOScale(1.07f, 0.08f).SetEase(Ease.OutQuad).SetUpdate(true);
+                    if (Yalin)
+                    {
+                        // Kartın çevresinden taşan yumuşak ışık; kart grubuyla birlikte söner.
+                        ekler[i].isik.DOKill();
+                        ekler[i].isik.DOFade(1f, 0.06f).SetEase(Ease.OutQuad).SetUpdate(true);
+                    }
+                    rt.DOScale(Yalin ? 1.035f : 1.07f, 0.08f).SetEase(Ease.OutQuad).SetUpdate(true);
                     k.grup.DOFade(0f, 0.12f).SetDelay(0.07f).SetEase(Ease.InQuad).SetUpdate(true);
                 }
                 else
@@ -305,10 +358,11 @@ namespace Glowbite.Sunum
                 var seritRt = (RectTransform)seritGo.transform;
                 seritRt.SetParent(klipRt, false);
                 seritRt.anchorMin = seritRt.anchorMax = seritRt.pivot = new Vector2(0.5f, 0.5f);
-                seritRt.sizeDelta = new Vector2(220f, 620f);
+                seritRt.sizeDelta = new Vector2(Yalin ? 90f : 220f, 620f);
                 seritRt.localRotation = Quaternion.Euler(0f, 0f, -22f);
                 var seritImg = seritGo.GetComponent<Image>();
                 seritImg.sprite = _shimmerSprite;
+                if (Yalin) seritImg.color = new Color(1f, 1f, 1f, 0.55f);
                 seritImg.raycastTarget = false;
                 klipGo.SetActive(false);
 
@@ -326,6 +380,7 @@ namespace Glowbite.Sunum
                 parlamaRt.offsetMax = Vector2.zero;
                 var parlamaImg = parlamaGo.GetComponent<Image>();
                 parlamaImg.color = new Color(1f, 0.90f, 0.56f, 0f);
+                if (kartMaskesi != null) { parlamaImg.sprite = kartMaskesi; parlamaImg.type = Image.Type.Sliced; }
                 parlamaImg.raycastTarget = false;
                 _secimParlama[i] = parlamaImg;
             }
@@ -388,6 +443,7 @@ namespace Glowbite.Sunum
                 _karartma.DOKill();
                 _karartma.color = _karartmaRenk;
             }
+            for (int i = 0; i < ekler.Length; i++) ekler[i].isik.DOKill();
             for (int i = 0; i < kartlar.Length; i++)
             {
                 if (kartlar[i].buton != null)
@@ -429,6 +485,7 @@ namespace Glowbite.Sunum
         {
             _kapatmaTween?.Kill();
             if (_karartma != null) _karartma.DOKill();
+            for (int i = 0; i < ekler.Length; i++) if (ekler[i].isik != null) ekler[i].isik.DOKill();
             if (_shimmerSerit != null)
             {
                 for (int i = 0; i < _shimmerSerit.Length; i++) if (_shimmerSerit[i] != null) _shimmerSerit[i].DOKill();

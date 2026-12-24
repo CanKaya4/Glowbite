@@ -97,6 +97,16 @@ namespace Glowbite.EditorAraclari
             Calistir(false);
         }
 
+        private const string HudKipi = "OrmanHudKipi";
+
+        /// <summary>İnce HUD, jeneratör uyanışı, vuruş hissi ve yalın kart ekranı: iki kare, GorselKanit/HudVeHis.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/24 HUD ve His Kareleri (Play Mode)")]
+        public static void HudBaslat()
+        {
+            SessionState.SetBool(HudKipi, true);
+            Calistir(false);
+        }
+
         private static void Calistir(bool kare)
         {
             if (EditorApplication.isPlaying) return;
@@ -129,6 +139,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(SeferKipi, false);
             SessionState.SetBool(GerilimKipi, false);
             SessionState.SetBool(AksiyonKipi, false);
+            SessionState.SetBool(HudKipi, false);
             SessionState.SetBool(CevreKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
@@ -172,6 +183,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("AileTas")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(HudKipi, false))
+                {
+                    yield return HudHisKareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(AksiyonKipi, false))
                 {
                     yield return AksiyonKareleri();
@@ -728,6 +746,132 @@ namespace Glowbite.EditorAraclari
                 yield return Bekle(5f);
                 GorselLabKurucu.OrmanButce();
             }
+
+            // Böceklerin yeri ve oyuncunun aldığı hasar sahnelenir; uyanış, vuruş, HUD ve kart paneli oyunun kendisidir.
+            private IEnumerator HudHisKareleri()
+            {
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                var kamera = FindAnyObjectByType<AksiyonKamerasi3D>();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                FieldInfo durma = typeof(Savas3DOyunKontrolcu).GetField("_durma", BindingFlags.Instance | BindingFlags.NonPublic);
+                IEnumerator Tasi(SimVektor2 p, float bekle)
+                {
+                    Birak();
+                    yield return KartlariGec(sim);
+                    typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, p);
+                    typeof(DalgaSavasSimulasyonu).GetProperty("PetKonum").SetValue(sim, p);
+                    yield return null;
+                    kamera.HedefeAnindaOdaklan();
+                    yield return Bekle(bekle);
+                }
+
+                // Dört sınıf: ritim noktaları güçlü vuruşla aynı sayar mı, duraklama ve geri sekme ölçüsü.
+                foreach (SilahTuru silah in new[] { SilahTuru.KokCekici, SilahTuru.IsikEldiveni, SilahTuru.TohumAsasi, SilahTuru.IgneTufegi })
+                {
+                    if (!k.SilahSec(silah)) k.SilahAl(silah);
+                    _oyun.YenidenBaslat();
+                    HasarKis();
+                    _sayi.Clear();
+                    AlanOku<System.Collections.IList>(sim, "_gruplar").Clear();
+                    var yer = new SimVektor2(-1f, 24f);
+                    yield return Tasi(yer, 0.2f);
+                    foreach (DusmanVarligi d in sim.Dusmanlar) d.Konum = new SimVektor2(-17f, -42f);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        DusmanVarligi b = Dogur(sim, DusmanTuru.Bit, yer + new SimVektor2(-0.8f + 0.8f * i, 1.5f));
+                        b.Can = b.MaxCan = i == 2 ? 3 : 9999;
+                        b.Hiz = 0.3f;
+                        b.TemasHasari = 0;
+                    }
+                    float son = Time.time + 3.5f, enCokDurma = 0f, enCokSekme = 0f;
+                    int hazir = 0, guclu = 0;
+                    bool once = false;
+                    while (Time.time < son)
+                    {
+                        if (sim.Durum == SavasDurumu.KartSecimi) yield return KartlariGec(sim);
+                        bool simdi = silah == SilahTuru.TohumAsasi ? sim.PasifDolu >= sim.PasifBoyu * 0.82f : (int)sim.PasifDolu == sim.PasifBoyu - 1;
+                        if (simdi && !once) hazir++;
+                        once = simdi;
+                        foreach (DalgaOlayi o in _olaylar) if (o.Tur == DalgaOlayTuru.AgirOkAtildi || o.Tur == DalgaOlayTuru.KiranSavurma || o.Tur == DalgaOlayTuru.GolgePatlamasi || o.Tur == DalgaOlayTuru.KureFirlatildi) guclu++;
+                        enCokDurma = Mathf.Max(enCokDurma, (float)durma.GetValue(_oyun));
+                        foreach (DusmanVarligi d in sim.Dusmanlar)
+                        {
+                            Dusman3DKontrolcu g = FindGovde(d.Id);
+                            if (g != null && d.Can > 5000) enCokSekme = Mathf.Max(enCokSekme, Vector3.ProjectOnPlane(g.transform.position - ZeminYuksekligi.Yer(d.Konum), Vector3.up).magnitude);
+                        }
+                        yield return null;
+                    }
+                    Yaz($"{silah}: nokta {sim.PasifBoyu}, dolu sayisi {hazir}, guclu vurus {guclu}, en cok durma {enCokDurma * 1000f:0} ms, geri sekme {enCokSekme:0.00}, olen {(_sayi.TryGetValue(DalgaOlayTuru.DusmanOldu, out int oldu) ? oldu : 0)}");
+                }
+
+                // Kare 1: uyanış halkaları açılırken isabet; can yeni düşmüş, üçüncü nokta parlak.
+                _oyun.YenidenBaslat();
+                HasarKis();
+                SimVektor2 jen = sim.Harita.Jeneratorler[0].Konum;
+                yield return Tasi(jen + new SimVektor2(2.5f, -3.0f), 0.4f);
+                float bitis = Time.time + 5f;
+                while (Time.time < bitis && !sim.JeneratorUyandi) { Yonel(sim, jen); yield return null; }
+                Birak();
+                foreach (DusmanVarligi d in sim.Dusmanlar.Where(d => SimVektor2.Mesafe(d.Konum, sim.OyuncuKonum) < 3f)) d.Konum = new SimVektor2(-17f, -42f);
+                DusmanVarligi hedef = Dogur(sim, DusmanTuru.Bit, sim.OyuncuKonum + new SimVektor2(1.5f, 1.7f)), yan = Dogur(sim, DusmanTuru.Kabuk, sim.OyuncuKonum + new SimVektor2(2.6f, 2.6f));
+                hedef.Can = hedef.MaxCan = yan.Can = yan.MaxCan = 9999;
+                hedef.Hiz = yan.Hiz = 0.1f;
+                AlanYaz(sim, "_atisSayaci", 1);
+                AlanYaz(sim, "_atesSoguma", 0.13f);
+                Cagir(sim, "OyuncuyaHasarVer", 38, hedef.Konum, _olaylar);
+                float uyanma = Time.time;
+                while (Time.time < uyanma + 1.2f && !_olaylar.Any(o => o.Tur == DalgaOlayTuru.DusmanVuruldu)) yield return null;
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../HudVeHis/Kare1_HudUyanisVurus");
+                Yaz($"kare 1: uyanistan {Time.time - uyanma:0.00} sn, can {sim.OyuncuCan}/{sim.OyuncuMaxCan}, nokta {sim.PasifDolu:0.0}/{sim.PasifBoyu}, sarj {sim.JeneratorSarjOrani:0.00}");
+                GorselLabKurucu.OrmanButce();
+                yield return Bekle(1.5f);
+                GorselLabKurucu.OrmanButce();
+
+                // Kuşatmanın ortası atlanır; son çeyrek ve bitiş oyunun kendisidir.
+                typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuCan").SetValue(sim, sim.OyuncuMaxCan);
+                yield return SeferKusatmasi(sim, 0);
+                Renderer tas = GameObject.FindObjectsByType<MeshRenderer>().Where(r => r.name == "CanliCekirdek").OrderBy(r => r.transform.position.z).First();
+                Yaz($"cekirdek: aci {tas.transform.localEulerAngles.y:0}, yer {tas.transform.position.y:0.00}");
+                Yaz($"kusatma bitti: uyandi {sim.Jeneratorler[0].Uyandi}, tamam {sim.Jeneratorler[0].Tamamlandi}");
+                GorselLabKurucu.OrmanButce();
+
+                // Kare 2: eldeki kartlarla gerçek teklif; varsa evrim açan kart ortadadır.
+                _oyun.YenidenBaslat();
+                yield return Tasi(new SimVektor2(-1f, 24f), 0.4f);
+                foreach (string id in new[] { "N1", "N2", "M1", "P1" })
+                {
+                    sim.ZorlaKartTeklifiAc();
+                    sim.SunulanKartlar.Clear();
+                    Cagir(sim, "TeklifeEkle", id);
+                    sim.KartSec(id);
+                }
+                typeof(DalgaSavasSimulasyonu).GetProperty("Seviye").SetValue(sim, 6);
+                sim.ZorlaKartTeklifiAc();
+                sim.SunulanKartlar.Clear();
+                KartVerisi evrim = DalgaSavasSimulasyonu.TumKartlar.FirstOrDefault(c => (c.Dal == "N" || c.Dal == "M") && sim.EvrimIpucu(c.Id) != null && (bool)typeof(DalgaSavasSimulasyonu).GetMethod("YasalMi", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(sim, new object[] { c.Id }));
+                foreach (string id in new[] { "K1", evrim.Id ?? "N3", "P2", "N3" }) Cagir(sim, "TeklifeEkle", id);
+                Cagir(_oyun, "KartSeciminiAc");
+                yield return Bekle(1.1f);
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../HudVeHis/Kare2_KartSecimi");
+                Yaz("kare 2: " + string.Join(", ", sim.SunulanKartlar.Select(c => c.Id + (sim.EvrimIpucu(c.Id) != null ? "*" : ""))));
+                GorselLabKurucu.OrmanButce();
+                Cagir(_oyun, "KartSecildi", 1);
+                yield return Bekle(0.4f);
+                // Çentikli ekranda deneyim şeridi yine ekranın dibinde ve boydan boyadır.
+                var alan = FindAnyObjectByType<GuvenliAlanUyarlayici>();
+                alan.OzelGuvenliAlanAyarla(true, 0f, 96f, 0f, 72f, 1080, 2400);
+                yield return Bekle(0.1f);
+                var kose = new Vector3[4];
+                ((RectTransform)alan.transform.Find("HudKatman/XpAltSerit")).GetWorldCorners(kose);
+                Yaz($"xp seridi: {kose[0]} .. {kose[2]} / {Screen.width}x{Screen.height}");
+                Yaz($"kart kapandi {FindAnyObjectByType<KartSecimGorunumu>() == null}, durum {sim.Durum}");
+            }
+
+            private Dusman3DKontrolcu FindGovde(int id) =>
+                AlanOku<Dictionary<int, Dusman3DKontrolcu>>(_oyun, "_dusmanObjeleri").TryGetValue(id, out Dusman3DKontrolcu g) ? g : null;
 
             private IEnumerator GerilimKareleri()
             {

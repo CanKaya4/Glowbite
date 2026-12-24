@@ -100,6 +100,9 @@ namespace Glowbite.Sunum
             IsaretGuncelle(sim);
         }
 
+        /// <summary>Jeneratör uyandı: enerji dalgası bakır hatta dışa akar.</summary>
+        public void HatUyandi(int sira) { if (_ag != null) _ag.UyanisDalgasi(sira); }
+
         public void HatBosaldi(System.Action<Vector3> kivilcim)
         {
             if (_ag != null) _ag.Yak(kivilcim);

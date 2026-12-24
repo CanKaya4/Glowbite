@@ -69,6 +69,8 @@ namespace Glowbite.Sunum
         [SerializeField] private GuvenliAlanUyarlayici safeAreaUyarlayici;
         [SerializeField] private RectTransform pauseHedefRect;
         [SerializeField] private RectTransform stickHedefRect;
+        [Tooltip("İnce cam HUD (menü 23). Boş: eski üst şerit")]
+        [SerializeField] private SavasHudGorunumu hud;
 
         [Header("Duraklatma")]
         [SerializeField] private GameObject duraklatPanel;
@@ -301,6 +303,7 @@ namespace Glowbite.Sunum
             }
             if (OrmanCilasi) skilButonu?.GorunurAyarla(true, true);
             HudGuncelle();
+            if (hud != null) hud.Sifirla();
             if (kayittan) BannerGoster(_sim.SeferVar ? "IŞIKTAN DEVAM" : _sim.DalgaNo + ". DALGADAN DEVAM", BannerNane);
             else if (_sim.SeferVar) BannerGoster("JENERATÖRE GİDEN YOLU İZLE", BannerSafran);
         }
@@ -1022,8 +1025,14 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.DusmanVuruldu:
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu dk) && dk != null)
                     {
-                        dk.VurusTepkisi(o.Kritik);
-                        if (isiklar != null) dk.Savur(new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik ? 0.24f : 0.13f);
+                        var vurusYonu = new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y);
+                        dk.VurusTepkisi(o.Kritik, vurusYonu);
+                        if (isiklar != null) dk.Savur(vurusYonu, dk.sert ? (o.Kritik ? 0.34f : 0.19f) : o.Kritik ? 0.24f : 0.13f);
+                        if (isiklar != null && dk.sert)
+                        {
+                            dk.KabukOlcusu(out float darbeTepe, out _);
+                            isiklar.DarbeCizgileri(ZeminYuksekligi.Yer(o.Hedef, darbeTepe * 0.6f), vurusYonu, o.Kritik);
+                        }
                         // Kritik = çekiç/yay isabeti.
                         if (o.Kritik) dk.Tut();
                     }
@@ -1031,7 +1040,8 @@ namespace Glowbite.Sunum
                     else if (o.Kritik)
                     {
                         mira3D?.Tut(YerelTutma);
-                        kamera?.Sars(0.09f, 0.08f);
+                        if (OrmanCilasi) kamera?.Durt(new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), 0.03f);
+                        else kamera?.Sars(0.09f, 0.08f);
                     }
                     if (_sim.KapanAcik && isiklar == null) vfx?.YesilKivilcim(ZeminYuksekligi.Yer(o.Hedef), 0.7f);
                     bool vurgulu = OrmanCilasi && (o.Kritik || _buKareOlenler.Contains(o.HedefId));
@@ -1051,7 +1061,8 @@ namespace Glowbite.Sunum
                     {
                         isiklar.OlumCakmasi(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik);
                         mira3D?.Tut(YerelTutma);
-                        if (!o.Kritik) kamera?.Sars(0.10f, 0.09f);
+                        if (OrmanCilasi) OlumDarbesi(new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y));
+                        else if (!o.Kritik) kamera?.Sars(0.10f, 0.09f);
                     }
                     else vfx?.OlumEfekti(ZeminYuksekligi.Yer(o.Hedef), o.Kritik);
                     bool oluVar = _dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu olu) && olu != null;
@@ -1316,9 +1327,10 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.JeneratorSarjBasladi:
                     if (_sim.Harita != null && _sim.Harita.KusatmaAkini)
                     {
-                        isiklar?.JeneratorUyanisi(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.SeferUyanma);
-                        vfx?.BakirKivilcim(ZeminYuksekligi.Yer(o.Hedef, 0.3f));
-                        kamera?.Sars(0.36f, 0.34f);
+                        isiklar?.JeneratorUyanisi(ZeminYuksekligi.Yer(o.Hedef));
+                        sektor?.HatUyandi(_sim.AktifJeneratorSirasi);
+                        kamera?.Yakinlas(0.032f, 0.18f);
+                        kamera?.TokSars(0.16f, 0.42f);
                         ses?.KusatmaAcilisCal();
                         ses?.JeneratorSarjBasladiCal();
                         Ayarlar.Titret(60);
@@ -1457,6 +1469,7 @@ namespace Glowbite.Sunum
                     k.efekt = vfx;
                     k.tur = d.Tur;
                     k.ritim = _sim.TurRitmi;
+                    k.sert = isiklar != null && OrmanCilasi;
                     k.FazAyarla(d.Id);
                     if (kamera != null && KenardanDogdu(d)) k.KenardanGir(kamera.GorusDisiFarki(go.transform.position, GovdeYariCapi(go, d), GovdeBoyu));
                     if (d.Tur == DusmanTuru.Tokmak)
@@ -1590,12 +1603,14 @@ namespace Glowbite.Sunum
                 int kalan = Mathf.Clamp(_sim.DalgaKalanDusmanSayisi, 0, baslangic);
                 float oran = Mathf.Clamp01(kalan / (float)baslangic);
                 if (_sim.SeferVar) oran = SeferOrani();
-                if (_sim.KusatmaSuruyor) oran = 1f - _sim.JeneratorSarjOrani;
+                // İnce HUD dolumu gösterir; eski şerit kalan süreyi.
+                if (_sim.KusatmaSuruyor) oran = hud != null ? _sim.JeneratorSarjOrani : 1f - _sim.JeneratorSarjOrani;
                 dalgaIlerlemeDolgu.fillAmount = oran;
             }
 
             if (xpBarDolgu != null) xpBarDolgu.fillAmount = _sim.SonrakiSeviyeXp > 0 ? _sim.Xp / (float)_sim.SonrakiSeviyeXp : 0f;
             if (skilButonu != null) skilButonu.Guncelle(_sim);
+            if (hud != null) hud.Guncelle(_sim);
             if (seviyeYazi != null) seviyeYazi.text = $"Sv. {_sim.Seviye}";
 
             DusmanVarligi boss = _sim.Dusmanlar.Find(d => d.Tur == DusmanTuru.Tokmak && d.Hayatta);
@@ -1641,6 +1656,7 @@ namespace Glowbite.Sunum
         private void XpBarNabiz()
         {
             if (xpBarDolgu == null) return;
+            if (hud != null) { hud.XpNabzi(); return; }
             Transform bar = xpBarDolgu.transform.parent != null ? xpBarDolgu.transform.parent : xpBarDolgu.transform;
             if (!_xpBarOlcekHazir)
             {

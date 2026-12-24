@@ -332,7 +332,7 @@ namespace Glowbite.Sunum
             _tepmeGuc = agir ? 2.1f : 1f;
             _vurgu = 1f;
             if (_silahlar != null) _silahlar.Ates();
-            if (_kahraman != null) _kahraman.Ates();
+            if (_kahraman != null) _kahraman.Ates(agir);
             SaldiriKlibi(ShootHash);
         }
 

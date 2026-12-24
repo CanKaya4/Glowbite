@@ -27,4 +27,4 @@ Yalnız kalıcı mimari kararlar. Değiştirmek için kullanıcı onayı gerekir
 13. **Savaş Ritmi & Aksiyon Paketi (yalnız Orman Geçidi seferi, kullanıcı kararı 2026-12-24):** `SektorHaritasi.SinifPasifi` ve `KusatmaAkini` bayraklarıyla açılır; `CamSera_Savas` ve eski küçük harita etkilenmez.
    - **Uyarı istisnası:** Dikenli `0,75 sn`, Karanlık Güve `0,6 sn` uyarı verir (dar alan, tek hedef). Boss ve diğer alan saldırıları `≥ 0,85 sn` kalır.
    - **Pasifler:** 3. atış Delici Ağır Ok (1,8x), asa vuruşu 3 böceğe kadar azalan zincir (top sekmesinin yerine), 3. savuruş 360° Kıran Savurma (fener konisi aranmaz), 4. yumruk Gölge Patlaması + 1,5 sn hız; eldiven kombosu burada 4 vuruştur. Final süresi korunsun diye Tokmak canı bu haritada 1,75x.
-   - Dikenli ve Güve İntikam Böceği olmaz. Güve engel ve merdivenden etkilenmez. Ağır oktaki 30 ms duraklama da simülasyon adımını bekletir, `timeScale` değişmez.
+   - Dikenli ve Güve İntikam Böceği olmaz. Güve engel ve merdivenden etkilenmez. Öldürücü ve pasif vuruşlardaki `25–35 ms` duraklama (kullanıcı kararı 2026-12-24) simülasyon adımını bekletir, `timeScale` değişmez.

@@ -2,14 +2,14 @@
 ## Son Çalışan Motor
 Claude Code (2026-12-24). Unity `6000.7.1f1`, URP.
 ## Son Commit
-`OrmanGecidi: Savaş Ritmi ve Aksiyon Paketi` (hash: `git log -1`)
+`OrmanGecidi: İnce HUD, Jeneratör Uyanışı ve Vuruş Hissi` (hash: `git log -1`)
 
 ## Tamamlananlar
-- **Savaş Ritmi & Aksiyon Paketi (yalnız Orman seferi; `DECISIONS.md` 13; kural `DalgaSavasSimulasyonu.Aksiyon.cs`, veri `kurallar.json` `classPassives` + `orman_seferi.json`, kurucu `GorselLabKurucu.Aksiyon.cs`, menü `OrmanGecidi/21`):**
-  - **Pasifler:** Delici Ağır Ok, Zincir Büyü, Kıran Savurma, Gölge Patlaması. Işıkları `VurusIsiklari.Aksiyon.cs`'te, hepsi mevcut tek mesh'te.
-  - **Kuşatma:** jeneratör açılınca yakındaki uyuyanlar parlayıp ona akar; enerji dalgası, sarsıntı, derin ses, 2 sn'lik `KusatmaSeridi.cs`, canlı ışık nefesi ve boru nabzı.
-  - **Pırpır:** `FenerRuhuGorunumu.cs` (tek çizici; iki dönen koyu pirinç halka, altın çekirdek, kuyruk, ışık oku). Eski gövde kapalı.
-  - **Böcekler:** Dikenli (`PF_Dikenli_Orman`, Kazıcı gövdesi + 36 üçgen diken) ve Karanlık Güve (`PF_KaranlikGuve_Orman`, 112 üçgen); orta ve üst bölgede.
+- **İnce HUD, Jeneratör Uyanışı ve Vuruş Hissi (yalnız Orman seferi; kurucu `GorselLabKurucu.Hud.cs`, menü `OrmanGecidi/23`; kural değişmedi):**
+  - **HUD (`SavasHudGorunumu.cs`):** ince arduvaz cam ve pirinç kenar, 0,35 sn gecikmeli can izi, 3–4 pasif noktası (güçlü vuruş hazırken parlar), ekranın dibinde ince XP şeridi. Kartlar: kategori şeridi, seviye noktaları, seçim ışığı; dokunma koruması aynı.
+  - **Jeneratör (`BolgeJeneratorGorunumu.Uyanis.cs`):** 0,45 sn çekirdek kalkışı ve dönüşü, 2 ince zemin halkası + 11 kor, bakır hatta parlama dalgası, 0,18 sn kamera yakınlaşması; %75 sonrası hızlanır, %100'de kısa parıltı.
+  - **Vuruş:** 0,06 sn amber parlama, yönlü ezilme ve geri sekme, yönlü kıvılcım, silah geri tepmesi, kesme izi; öldürücü ve pasif vuruşta 28–35 ms duraklama + yönlü kamera dürtmesi (`DECISIONS.md` 13).
+- **Savaş Ritmi & Aksiyon Paketi (yalnız Orman seferi; `DECISIONS.md` 13; `DalgaSavasSimulasyonu.Aksiyon.cs`, veri `classPassives` + `orman_seferi.json`, menü `OrmanGecidi/21`):** dört sınıf pasifi, kuşatma akını ve `KusatmaSeridi.cs`, Pırpır (`FenerRuhuGorunumu.cs`), Dikenli ve Karanlık Güve.
 - **Faz 3A "Gerilim, İklim ve Ertesi Gün" (yalnız Orman; kural `DalgaSavasSimulasyonu.Gerilim.cs`, veri `kurallar.json` `revengeBug`/`nightHunter`, kurucu `GorselLabKurucu.Gerilim.cs`, menü `OrmanGecidi/19`):**
   - **İntikam Böceği:** deviren tür (boss, asit ve avcı hariç) `KaliciKayit.IntikamHedefi`'ne yazılır; sonraki koşuda terasta 1,5x canla, kızıl-altın kabuk ve `İNTİKAM` işaretiyle bekler. Yenince +25 Polen, +20 can, kayıt silinir, özette `İntikam +25`. Derecelide çıkmaz.
   - **Gece Avcısı:** karanlıkta 75 sn (halka, çalı ve kuşatmada durur) → 2 sn uyarı → kovalama, 0,85 sn uyarılı dalış. Çalı veya güvenli halka onu kaçırır ve sayacı sıfırlar; 140 canla düşürülebilir. Gövde 134 üçgen, tek çizici.
@@ -25,13 +25,13 @@ Claude Code (2026-12-24). Unity `6000.7.1f1`, URP.
 - **Önceki:** gerçek CC0 SFX, XP fışkırma, kart töreni, kuşatma gerilimi; oyun hissi turu; oynanabilir dilim; GorselLab şablonu; Tur 1–10 (Cam Sera, dört sınıf, fener konisi, minimalist low-poly, arayüz V3, Paket B/C).
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **268/268** (253 + 15 aksiyon testi; Unity + `dotnet`).
+- `SimulasyonDogrulama`: **268/268** (Unity + `dotnet`; bu turda yeni kural ve test yok).
+- HUD ve his turu Play Mode (menü `24`; oyuncu ve böcekler sahnelenir, kuşatmanın ortası atlanır): dört sınıfın noktaları, duraklama (28–35 ms) ve kuşatma bitişi çalıştı. Kareler: `GorselKanit/HudVeHis/` (2 adet). Balta/eldiven kesme izi, geri tepme ve %75 temposu **hareket halinde gözle incelenmedi**; ses **dinlenmedi**.
 - Aksiyon paketi Play Mode (menü `22`; oyuncu ve böcekler sahnelenir): dört pasif, iki böcek, akın ve şerit çalıştı. Kareler: `GorselKanit/AksiyonPaketi/` (2 adet). Delici ok, kıran savurma ve gölge patlaması **gözle incelenmedi** (yalnız olay sayısı); yeni sesler **dinlenmedi**.
 - Faz 3A Play Mode (menü `OrmanGecidi/20`; oyuncu taşınır, avcı sayacı ileri alınır): yenilgi → kayıt → doğuş → ödül → temizlik, avcı → dalış → çalıda çekilme ve özet satırı çalıştı. Console **0 hata**, bozuk materyal 0. Kareler: `GorselKanit/Faz3A/` (2 adet). Avcının halkada çekilişi yalnız birim testte denendi; sesler dinlenmedi.
 - Faz 2B Play Mode (menü `18`): çevre silahları ve keşif çalıştı; **çöken köprü ve gizli köşe gözle incelenmedi**. Sefer (menü `15`) bu turda yeniden baştan zafere yürüdü, havuz taşması 0; hasar kısıldı, kuşatmanın ortası atlandı: denge ölçümü değildir.
-- Bütçe (Editör; menü `15` sefer + `17` tarama + `22`): kadrajda en çok **~107 bin üçgen** (sınır 130), **109 çizici** (sınır 120), 2 nokta ışık, bozuk materyal 0. Telefonda ölçülmedi. Sefer zafere yürüdü (hasar kısılı, kuşatma ortası atlanır), havuz taşması 0.
-- Seferde bulunan kilit: gecikmeli açılan kart paneli, kart önceden seçildiyse açık kalıp dokunuşu yutuyordu (yalnız kanıt sürücüsü üretebildi); `KartSeciminiAc` artık durumu denetler.
-- `CamSera_Savas`: 45 sn oynadı, 2. dalgaya geldi, kart paneli açıldı, 0 hata; pasif, akın, Fener Ruhu ve yeni böcekler orada yok.
+- Bütçe (Editör; menü `24` + `17` tarama): kadrajda en çok **~112 bin üçgen** (sınır 130), **113 çizici** (sınır 120), 2 nokta ışık, bozuk materyal 0. Menü `15` sefer turu bu turda **çalıştırılmadı**. Telefonda ölçülmedi.
+- `CamSera_Savas`: ~40 sn oynadı, seviye 2 kart paneli açıldı; ayrı denemede kart seçilince panel kapandı ve oyun sürdü, 0 hata. Yeni HUD, uyanış ve pasifler orada yok.
 - Kareler: `GorselKanit/Faz2A/` (2 adet). Sefer dengesi **elle oynanmadı**, telefonda **denenmedi**; vitrin sahnesi (GorselLab) shader değişikliğinden sonra **gözle bakılmadı**.
 
 ## Gerçek Eksikler
