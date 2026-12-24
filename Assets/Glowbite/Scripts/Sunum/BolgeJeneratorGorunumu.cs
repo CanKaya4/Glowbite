@@ -51,6 +51,9 @@ namespace Glowbite.Sunum
         private LineRenderer _dolumYatak, _dolum;
         private Camera _kamera;
         private float _isikSiddet = -1f;
+        private bool _sahneYerHazir;
+        private Vector3 _haleTemelYer, _isikTemelYer;
+        private float _kivilcimSayac;
         private Transform _kapi;
         private LineRenderer _alanHalkasi;
         private LineRenderer _kapiIsigi;
@@ -80,7 +83,16 @@ namespace Glowbite.Sunum
             _jenerator.SetParent(_kok.transform, false);
             _jenerator.position = ZeminYuksekligi.Yer(sim.JeneratorKonum);
 
-            if (govdeSahnede) _cekirdek = Grup("Cekirdek", _jenerator, Vector3.zero);
+            if (govdeSahnede)
+            {
+                _cekirdek = Grup("Cekirdek", _jenerator, Vector3.zero);
+                if (!_sahneYerHazir)
+                {
+                    if (sahneHalesi != null) _haleTemelYer = sahneHalesi.localPosition;
+                    if (isik != null) _isikTemelYer = isik.transform.localPosition;
+                    _sahneYerHazir = true;
+                }
+            }
             else if (govdePrefab != null)
             {
                 Instantiate(govdePrefab, _jenerator, false);
@@ -200,12 +212,52 @@ namespace Glowbite.Sunum
             _etiket.transform.SetPositionAndRotation(yer + k.right * ((x - v.x) * 2f * yariBoy * _kamera.aspect), k.rotation);
         }
 
-        private void IsikGuncelle(float oran, float nabiz)
+        private void IsikGuncelle(float oran, float nabiz, float gerilim)
         {
-            if (_hale != null) _hale.localScale = sahneHalesi != null ? _haleOlcek * ((0.92f + 0.28f * oran) * nabiz) : Vector3.one * ((2.5f + 1.3f * oran) * nabiz);
+            float titreme = gerilim > 0f && !OyuncuProfili.AzHareket ? Mathf.Sin(Time.time * 22f) * 0.12f * gerilim : 0f;
+            if (_hale != null)
+            {
+                float haleCarpan = (sahneHalesi != null ? (0.92f + 0.34f * oran + 0.32f * gerilim) : (2.5f + 1.3f * oran + 0.65f * gerilim)) * (nabiz + titreme * 0.5f);
+                _hale.localScale = sahneHalesi != null ? _haleOlcek * haleCarpan : Vector3.one * haleCarpan;
+            }
             if (isik == null) return;
             if (_isikSiddet < 0f) _isikSiddet = isik.intensity;
-            isik.intensity = _isikSiddet * (0.85f + 0.45f * oran) * nabiz;
+            float gucCarpan = Mathf.Lerp(0.85f, 1.55f, oran) + 0.60f * gerilim + titreme;
+            isik.intensity = _isikSiddet * gucCarpan * nabiz;
+        }
+
+        private void TitresimGuncelle(DalgaSavasSimulasyonu sim, float gerilim)
+        {
+            Vector3 temelYer = ZeminYuksekligi.Yer(sim.JeneratorKonum);
+            if (gerilim <= 0f || OyuncuProfili.AzHareket)
+            {
+                _jenerator.position = temelYer;
+                if (_sahneYerHazir)
+                {
+                    if (sahneHalesi != null) sahneHalesi.localPosition = _haleTemelYer;
+                    if (isik != null) isik.transform.localPosition = _isikTemelYer;
+                }
+                _kivilcimSayac = 0f;
+                return;
+            }
+            float amp = 0.045f * gerilim;
+            float t = Time.time;
+            var sars = new Vector3(Mathf.Sin(t * 53f) * amp, Mathf.Cos(t * 41f) * amp * 0.4f, Mathf.Sin(t * 47f) * amp);
+            _jenerator.position = temelYer + sars;
+            if (_sahneYerHazir)
+            {
+                if (sahneHalesi != null) sahneHalesi.localPosition = _haleTemelYer + sars;
+                if (isik != null) isik.transform.localPosition = _isikTemelYer + sars;
+            }
+            if (VurusIsiklari.Aktif != null)
+            {
+                _kivilcimSayac -= Time.deltaTime;
+                if (_kivilcimSayac <= 0f)
+                {
+                    _kivilcimSayac = Random.Range(0.22f, 0.38f);
+                    VurusIsiklari.Aktif.KivilcimSac(temelYer + Vector3.up * 1.4f, Vector3.up * 1.5f, 3, DolumAltin, 2.8f, 0.028f);
+                }
+            }
         }
 
         // Model yuvası boşken kullanılan geçici siluet: pirinç taban, cam fanus, sıcak çekirdek, kapak.
@@ -242,10 +294,12 @@ namespace Glowbite.Sunum
             if (_kok == null) return;
 
             float oran = sim.JeneratorSarjOrani;
-            float nabiz = 1f + Mathf.Sin(Time.time * (sim.JeneratorUyandi ? 8f : 2.5f)) * 0.08f;
-            _cekirdek.localScale = Vector3.one * (0.30f + 0.24f * oran) * nabiz;
-            IsikGuncelle(sim.JeneratorTamamlandi ? 1f : oran, OyuncuProfili.AzHareket ? 1f : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f));
             bool suruyor = sim.JeneratorUyandi && !sim.JeneratorTamamlandi;
+            float gerilim = suruyor ? Mathf.InverseLerp(0.80f, 1.0f, oran) : 0f;
+            float nabiz = 1f + Mathf.Sin(Time.time * (sim.JeneratorUyandi ? Mathf.Lerp(8f, 14f, gerilim) : 2.5f)) * (0.08f + 0.05f * gerilim);
+            _cekirdek.localScale = Vector3.one * (0.30f + 0.24f * oran) * nabiz;
+            IsikGuncelle(sim.JeneratorTamamlandi ? 1f : oran, OyuncuProfili.AzHareket ? 1f : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f), gerilim);
+            TitresimGuncelle(sim, gerilim);
             DolumGuncelle(suruyor, oran, nabiz);
 
             if (sim.JeneratorTamamlandi)
@@ -471,6 +525,11 @@ namespace Glowbite.Sunum
 
         private void Temizle()
         {
+            if (_sahneYerHazir)
+            {
+                if (sahneHalesi != null) sahneHalesi.localPosition = _haleTemelYer;
+                if (isik != null) isik.transform.localPosition = _isikTemelYer;
+            }
             if (_kok == null) return;
             if (_jenerator != null) _jenerator.DOKill();
             foreach (Transform t in _kok.GetComponentsInChildren<Transform>(true)) t.DOKill();

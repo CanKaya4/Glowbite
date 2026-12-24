@@ -96,6 +96,7 @@ namespace Glowbite.Sunum
             if (ortamKaynak != null) ortamKaynak.volume = OrtamTabanSesi * Ayarlar.Muzik;
             if (efektKaynak != null) efektKaynak.volume = Ayarlar.Efekt;
             for (int i = 0; i < _kanal.Length; i++) if (_kanal[i] != null) _kanal[i].volume = _kanalSes[i] * Ayarlar.Efekt;
+            if (_jeneratorKaynak != null) _jeneratorKaynak.volume = _jeneratorSesOrani * Ayarlar.Efekt * (_jeneratorKisik ? 0.25f : 1f);
             _muzik.SesDuzeyiUygula();
         }
 
@@ -124,6 +125,7 @@ namespace Glowbite.Sunum
         /// <summary>Mira darbe aldı: alçalan tok gövde ve kısa kumaş çatırtısı.</summary>
         public void DarbeCal()
         {
+            if (Cal(ref darbeGercek)) return;
             if (_darbe.klipler == null) _darbe.klipler = new[] { Kaydet(SesSentezleyici.TokSes("MiraDarbesi", 0.26f, 150f, 46f, 15f, 0.45f, 0f)) };
             Cal(ref _darbe);
         }
@@ -131,6 +133,7 @@ namespace Glowbite.Sunum
         /// <summary>Kabuk'a isabet: diğer böceklerden ağır, metal tınılı tok zırh vuruşu.</summary>
         public void ZirhCal()
         {
+            if (Cal(ref zirhVurus)) return;
             if (_zirh.klipler == null)
             {
                 _zirh.klipler = new[]
@@ -145,6 +148,7 @@ namespace Glowbite.Sunum
 
         private void OnDestroy()
         {
+            if (_jeneratorKaynak != null) _jeneratorKaynak.Stop();
             _muzik.Durdur();
             UretilenKlipleriTemizle();
         }
@@ -163,6 +167,7 @@ namespace Glowbite.Sunum
         {
             if (agir)
             {
+                if (Cal(ref eldivenAgirGercek)) return;
                 EldivenCal(true);
                 return;
             }

@@ -7095,165 +7095,308 @@ MonoBehaviour:
   yagmurOrtam: {fileID: 8300000, guid: ec30545e451552341b009edd8c85eeaa, type: 3}
   igneAtis: {fileID: 8300000, guid: b20c6a4827cb7d74a8f365bd2a89956b, type: 3}
   isabetKirilma: {fileID: 8300000, guid: 19dba7e753fff4845bc84568716bf98d, type: 3}
-  pirincTik: {fileID: 8300000, guid: 4ca2152461b728a4da5a1c15a079e771, type: 3}
+  pirincTik: {fileID: 8300000, guid: 34c87ab68b2a4c54687af7c2bb96098d, type: 3}
   savurma:
     klipler:
-    - {fileID: 8300000, guid: dcfea926b46821e419fd7d41df61a034, type: 3}
-    - {fileID: 8300000, guid: ee427a7c1f26b90499fe755fa7eed554, type: 3}
-    - {fileID: 8300000, guid: 468e8b2dacaca9f438abe96176f64e6d, type: 3}
-    ses: 0.34
-    perde: 1
-    perdeOynama: 0.06
-    ara: 0.12
-    gecikme: 0.06
-    kesim: 0
-  cekicIsabet:
-    klipler:
-    - {fileID: 8300000, guid: 2fa7db799b4fa6d498fb9c54ed3ad376, type: 3}
-    - {fileID: 8300000, guid: 7cacab610c64a1946a3e346092f3a115, type: 3}
-    - {fileID: 8300000, guid: 36bb0af414d63df4b9b58cb20c099292, type: 3}
-    ses: 0.72
-    perde: 0.92
+    - {fileID: 8300000, guid: 4644f46e62461714186e0ddc4bb46eb2, type: 3}
+    - {fileID: 8300000, guid: be818801116095a4fb25d19097d31458, type: 3}
+    - {fileID: 8300000, guid: 1f4cf47a0c34c2c4e9de2015801c7344, type: 3}
+    ses: 0.58
+    perde: 0.78
     perdeOynama: 0.06
     ara: 0.1
+    gecikme: 0.04
+    kesim: 2400
+  cekicIsabet:
+    klipler:
+    - {fileID: 8300000, guid: d842f6b8151ca754ea2ce1fa54483a9d, type: 3}
+    - {fileID: 8300000, guid: fb9a744771be3404bb72b6eac3568570, type: 3}
+    - {fileID: 8300000, guid: 81851e112d2159c45ab9efeb36eb34e9, type: 3}
+    - {fileID: 8300000, guid: 70facfde7febc1249a66d4d7d6503195, type: 3}
+    ses: 0.72
+    perde: 0.9
+    perdeOynama: 0.06
+    ara: 0.08
     gecikme: 0
     kesim: 3200
   kabukCatirti:
     klipler:
-    - {fileID: 8300000, guid: 8076012d447c04744b9a103a45870ec7, type: 3}
-    - {fileID: 8300000, guid: 68b2b3615a3c61945a6373ff1063d51f, type: 3}
-    - {fileID: 8300000, guid: 8931043fef5b81b488df2cb5d2f61efa, type: 3}
-    ses: 0.26
-    perde: 1.25
+    - {fileID: 8300000, guid: 084a97785a351e74a8c7ce56dfd6cbf5, type: 3}
+    - {fileID: 8300000, guid: aaa146b8ac7644044aab92c1e88c47fd, type: 3}
+    - {fileID: 8300000, guid: f51b13971cb34394b92072fb5a80f288, type: 3}
+    ses: 0.3
+    perde: 1.22
     perdeOynama: 0.08
-    ara: 0.1
+    ara: 0.08
     gecikme: 0.012
-    kesim: 5200
+    kesim: 5000
   hafifIsabet:
     klipler:
-    - {fileID: 8300000, guid: bfe30cddf05091a44829c0faeb827e97, type: 3}
-    - {fileID: 8300000, guid: 5cb503ba682e21c48a6ba5775c0e32fb, type: 3}
-    - {fileID: 8300000, guid: da84ed028e9849f4dba9caf25b03554d, type: 3}
-    ses: 0.42
+    - {fileID: 8300000, guid: b803d29ad9feedd4cbf02e7fd7baaa2a, type: 3}
+    - {fileID: 8300000, guid: c1c2650847a4dd140aaed8286b10fbe1, type: 3}
+    - {fileID: 8300000, guid: 84e39f173afedb441b3e91e28d584115, type: 3}
+    - {fileID: 8300000, guid: d0f9ab9762b893148a3d581c67982956, type: 3}
+    - {fileID: 8300000, guid: 5e43e8adeca1ff540b19125873645643, type: 3}
+    ses: 0.52
     perde: 1
     perdeOynama: 0.08
-    ara: 0.07
+    ara: 0.05
     gecikme: 0
-    kesim: 3600
+    kesim: 4200
   yayAtis:
     klipler:
-    - {fileID: 8300000, guid: a31d3d19acf252a4989e16e695393b1e, type: 3}
-    - {fileID: 8300000, guid: f9cfc0e6ef7909a4fa3f8663ac5f3034, type: 3}
-    - {fileID: 8300000, guid: 0110fb898f1725d4f912d700578a874f, type: 3}
-    ses: 0.36
-    perde: 1
-    perdeOynama: 0.05
-    ara: 0.08
+    - {fileID: 8300000, guid: d7c8e57f8a8c3d240aae1a77bca9d980, type: 3}
+    - {fileID: 8300000, guid: a75ed72aaf83ad6428e0d091bd5c782b, type: 3}
+    ses: 0.44
+    perde: 1.16
+    perdeOynama: 0.06
+    ara: 0.06
     gecikme: 0
-    kesim: 5500
+    kesim: 4200
   igneAtisYeni:
     klipler:
-    - {fileID: 8300000, guid: a31d3d19acf252a4989e16e695393b1e, type: 3}
-    - {fileID: 8300000, guid: 0110fb898f1725d4f912d700578a874f, type: 3}
-    - {fileID: 8300000, guid: 1d8cc3c188ec572489b65bbcf098ddd1, type: 3}
-    ses: 0.28
-    perde: 1.12
-    perdeOynama: 0.05
-    ara: 0.08
+    - {fileID: 8300000, guid: 3fca799834fbab240a60ed33cfc863d2, type: 3}
+    - {fileID: 8300000, guid: 494f21c318c4cf24fbf918b064a76b0f, type: 3}
+    - {fileID: 8300000, guid: 89f8f205fce2a52478aa001cc92252cc, type: 3}
+    ses: 0.4
+    perde: 1.14
+    perdeOynama: 0.06
+    ara: 0.06
     gecikme: 0
-    kesim: 4800
+    kesim: 5200
   patlama:
     klipler:
-    - {fileID: 8300000, guid: 6c5db00a48ba30344b61e7aaf041db6b, type: 3}
-    - {fileID: 8300000, guid: 64ce0fe422c49da4687722b582eef8f0, type: 3}
-    ses: 0.82
-    perde: 1
+    - {fileID: 8300000, guid: 923b68a4489de93409ca0178df1d1b46, type: 3}
+    - {fileID: 8300000, guid: 03fd1ec8c386889499355dee465b90fe, type: 3}
+    ses: 0.78
+    perde: 0.96
     perdeOynama: 0.05
-    ara: 0.16
+    ara: 0.14
     gecikme: 0
     kesim: 0
   kasaCatirti:
     klipler:
-    - {fileID: 8300000, guid: e9c729b14f716d0499dfd6a94c088c83, type: 3}
-    - {fileID: 8300000, guid: 5d6344005c6f26f44b5484febd3ab9bc, type: 3}
-    - {fileID: 8300000, guid: 08f094aba1166eb4da6eddc1ebe09337, type: 3}
-    ses: 0.3
-    perde: 0.9
+    - {fileID: 8300000, guid: 018e97c552a2285489d5523b7ea618dd, type: 3}
+    - {fileID: 8300000, guid: eb45e5f4edcb1af4fb8c3c5ce73971d5, type: 3}
+    ses: 0.36
+    perde: 0.94
     perdeOynama: 0.06
-    ara: 0.16
+    ara: 0.14
     gecikme: 0.015
     kesim: 4000
   seviye:
     klipler:
-    - {fileID: 8300000, guid: b46570503514e2a4f8183e73714a8fa7, type: 3}
-    ses: 0.5
-    perde: 1.12
+    - {fileID: 8300000, guid: 57da1c7f4d1824e4a98ecd26c2706b3e, type: 3}
+    - {fileID: 8300000, guid: bf9734333082a3a409f01f9899d1542f, type: 3}
+    ses: 0.64
+    perde: 1
     perdeOynama: 0
-    ara: 0.4
+    ara: 0.3
     gecikme: 0
     kesim: 0
   tohumAtis:
     klipler:
-    - {fileID: 8300000, guid: bf46892104ead5c4588f1e4f5af4f287, type: 3}
-    - {fileID: 8300000, guid: 94bc08b870fef3f4e84afb3b0c93799a, type: 3}
-    - {fileID: 8300000, guid: cee426533588fb747a298145e0b90709, type: 3}
-    ses: 0.42
-    perde: 1.3
-    perdeOynama: 0.05
-    ara: 0.1
-    gecikme: 0
-    kesim: 4200
-  tohumIsabet:
-    klipler:
-    - {fileID: 8300000, guid: 94624c5f4be90db469ee4f79395f60c1, type: 3}
-    - {fileID: 8300000, guid: e51f32356f34cf14a994142c62aa9a86, type: 3}
-    ses: 0.34
-    perde: 1.55
-    perdeOynama: 0.08
-    ara: 0.07
-    gecikme: 0
-    kesim: 5200
-  yumruk:
-    klipler:
-    - {fileID: 8300000, guid: d9343da443a95d943ae1de5498fa0cec, type: 3}
-    - {fileID: 8300000, guid: 37bf8d3bc36ec094782d0ac0500f7197, type: 3}
-    - {fileID: 8300000, guid: b78d2a05f5aa21f4f942101b27903869, type: 3}
+    - {fileID: 8300000, guid: 712758b7665cd2543ae7568609763380, type: 3}
+    - {fileID: 8300000, guid: f96bc4689f6476e49967ed75684027df, type: 3}
+    - {fileID: 8300000, guid: 4f969d6ee8c6ccd47aa13035fe559e5b, type: 3}
     ses: 0.46
-    perde: 1.16
-    perdeOynama: 0.07
-    ara: 0.08
+    perde: 1.2
+    perdeOynama: 0.06
+    ara: 0.06
     gecikme: 0
     kesim: 3800
+  tohumIsabet:
+    klipler:
+    - {fileID: 8300000, guid: 7714035420147084dbde5ff35eb0c078, type: 3}
+    - {fileID: 8300000, guid: 03bddce22a9806a48862056b1e021198, type: 3}
+    ses: 0.42
+    perde: 1.35
+    perdeOynama: 0.06
+    ara: 0.06
+    gecikme: 0
+    kesim: 4400
+  yumruk:
+    klipler:
+    - {fileID: 8300000, guid: 59f9186d288215f48899c7de4397fc40, type: 3}
+    - {fileID: 8300000, guid: 3494d0e3f58c66048949a9eb5069f947, type: 3}
+    - {fileID: 8300000, guid: 8cc17b7706705fe408a6926ad15cfc26, type: 3}
+    ses: 0.54
+    perde: 1.18
+    perdeOynama: 0.07
+    ara: 0.06
+    gecikme: 0
+    kesim: 4200
   sarsinti:
     klipler:
-    - {fileID: 8300000, guid: de6d94fa6048f374d8655558871f7ea0, type: 3}
-    - {fileID: 8300000, guid: 4c1fba24b07fcb940a3cf36025621412, type: 3}
-    ses: 0.55
-    perde: 0.72
+    - {fileID: 8300000, guid: dbf41b471dbef594994b59b1c1046dba, type: 3}
+    - {fileID: 8300000, guid: dc8022f6824e94b408a65c2760e64aac, type: 3}
+    ses: 0.62
+    perde: 0.8
     perdeOynama: 0.05
-    ara: 0.3
-    gecikme: 0.03
-    kesim: 2600
+    ara: 0.25
+    gecikme: 0.02
+    kesim: 2800
   kapan:
     klipler:
-    - {fileID: 8300000, guid: 334db3ebd93812c48b16a7bdbf68a745, type: 3}
-    - {fileID: 8300000, guid: 3fe9351648df3d84492920491d2bb340, type: 3}
+    - {fileID: 8300000, guid: efb06af7c1ffa9b41b9731c3d60c4f75, type: 3}
+    - {fileID: 8300000, guid: 12dbe707e989d3a43af29ad3f51f1b5d, type: 3}
     ses: 0.6
-    perde: 0.7
-    perdeOynama: 0.04
-    ara: 0.3
+    perde: 0.76
+    perdeOynama: 0.05
+    ara: 0.24
     gecikme: 0
     kesim: 3600
   hucum:
     klipler:
-    - {fileID: 8300000, guid: dcfea926b46821e419fd7d41df61a034, type: 3}
-    - {fileID: 8300000, guid: 468e8b2dacaca9f438abe96176f64e6d, type: 3}
-    ses: 0.62
-    perde: 0.86
+    - {fileID: 8300000, guid: 950d01d263b5f3f498c66be37ce2633b, type: 3}
+    - {fileID: 8300000, guid: 5c0db8d6c4abb0949805ecd5c1803de7, type: 3}
+    ses: 0.64
+    perde: 0.92
+    perdeOynama: 0.05
+    ara: 0.18
+    gecikme: 0
+    kesim: 4200
+  kesifMuzik: {fileID: 0}
+  aksiyonMuzik: {fileID: 0}
+  muzikGecisSuresi: 1.6
+  muzikTabanSesi: 0.42
+  bocekOlum:
+    klipler:
+    - {fileID: 8300000, guid: 084a97785a351e74a8c7ce56dfd6cbf5, type: 3}
+    - {fileID: 8300000, guid: 156c8adeda7261f48bdc98a9aa377c34, type: 3}
+    - {fileID: 8300000, guid: 504f39eea4e4d7842917af2132898543, type: 3}
+    - {fileID: 8300000, guid: ab176393547c0b04f8f86d9ee9547593, type: 3}
+    - {fileID: 8300000, guid: fc74402f49c5d4445807a616af60207f, type: 3}
+    ses: 0.48
+    perde: 1.16
+    perdeOynama: 0.08
+    ara: 0.05
+    gecikme: 0
+    kesim: 4800
+  zirhVurus:
+    klipler:
+    - {fileID: 8300000, guid: 1087f8630017fd942bdd6713c5510b5c, type: 3}
+    - {fileID: 8300000, guid: 4014183eb3bb4f34cb36a5dbfa0b7fee, type: 3}
+    - {fileID: 8300000, guid: 44a58cf585e77af47af11be077d0eb5a, type: 3}
+    - {fileID: 8300000, guid: 1cbd803b8b0385a41812c5753bd4f089, type: 3}
+    - {fileID: 8300000, guid: 61285ce32e612f3408789b384376a33f, type: 3}
+    ses: 0.68
+    perde: 0.92
+    perdeOynama: 0.08
+    ara: 0.06
+    gecikme: 0
+    kesim: 3800
+  tufekIsabetGercek:
+    klipler:
+    - {fileID: 8300000, guid: db4cc360142f40848bf2a71fa85e4d92, type: 3}
+    - {fileID: 8300000, guid: deef87b13c8db7041b76bf9866f88e1d, type: 3}
+    - {fileID: 8300000, guid: 7132fc9320692834886ca40482067c5e, type: 3}
+    ses: 0.38
+    perde: 1.22
+    perdeOynama: 0.06
+    ara: 0.05
+    gecikme: 0
+    kesim: 4600
+  eldivenAgirGercek:
+    klipler:
+    - {fileID: 8300000, guid: 40fa2567871412742b61c2c3b45a81ca, type: 3}
+    - {fileID: 8300000, guid: 5be38d63f0280304b92303889ab057d5, type: 3}
+    - {fileID: 8300000, guid: d503de4d7ea499440ae3bcf645068378, type: 3}
+    ses: 0.76
+    perde: 1
+    perdeOynama: 0.06
+    ara: 0.08
+    gecikme: 0
+    kesim: 4400
+  xpKristalGercek:
+    klipler:
+    - {fileID: 8300000, guid: a4e405b0915b56341b6b3a7a832bfcb7, type: 3}
+    ses: 0.52
+    perde: 1
+    perdeOynama: 0
+    ara: 0.04
+    gecikme: 0
+    kesim: 0
+  kartAcilisGercek:
+    klipler:
+    - {fileID: 8300000, guid: d8714bc64b9d73c45920188102627263, type: 3}
+    - {fileID: 8300000, guid: fd4949d68c1d04a4c808eb4b06d55329, type: 3}
+    ses: 0.58
+    perde: 1
+    perdeOynama: 0
+    ara: 0.04
+    gecikme: 0
+    kesim: 0
+  kartSecimGercek:
+    klipler:
+    - {fileID: 8300000, guid: 4adc9632c5a24594c9b98cbeb925dea7, type: 3}
+    - {fileID: 8300000, guid: 849f9eede65e0954b9b0e1b16d3c2144, type: 3}
+    ses: 0.6
+    perde: 1
+    perdeOynama: 0.04
+    ara: 0.04
+    gecikme: 0
+    kesim: 0
+  jeneratorSarj:
+    klipler:
+    - {fileID: 8300000, guid: cb8111e285b08514ca7c25c4d1794fb9, type: 3}
+    - {fileID: 8300000, guid: 4c394a22a17eda5449a5edf0e82a7bf0, type: 3}
+    ses: 0.6
+    perde: 1
     perdeOynama: 0.04
     ara: 0.2
     gecikme: 0
+    kesim: 4500
+  jeneratorDongu: {fileID: 8300000, guid: 3da5b5e901635b84ca083005001ca8ae, type: 3}
+  kusatmaAkorGercek:
+    klipler:
+    - {fileID: 8300000, guid: 16140609e97ee804aaeb42b51f67eaf6, type: 3}
+    ses: 0.72
+    perde: 0.95
+    perdeOynama: 0
+    ara: 0.4
+    gecikme: 0
     kesim: 0
+  darbeGercek:
+    klipler:
+    - {fileID: 8300000, guid: b0d4653f9bc51e54aac3d4aea1400c00, type: 3}
+    - {fileID: 8300000, guid: 69dfa431a8878604ba0f720634e21ef5, type: 3}
+    - {fileID: 8300000, guid: d13601265946e77479189ecccdd5fb9e, type: 3}
+    ses: 0.88
+    perde: 0.82
+    perdeOynama: 0.06
+    ara: 0.12
+    gecikme: 0
+    kesim: 2200
+  kosucuUyariGercek:
+    klipler:
+    - {fileID: 8300000, guid: a77d821d0b0c604438a67b686f3625e5, type: 3}
+    - {fileID: 8300000, guid: 947062a2e98d40b4c8283acbc4fb9edc, type: 3}
+    - {fileID: 8300000, guid: 3b460246b0dff9b4eb9913f1bf7d5389, type: 3}
+    ses: 0.56
+    perde: 1.22
+    perdeOynama: 0.06
+    ara: 0.14
+    gecikme: 0
+    kesim: 5800
+  asitAtisGercek:
+    klipler:
+    - {fileID: 8300000, guid: 6f102e20b2f32124a8e0d028003aa92b, type: 3}
+    ses: 0.56
+    perde: 1.15
+    perdeOynama: 0.06
+    ara: 0.1
+    gecikme: 0
+    kesim: 4200
+  asitCarpmaGercek:
+    klipler:
+    - {fileID: 8300000, guid: 6f102e20b2f32124a8e0d028003aa92b, type: 3}
+    ses: 0.54
+    perde: 0.88
+    perdeOynama: 0.06
+    ara: 0.08
+    gecikme: 0
+    kesim: 3800
 --- !u!82 &571133853
 AudioSource:
   m_ObjectHideFlags: 0

@@ -33,6 +33,8 @@ namespace Glowbite.Sunum
         private LineRenderer[] _ok;
         private float _bosalmaKalan;
         private float _uyari = -1f;
+        private bool _kusatmaSuruyor;
+        private float _sarjOrani;
         private System.Action<Vector3> _kivilcim;
         private int _kivilcimSira;
         private static readonly float[] KivilcimYerleri = { 0.12f, 0.45f, 0.8f };
@@ -100,6 +102,8 @@ namespace Glowbite.Sunum
         public void Guncelle(DalgaSavasSimulasyonu sim)
         {
             _uyari = sim.BakirHatParliyor ? 1f - Mathf.Clamp01(sim.KusatmaKalan / sim.Sabitler.HatUyari) : -1f;
+            _kusatmaSuruyor = sim.KusatmaSuruyor || (sim.JeneratorUyandi && !sim.JeneratorTamamlandi);
+            _sarjOrani = sim.JeneratorSarjOrani;
             OkCiz(sim);
         }
 
@@ -110,6 +114,7 @@ namespace Glowbite.Sunum
             _kivilcimSira = 0;
             _bosalmaKalan = BosalmaSuresi;
             _uyari = -1f;
+            _kusatmaSuruyor = false;
             for (int i = 0; i < _ok.Length; i++) _ok[i].enabled = false;
         }
 
@@ -138,29 +143,39 @@ namespace Glowbite.Sunum
         {
             bool uyari = _uyari >= 0f;
             bool bosalma = _bosalmaKalan > 0f;
+            bool boruAkisi = _boruYolu != null && _kusatmaSuruyor && !bosalma;
+            float gerilim = Mathf.InverseLerp(0.80f, 1.0f, _sarjOrani);
             // Atım son saniyelere doğru hafifçe sıklaşır; hiçbir an düz sarı şeride dönmez.
-            float nabiz = !uyari || OyuncuProfili.AzHareket ? 0.5f : 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(4f, 11f, _uyari));
+            float nabiz = (!uyari && !boruAkisi) || OyuncuProfili.AzHareket
+                ? 0.5f
+                : 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(4f, 11f, uyari ? _uyari : _sarjOrani));
             float sonme = _bosalmaKalan / BosalmaSuresi;
-            // Kıvılcım uyarıda sürekli dolaşır, boşalmada bir kez hızla uca koşar.
-            float t = bosalma ? (BosalmaSuresi - _bosalmaKalan) / AkisSuresi : Mathf.Repeat(Time.time / AkisDongusu, 1f + KivilcimBoyu);
-            bool akis = bosalma ? t <= 1f + KivilcimBoyu : uyari && !OyuncuProfili.AzHareket;
+            float dongu = boruAkisi ? Mathf.Lerp(2.1f, 0.72f, _sarjOrani) : AkisDongusu;
+            float kuyrukBoy = boruAkisi ? 0.15f : KivilcimBoyu;
+            // Kıvılcım uyarıda ve kuşatmada sürekli akar, boşalmada bir kez hızla uca koşar.
+            float t = bosalma ? (BosalmaSuresi - _bosalmaKalan) / AkisSuresi : Mathf.Repeat(Time.time / dongu, 1f + kuyrukBoy);
+            bool akis = bosalma ? t <= 1f + KivilcimBoyu : (uyari || boruAkisi) && !OyuncuProfili.AzHareket;
+            float hatEn = boruAkisi ? HatGenislik * (1f + 0.25f * gerilim) : HatGenislik;
             for (int i = 0; i < _hatlar.Length; i++)
             {
-                _tel[i].enabled = uyari || bosalma;
+                _tel[i].enabled = uyari || bosalma || boruAkisi;
+                _tel[i].widthMultiplier = hatEn;
                 if (uyari) Boya(_tel[i], Color.Lerp(Amber, Safran, 0.35f * nabiz), 0.30f + 0.30f * _uyari + 0.15f * nabiz);
                 else if (bosalma) Boya(_tel[i], Color.Lerp(Amber, Kor, sonme), 0.9f * sonme);
+                else if (boruAkisi) Boya(_tel[i], Color.Lerp(Amber, Safran, 0.25f + 0.45f * _sarjOrani), Mathf.Lerp(0.15f, 0.58f, _sarjOrani) + 0.14f * nabiz * gerilim);
 
                 _uc[i].enabled = akis;
+                _uc[i].widthMultiplier = hatEn;
                 if (!akis) continue;
                 for (int k = 0; k < UcNokta; k++)
                 {
-                    float u = Mathf.Clamp01(t - KivilcimBoyu + KivilcimBoyu * k / (UcNokta - 1));
+                    float u = Mathf.Clamp01(t - kuyrukBoy + kuyrukBoy * k / (UcNokta - 1));
                     _uc[i].SetPosition(k, Nokta(i, u) + Vector3.up * 0.01f);
                 }
                 Color kuyruk = Amber;
                 kuyruk.a = 0f;
                 _uc[i].startColor = kuyruk;
-                _uc[i].endColor = Kor;
+                _uc[i].endColor = Color.Lerp(Safran, Kor, 0.55f + 0.45f * _sarjOrani);
             }
         }
 

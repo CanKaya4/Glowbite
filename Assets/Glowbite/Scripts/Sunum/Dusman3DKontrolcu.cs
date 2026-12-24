@@ -21,6 +21,8 @@ namespace Glowbite.Sunum
         /// <summary>Tür ritimli harita: ölüm, toz ve boşta kalma işareti türe göre ayrışır.</summary>
         [System.NonSerialized] public bool ritim;
         [System.NonSerialized] public DusmanTuru tur;
+        /// <summary>Kuşatma gerilimi (0..1): damar ve gözler daha agresif parlar, adım temposu gerginleşir.</summary>
+        [System.NonSerialized] public float kusatmaGerilimi;
         private float _olumSuresi = OlumSuresi, _olumDevrilme = OlumDevrilme;
         [Tooltip("Gövdenin adım ritmi: 1 normal; Kazıcı daha sık ve kısa basar.")]
         public float adimSikligi = 1f;
@@ -194,6 +196,7 @@ namespace Glowbite.Sunum
             _parlamaKalan = 0f;
             _tutmaKalan = 0f;
             _uyari = 0f;
+            kusatmaGerilimi = 0f;
             Parlama(0f);
             if (animator != null) animator.speed = 1f;
             if (animator != null && animator.isActiveAndEnabled && _hizVar)
@@ -261,7 +264,8 @@ namespace Glowbite.Sunum
             {
                 ParametreleriOku();
                 float adim = yuruyusHizi > 0f ? yuruyusHizi * temelOlcek.x : 0.448f * Mathf.Max(0.25f, temelOlcek.x) / 0.60f;
-                if (_yurumeHiziVar) animator.SetFloat(WalkSpeedHash, Mathf.Clamp(gercekHiz / adim, 0.15f, 3.5f));
+                float gerginTempo = 1f + 0.24f * kusatmaGerilimi;
+                if (_yurumeHiziVar) animator.SetFloat(WalkSpeedHash, Mathf.Clamp((gercekHiz / adim) * gerginTempo, 0.15f, 3.8f));
                 if (_hizVar) animator.SetFloat(SpeedHash, d.SaldiriHazirliyor ? 0f : Mathf.Clamp01(gercekHiz / 2.2f));
 
                 if (d.SaldiriHazirliyor && !_uyariAktifti && animator.HasState(0, WarnHash))
@@ -350,11 +354,13 @@ namespace Glowbite.Sunum
             float donusHizi = dt > 0.0001f ? Mathf.DeltaAngle(_oncekiAci, aci) / dt : 0f;
             _oncekiAci = aci;
             _donusEgim = Mathf.Lerp(_donusEgim, Mathf.Clamp(donusHizi / 240f, -1f, 1f) * DonusEgim * az, yumusak);
-            _adimFazi = Mathf.Repeat(_adimFazi + (5.5f + 5f * _egimHiz) * adimSikligi * dt, Mathf.PI * 2f);
+            float adimCarpani = 1f + 0.30f * kusatmaGerilimi;
+            float gerginGenlik = 1f + 0.22f * kusatmaGerilimi;
+            _adimFazi = Mathf.Repeat(_adimFazi + (5.5f + 5f * _egimHiz) * adimSikligi * adimCarpani * dt, Mathf.PI * 2f);
             float adimSalinim = Mathf.Sin(_adimFazi + _faz * Mathf.PI * 2f);
-            float yalpa = adimSalinim * AdimYalpa * _egimHiz * az;
+            float yalpa = adimSalinim * AdimYalpa * _egimHiz * az * gerginGenlik;
             // Her adımda bir yükselme: yalpanın iki katı sıklıkta, hep yukarı doğru.
-            float zipla = adimSalinim * adimSalinim * AdimZiplama * _egimHiz * az;
+            float zipla = adimSalinim * adimSalinim * AdimZiplama * _egimHiz * az * gerginGenlik;
 
             _model.rotation = yatma * transform.rotation * Quaternion.Euler(_hucum * HucumEgim + _egimHiz * YuruyusEgim * az - ger * GerilmeEgim, 0f, yalpa - _donusEgim) * _modelDonus;
             _model.localPosition = _modelKonum + Vector3.up * zipla - Vector3.forward * (ger * GerilmeGeri);
@@ -371,6 +377,11 @@ namespace Glowbite.Sunum
                 hedef = damarli ? Mathf.Lerp(0.35f, 1f, Mathf.Clamp01((DamarSonParlama - d.UyariKalan) / 0.12f)) : 0.55f + 0.45f * oran;
             }
             else if (damarli && d.Hucumda) hedef = 1f;
+            if (damarli && kusatmaGerilimi > 0.01f)
+            {
+                float ofke = Mathf.Lerp(0.28f, 0.62f, kusatmaGerilimi) * (0.82f + 0.18f * Mathf.Sin(Time.time * Mathf.Lerp(7f, 15f, kusatmaGerilimi) + _faz * 6.283f));
+                hedef = Mathf.Max(hedef, ofke);
+            }
             float yeni = Mathf.MoveTowards(_uyari, hedef, dt * (hedef > _uyari ? (damarli ? 14f : 6f) : 4f));
             if (Mathf.Approximately(yeni, _uyari)) return;
             _uyari = yeni;

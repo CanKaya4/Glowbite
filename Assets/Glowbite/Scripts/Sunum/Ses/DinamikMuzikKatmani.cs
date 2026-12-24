@@ -20,6 +20,8 @@ namespace Glowbite.Sunum
 
         public float Yogunluk => _yogunluk;
         public bool Aktif => (_kesif != null && _kesif.clip != null) || (_aksiyon != null && _aksiyon.clip != null);
+        public AudioClip KesifKlibi => _kesif != null ? _kesif.clip : null;
+        public AudioClip AksiyonKlibi => _aksiyon != null ? _aksiyon.clip : null;
 
         public void Baslat(Transform ebeveyn, AudioClip kesif, AudioClip aksiyon, float tabanSes, float gecisSuresi)
         {

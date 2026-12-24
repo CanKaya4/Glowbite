@@ -55,6 +55,16 @@ namespace Glowbite.Sunum
         };
 
         private float _acilisZamani;
+        private bool _seciliyor;
+        private Image _karartma;
+        private Color _karartmaRenk;
+        private Vector2[] _kartHedefPos;
+        private GameObject[] _shimmerKlip;
+        private RectTransform[] _shimmerSerit;
+        private Image[] _secimParlama;
+        private Texture2D _shimmerDoku;
+        private Sprite _shimmerSprite;
+        private Tween _kapatmaTween;
         private Image[] _pinZemin;
         private TMP_Text[] _pinYazi;
 
@@ -69,6 +79,12 @@ namespace Glowbite.Sunum
 
         private void Awake()
         {
+            Transform karartmaT = transform.Find("Karartma");
+            if (karartmaT != null && karartmaT.TryGetComponent(out _karartma))
+            {
+                _karartmaRenk = _karartma.color;
+            }
+            KartKatmanlariniKur();
             PinleriKur();
             for (int i = 0; i < kartlar.Length; i++)
             {
@@ -87,21 +103,42 @@ namespace Glowbite.Sunum
         private Sprite YolIkonu(int dal) =>
             yolIkonlari != null && dal < yolIkonlari.Length && yolIkonlari[dal] != null ? yolIkonlari[dal] : dalIkonlari[dal];
 
-        private bool Hazir => Time.unscaledTime - _acilisZamani >= SecimKorumaSn;
+        private bool Hazir => !_seciliyor && Time.unscaledTime - _acilisZamani >= SecimKorumaSn;
 
         public void Goster(DalgaSavasSimulasyonu sim, Action<int> kartAcildiSesi = null, float kartAraligi = 0.035f)
         {
+            _kapatmaTween?.Kill();
+            _kapatmaTween = null;
+            _seciliyor = false;
             gameObject.SetActive(true);
             _acilisZamani = Time.unscaledTime;
             IcerigiSigdir();
             seviyeBaslik.text = "SEVİYE " + sim.Seviye;
 
+            if (_karartma != null)
+            {
+                _karartma.DOKill();
+                Color bas = _karartmaRenk;
+                bas.a = 0f;
+                _karartma.color = bas;
+                _karartma.DOFade(_karartmaRenk.a, 0.20f).SetEase(Ease.OutQuad).SetUpdate(true);
+            }
+
+            bool az = OyuncuProfili.AzHareket;
             for (int i = 0; i < kartlar.Length; i++)
             {
                 SecimKarti k = kartlar[i];
-                Transform t = k.buton.transform;
-                t.DOKill();
+                var rt = (RectTransform)k.buton.transform;
+                rt.DOKill();
                 k.grup.DOKill();
+                if (_shimmerSerit != null && _shimmerSerit[i] != null) _shimmerSerit[i].DOKill();
+                if (_secimParlama != null && _secimParlama[i] != null)
+                {
+                    _secimParlama[i].DOKill();
+                    Color sp = _secimParlama[i].color;
+                    sp.a = 0f;
+                    _secimParlama[i].color = sp;
+                }
 
                 bool dolu = i < sim.SunulanKartlar.Count;
                 k.buton.gameObject.SetActive(dolu);
@@ -111,6 +148,7 @@ namespace Glowbite.Sunum
                 int dal = Mathf.Max(0, Array.IndexOf(DalKodlari, veri.Dal));
                 string ipucu = sim.EvrimIpucu(veri.Id);
                 bool birlesim = ipucu != null;
+                bool nadir = birlesim || sim.KurtarmaKartiMi(veri.Id) || sim.DalSeviyesi(veri.Dal) >= 2;
                 if (birlesim)
                 {
                     k.birlesimEtiketi.GetComponentInChildren<TMP_Text>(true).text = ipucu;
@@ -130,17 +168,84 @@ namespace Glowbite.Sunum
                 k.ikon.sprite = YolIkonu(dal);
 
                 k.buton.KorumayiSifirla();
-                t.localScale = Vector3.one * 0.88f;
+                Vector2 hedefPos = _kartHedefPos != null ? _kartHedefPos[i] : rt.anchoredPosition;
+                rt.anchoredPosition = hedefPos + new Vector2(0f, az ? -24f : -135f);
+                rt.localScale = Vector3.one * 0.90f;
                 k.grup.alpha = 0f;
                 float gecikme = i * kartAraligi;
                 int kartIdx = i;
-                Tween olcekTween = t.DOScale(1f, 0.14f).SetDelay(gecikme).SetEase(Ease.OutBack).SetUpdate(true);
+                rt.DOAnchorPos(hedefPos, 0.26f).SetDelay(gecikme).SetEase(Ease.OutBack, 1.35f).SetUpdate(true);
+                Tween olcekTween = rt.DOScale(1f, 0.24f).SetDelay(gecikme).SetEase(Ease.OutBack, 1.25f).SetUpdate(true);
                 if (kartAcildiSesi != null) olcekTween.OnStart(() => kartAcildiSesi(kartIdx));
-                k.grup.DOFade(1f, 0.12f).SetDelay(gecikme).SetUpdate(true);
+                k.grup.DOFade(1f, 0.16f).SetDelay(gecikme).SetUpdate(true);
+
+                if (_shimmerKlip != null && _shimmerKlip[i] != null)
+                {
+                    bool gosterShimmer = nadir && !az;
+                    _shimmerKlip[i].SetActive(gosterShimmer);
+                    if (gosterShimmer && _shimmerSerit[i] != null)
+                    {
+                        _shimmerSerit[i].anchoredPosition = new Vector2(-640f, 0f);
+                        DOTween.Sequence()
+                            .SetTarget(_shimmerSerit[i])
+                            .SetUpdate(true)
+                            .AppendInterval(gecikme + 0.18f)
+                            .Append(_shimmerSerit[i].DOAnchorPosX(640f, 2.3f).SetEase(Ease.InOutSine))
+                            .AppendInterval(0.7f)
+                            .SetLoops(-1, LoopType.Restart);
+                    }
+                }
             }
 
             PinleriGuncelle(sim);
             YenileGuncelle(sim);
+        }
+
+        /// <summary>Seçilen kart kısa bir altın parlamayla büyüyüp kapanırken diğer ikisi hızla solar.</summary>
+        public void SecimleGizle(int secilenIdx)
+        {
+            if (_seciliyor) return;
+            _seciliyor = true;
+            _kapatmaTween?.Kill();
+
+            if (_karartma != null)
+            {
+                _karartma.DOKill();
+                _karartma.DOFade(0f, 0.19f).SetEase(Ease.OutQuad).SetUpdate(true);
+            }
+
+            for (int i = 0; i < kartlar.Length; i++)
+            {
+                SecimKarti k = kartlar[i];
+                if (k.buton == null || !k.buton.gameObject.activeSelf) continue;
+                var rt = (RectTransform)k.buton.transform;
+                rt.DOKill();
+                k.grup.DOKill();
+                if (_shimmerSerit != null && _shimmerSerit[i] != null) _shimmerSerit[i].DOKill();
+
+                if (i == secilenIdx)
+                {
+                    if (_secimParlama != null && _secimParlama[i] != null)
+                    {
+                        Image p = _secimParlama[i];
+                        p.DOKill();
+                        DOTween.Sequence()
+                            .SetTarget(p)
+                            .SetUpdate(true)
+                            .Append(p.DOFade(0.55f, 0.06f).SetEase(Ease.OutQuad))
+                            .Append(p.DOFade(0f, 0.12f).SetEase(Ease.InQuad));
+                    }
+                    rt.DOScale(1.07f, 0.08f).SetEase(Ease.OutQuad).SetUpdate(true);
+                    k.grup.DOFade(0f, 0.12f).SetDelay(0.07f).SetEase(Ease.InQuad).SetUpdate(true);
+                }
+                else
+                {
+                    rt.DOScale(0.93f, 0.11f).SetEase(Ease.InQuad).SetUpdate(true);
+                    k.grup.DOFade(0f, 0.11f).SetEase(Ease.InQuad).SetUpdate(true);
+                }
+            }
+
+            _kapatmaTween = DOVirtual.DelayedCall(0.20f, Gizle, false).SetUpdate(true);
         }
 
         /// <summary>Sabit yolun kartları dolu rozet taşır; ilk karttan önce rozet görünmez.</summary>
@@ -153,6 +258,76 @@ namespace Glowbite.Sunum
                 _pinZemin[i].color = sabit ? PinDoluZemin : PinBosZemin;
                 _pinYazi[i].color = sabit ? PinDoluYazi : PinBosYazi;
                 _pinYazi[i].text = sabit ? "SABİT" : "SABİTLE";
+            }
+        }
+
+        private void KartKatmanlariniKur()
+        {
+            _kartHedefPos = new Vector2[kartlar.Length];
+            _shimmerKlip = new GameObject[kartlar.Length];
+            _shimmerSerit = new RectTransform[kartlar.Length];
+            _secimParlama = new Image[kartlar.Length];
+
+            _shimmerDoku = new Texture2D(32, 4, TextureFormat.RGBA32, false)
+            {
+                name = "AltinShimmerDoku",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            for (int x = 0; x < 32; x++)
+            {
+                float u = (x + 0.5f) / 32f;
+                float a = Mathf.Sin(u * Mathf.PI);
+                a *= a;
+                Color c = new Color(1f, 0.894f, 0.518f, a * 0.34f);
+                for (int y = 0; y < 4; y++) _shimmerDoku.SetPixel(x, y, c);
+            }
+            _shimmerDoku.Apply(false, true);
+            _shimmerSprite = Sprite.Create(_shimmerDoku, new Rect(0f, 0f, 32f, 4f), new Vector2(0.5f, 0.5f), 100f);
+
+            for (int i = 0; i < kartlar.Length; i++)
+            {
+                var rt = (RectTransform)kartlar[i].buton.transform;
+                _kartHedefPos[i] = rt.anchoredPosition;
+
+                // Altın shimmer maskeli katmanı
+                var klipGo = new GameObject("AltinYansimaKlip", typeof(RectTransform), typeof(RectMask2D));
+                klipGo.layer = rt.gameObject.layer;
+                var klipRt = (RectTransform)klipGo.transform;
+                klipRt.SetParent(rt, false);
+                klipRt.anchorMin = Vector2.zero;
+                klipRt.anchorMax = Vector2.one;
+                klipRt.offsetMin = new Vector2(6f, 6f);
+                klipRt.offsetMax = new Vector2(-6f, -6f);
+
+                var seritGo = new GameObject("AltinSerit", typeof(RectTransform), typeof(Image));
+                seritGo.layer = rt.gameObject.layer;
+                var seritRt = (RectTransform)seritGo.transform;
+                seritRt.SetParent(klipRt, false);
+                seritRt.anchorMin = seritRt.anchorMax = seritRt.pivot = new Vector2(0.5f, 0.5f);
+                seritRt.sizeDelta = new Vector2(220f, 620f);
+                seritRt.localRotation = Quaternion.Euler(0f, 0f, -22f);
+                var seritImg = seritGo.GetComponent<Image>();
+                seritImg.sprite = _shimmerSprite;
+                seritImg.raycastTarget = false;
+                klipGo.SetActive(false);
+
+                _shimmerKlip[i] = klipGo;
+                _shimmerSerit[i] = seritRt;
+
+                // Seçim anında kısa sıcak parlama katmanı
+                var parlamaGo = new GameObject("SecimParlama", typeof(RectTransform), typeof(Image));
+                parlamaGo.layer = rt.gameObject.layer;
+                var parlamaRt = (RectTransform)parlamaGo.transform;
+                parlamaRt.SetParent(rt, false);
+                parlamaRt.anchorMin = Vector2.zero;
+                parlamaRt.anchorMax = Vector2.one;
+                parlamaRt.offsetMin = Vector2.zero;
+                parlamaRt.offsetMax = Vector2.zero;
+                var parlamaImg = parlamaGo.GetComponent<Image>();
+                parlamaImg.color = new Color(1f, 0.90f, 0.56f, 0f);
+                parlamaImg.raycastTarget = false;
+                _secimParlama[i] = parlamaImg;
             }
         }
 
@@ -205,10 +380,26 @@ namespace Glowbite.Sunum
 
         public void Gizle()
         {
+            _kapatmaTween?.Kill();
+            _kapatmaTween = null;
+            _seciliyor = false;
+            if (_karartma != null)
+            {
+                _karartma.DOKill();
+                _karartma.color = _karartmaRenk;
+            }
             for (int i = 0; i < kartlar.Length; i++)
             {
-                if (kartlar[i].buton != null) kartlar[i].buton.transform.DOKill();
+                if (kartlar[i].buton != null)
+                {
+                    var rt = (RectTransform)kartlar[i].buton.transform;
+                    rt.DOKill();
+                    if (_kartHedefPos != null) rt.anchoredPosition = _kartHedefPos[i];
+                }
                 if (kartlar[i].grup != null) kartlar[i].grup.DOKill();
+                if (_shimmerSerit != null && _shimmerSerit[i] != null) _shimmerSerit[i].DOKill();
+                if (_shimmerKlip != null && _shimmerKlip[i] != null) _shimmerKlip[i].SetActive(false);
+                if (_secimParlama != null && _secimParlama[i] != null) _secimParlama[i].DOKill();
             }
             gameObject.SetActive(false);
         }
@@ -232,6 +423,22 @@ namespace Glowbite.Sunum
             float yukseklik = ((RectTransform)transform).rect.height;
             float olcek = yukseklik > 1f ? Mathf.Min(1f, yukseklik / icerik.sizeDelta.y) : 1f;
             icerik.localScale = Vector3.one * olcek;
+        }
+
+        private void OnDestroy()
+        {
+            _kapatmaTween?.Kill();
+            if (_karartma != null) _karartma.DOKill();
+            if (_shimmerSerit != null)
+            {
+                for (int i = 0; i < _shimmerSerit.Length; i++) if (_shimmerSerit[i] != null) _shimmerSerit[i].DOKill();
+            }
+            if (_secimParlama != null)
+            {
+                for (int i = 0; i < _secimParlama.Length; i++) if (_secimParlama[i] != null) _secimParlama[i].DOKill();
+            }
+            if (_shimmerSprite != null) Destroy(_shimmerSprite);
+            if (_shimmerDoku != null) Destroy(_shimmerDoku);
         }
     }
 }

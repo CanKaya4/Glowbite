@@ -88,6 +88,8 @@ namespace Glowbite.Sunum
         private const float OrmanKartAraligi = 0.06f;
         private float _durma;
         private float _seviyeAgirCekimKalan;
+        private Vector3 _xpBarTemelOlcek;
+        private bool _xpBarOlcekHazir;
         private bool OrmanCilasi => _sim != null && _sim.Harita != null && _sim.Harita.KeskinHareket;
         private readonly HashSet<int> _buKareOlenler = new HashSet<int>();
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
@@ -211,6 +213,12 @@ namespace Glowbite.Sunum
             _durma = 0f;
             _seviyeAgirCekimKalan = 0f;
             _buKareOlenler.Clear();
+            if (_xpBarOlcekHazir && xpBarDolgu != null)
+            {
+                Transform bar = xpBarDolgu.transform.parent != null ? xpBarDolgu.transform.parent : xpBarDolgu.transform;
+                bar.DOKill();
+                bar.localScale = _xpBarTemelOlcek;
+            }
             AnimasyonHizlariAyarla(1f);
             ses?.KosuSifirla();
             _damlalar.Temizle();
@@ -448,6 +456,11 @@ namespace Glowbite.Sunum
             if (OrmanCilasi && _hasarDarbesi != null)
             {
                 _hasarDarbesi.DusukCanAyarla(_sim.Durum == SavasDurumu.DevamEdiyor && _sim.OyuncuMaxCan > 0 && _sim.OyuncuCan * 4 < _sim.OyuncuMaxCan);
+            }
+            if (OrmanCilasi)
+            {
+                bool sarjAktif = _sim.Durum == SavasDurumu.DevamEdiyor && !_sim.Duraklatildi && _sim.JeneratorUyandi && !_sim.JeneratorTamamlandi;
+                ses?.JeneratorSarjGuncelle(sarjAktif, _sim.JeneratorSarjOrani);
             }
             HudGuncelle();
         }
@@ -849,6 +862,10 @@ namespace Glowbite.Sunum
                             ses?.ZirhCal();
                             kamera?.Sars(0.16f, 0.14f);
                         }
+                        else if (OrmanCilasi)
+                        {
+                            ses?.BocekOlumCal();
+                        }
                         Vector3 itme = new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y).normalized;
                         olu.Ol(itme);
                         // Öldürücü vuruşta gövde önce kısa an donar, sonra devrilir.
@@ -918,6 +935,11 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.XpToplandı:
                     ses?.XpToplaCal();
+                    if (OrmanCilasi)
+                    {
+                        isiklar?.XpEmilimParlamasi(ZeminYuksekligi.Yer(_sim.OyuncuKonum));
+                        XpBarNabiz();
+                    }
                     break;
 
                 case DalgaOlayTuru.KaziciCikti:
@@ -952,10 +974,12 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.JeneratorSarjBasladi:
                     kamera?.Sars(0.14f, 0.18f);
                     vfx?.BakirKivilcim(ZeminYuksekligi.Yer(o.Hedef, 0.3f));
+                    if (OrmanCilasi) ses?.JeneratorSarjBasladiCal();
                     if (_sim.KusatmaSuruyor) BannerGoster($"KUŞATMA  •  {o.Deger / 1000} SN DAYAN", BannerMercan);
                     break;
 
                 case DalgaOlayTuru.JeneratorTamamlandi:
+                    ses?.JeneratorSarjGuncelle(false, 0f);
                     jenerator?.Guncelle(_sim);
                     if (mimari != null) mimari.Aydinlat(0.7f);
                     kamera?.Sars(0.3f, 0.25f);
@@ -964,7 +988,7 @@ namespace Glowbite.Sunum
                     if (OrmanCilasi)
                     {
                         _hasarDarbesi?.RahatlamaParlamasi();
-                        isiklar?.KusatmaParlamasi(ZeminYuksekligi.Yer(o.Hedef));
+                        isiklar?.KusatmaParlamasi(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.SokYaricap);
                         ses?.KusatmaTamamAkorCal();
                     }
                     else ses?.PatlamaCal();
@@ -984,6 +1008,7 @@ namespace Glowbite.Sunum
                     if (OrmanCilasi)
                     {
                         isiklar?.SeviyeHalkasi(ZeminYuksekligi.Yer(_sim.OyuncuKonum));
+                        _hasarDarbesi?.SeviyeParlamasi();
                         girisKontrolcu?.Sifirla();
                         _seviyeAgirCekimKalan = SeviyeAgirCekimSuresi;
                     }
@@ -1077,6 +1102,7 @@ namespace Glowbite.Sunum
                     }
                     _dusmanObjeleri[d.Id] = k;
                 }
+                k.kusatmaGerilimi = (OrmanCilasi && _sim.KusatmaSuruyor) ? Mathf.Lerp(0.35f, 1f, _sim.JeneratorSarjOrani) : 0f;
                 k.DurumUygula(d, dt);
                 if (k.boss != null) k.boss.Guncelle(d);
             }
@@ -1121,7 +1147,7 @@ namespace Glowbite.Sunum
                 var yer = ZeminYuksekligi.Yer(x.Konum);
                 if (!_xpObjeleri.TryGetValue(x.Id, out XpKristalGorunumu kristal) || kristal == null)
                 {
-                    kristal = vfx != null ? vfx.XpKristaliOlustur(yer) : null;
+                    kristal = vfx != null ? vfx.XpKristaliOlustur(yer, OrmanCilasi) : null;
                     if (kristal != null) _xpObjeleri[x.Id] = kristal;
                 }
                 else kristal.Guncelle(yer, x.Miknatisli, ZeminYuksekligi.Yer(_sim.OyuncuKonum), OrmanCilasi, dt);
@@ -1177,11 +1203,35 @@ namespace Glowbite.Sunum
             else kartGorunumu.Goster(_sim);
         }
 
+        private void XpBarNabiz()
+        {
+            if (xpBarDolgu == null) return;
+            Transform bar = xpBarDolgu.transform.parent != null ? xpBarDolgu.transform.parent : xpBarDolgu.transform;
+            if (!_xpBarOlcekHazir)
+            {
+                _xpBarTemelOlcek = bar.localScale;
+                _xpBarOlcekHazir = true;
+            }
+            float carpan = OyuncuProfili.AzHareket ? 1.02f : 1.06f;
+            bar.DOKill();
+            bar.localScale = _xpBarTemelOlcek;
+            bar.DOScale(_xpBarTemelOlcek * carpan, 0.055f).SetEase(Ease.OutQuad).SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    if (bar != null) bar.DOScale(_xpBarTemelOlcek, 0.12f).SetEase(Ease.InOutQuad).SetUpdate(true);
+                });
+        }
+
         private void KartSecildi(int index)
         {
             if (_sim.Durum != SavasDurumu.KartSecimi || index < 0 || index >= _sim.SunulanKartlar.Count) return;
+            ses?.KartSecimCal();
             _sim.KartSec(_sim.SunulanKartlar[index].Id);
-            if (_sim.Durum == SavasDurumu.DevamEdiyor && kartGorunumu != null) kartGorunumu.Gizle();
+            if (_sim.Durum == SavasDurumu.DevamEdiyor && kartGorunumu != null)
+            {
+                if (OrmanCilasi) kartGorunumu.SecimleGizle(index);
+                else kartGorunumu.Gizle();
+            }
             HudGuncelle();
         }
 

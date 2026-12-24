@@ -217,23 +217,51 @@ namespace Glowbite.Sunum
             Dalga(merkez, yon.sqrMagnitude > 0.0001f ? yon.normalized : Vector3.forward, aci, yaricap, sure, en, renk, hale, gecikme);
         }
 
-        /// <summary>Seviye atlama: Mira'dan dışa açılan ince altın halka ve sıcak kıvılcımlar.</summary>
+        /// <summary>XP kristali Mira'ya ulaştığında çok kısa nane emilim parıltısı.</summary>
+        public void XpEmilimParlamasi(Vector3 mira)
+        {
+            Vector3 p = mira + Vector3.up * 0.85f;
+            Parla(p, new Color(0.45f, 1.9f, 1.45f, 0.56f), 0.95f, 0.15f);
+            KivilcimSac(p, Vector3.up * 0.5f, 4, Camgobegi, 2.2f, 0.020f);
+        }
+
+        /// <summary>Seviye atlama: Mira'dan dışa açılan ince altın halka, yukarı uzanan altın ışık sütunu ve sıcak kıvılcımlar.</summary>
         public void SeviyeHalkasi(Vector3 mira)
         {
             Vector3 p = mira + Vector3.up * 0.55f;
             Dalga(mira, Vector3.forward, 360f, 3.6f, 0.34f, 0.048f, Altin, AltinHale, 0f, 0.10f);
             Dalga(mira, Vector3.forward, 360f, 2.4f, 0.28f, 0.026f, Camgobegi, AltinHale, 0.06f, 0.12f);
+            AltinSutun(mira);
             Parla(p, new Color(1.9f, 1.55f, 0.72f, 0.68f), 1.35f, 0.18f);
             KivilcimSac(p, Vector3.up * 0.8f, 14, Altin, 4.6f, 0.032f);
         }
 
-        /// <summary>Kuşatma tamamlanınca genişleyen yumuşak rahatlatıcı altın-nane halka.</summary>
-        public void KusatmaParlamasi(Vector3 merkez)
+        private void AltinSutun(Vector3 mira)
         {
-            Vector3 p = merkez + Vector3.up * 0.45f;
-            Dalga(merkez, Vector3.forward, 360f, 4.8f, 0.52f, 0.055f, Yosun, AltinHale, 0f, 0.12f);
-            Dalga(merkez, Vector3.forward, 360f, 3.2f, 0.42f, 0.032f, Altin, YosunHale, 0.08f, 0.14f);
-            Parla(p, new Color(1.35f, 1.85f, 1.15f, 0.55f), 2.1f, 0.36f);
+            const int n = 8;
+            Serit dis = Yeni(n, 0.35f, 0.42f, 0.26f, 0.08f, Altin, Altin * 0.65f, 2.6f, AltinHale);
+            dis.Supurme = 0.11f;
+            Serit cekirdek = Yeni(n, 0.32f, 0.15f, 0.09f, 0.02f, new Color(2.0f, 1.9f, 1.35f), Altin, 0f, default);
+            cekirdek.Supurme = 0.10f;
+            for (int i = 0; i < n; i++)
+            {
+                float y = Mathf.Lerp(0.05f, 5.8f, i / (float)(n - 1));
+                Vector3 q = mira + Vector3.up * y;
+                dis.Yol[i] = q;
+                cekirdek.Yol[i] = q;
+            }
+        }
+
+        /// <summary>Kuşatma %100 tamamlanınca jeneratörden dışa yayılan temiz, geniş altın şok dalgası.</summary>
+        public void KusatmaParlamasi(Vector3 merkez, float yaricap = 7.5f)
+        {
+            float disCap = Mathf.Max(6.5f, yaricap);
+            float icCap = Mathf.Max(4.2f, yaricap * 0.68f);
+            Vector3 p = merkez + Vector3.up * 0.55f;
+            Dalga(merkez, Vector3.forward, 360f, disCap, 0.58f, 0.082f, Altin, AltinHale, 0f, 0.08f);
+            Dalga(merkez, Vector3.forward, 360f, icCap, 0.46f, 0.044f, new Color(2.0f, 1.85f, 1.15f), AltinHale, 0.06f, 0.10f);
+            Parla(p, new Color(1.9f, 1.65f, 0.85f, 0.62f), 2.8f, 0.40f);
+            KivilcimSac(p, Vector3.up * 0.9f, 20, Altin, 5.4f, 0.036f);
             YaprakSac(p, Vector3.up * 0.6f, 10, 2.8f, 0.04f);
         }
 

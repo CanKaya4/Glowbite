@@ -13,8 +13,27 @@ namespace Glowbite.Sunum
         private const float XpKomboPenceresi = 1.2f;
         private static readonly int[] XpYarimTonlar = { 0, 2, 4, 5, 7, 9, 11, 12 };
 
+        [Header("Gerçek CC0 SFX (Assets/Glowbite/Ses/Sfx)")]
+        [SerializeField] private SesGrubu bocekOlum;
+        [SerializeField] private SesGrubu zirhVurus;
+        [SerializeField] private SesGrubu tufekIsabetGercek;
+        [SerializeField] private SesGrubu eldivenAgirGercek;
+        [SerializeField] private SesGrubu xpKristalGercek;
+        [SerializeField] private SesGrubu kartAcilisGercek;
+        [SerializeField] private SesGrubu kartSecimGercek;
+        [SerializeField] private SesGrubu jeneratorSarj;
+        [SerializeField] private AudioClip jeneratorDongu;
+        [SerializeField] private SesGrubu kusatmaAkorGercek;
+        [SerializeField] private SesGrubu darbeGercek;
+        [SerializeField] private SesGrubu kosucuUyariGercek;
+        [SerializeField] private SesGrubu asitAtisGercek;
+        [SerializeField] private SesGrubu asitCarpmaGercek;
+
         private readonly DinamikMuzikKatmani _muzik = new DinamikMuzikKatmani();
         private readonly List<AudioClip> _uretilenKlipler = new List<AudioClip>(24);
+        private AudioSource _jeneratorKaynak;
+        private bool _jeneratorKisik;
+        private float _jeneratorSesOrani;
 
         private SesGrubu _kosucuUyari = new SesGrubu { ses = 0.58f, perde = 1f, perdeOynama = 0f, ara = 0.14f };
         private SesGrubu _asitAtis = new SesGrubu { ses = 0.54f, perde = 1f, perdeOynama = 0f, ara = 0.10f };
@@ -40,6 +59,9 @@ namespace Glowbite.Sunum
         {
             _xpKomboAdim = 0;
             _sonXpZamani = -10f;
+            _jeneratorKisik = false;
+            _jeneratorSesOrani = 0f;
+            if (_jeneratorKaynak != null) _jeneratorKaynak.Stop();
             _muzik.YogunlukAyarla(0f);
             _muzik.KisikAyarla(false);
         }
@@ -47,23 +69,27 @@ namespace Glowbite.Sunum
         /// <summary>XP kristali toplandı: 1,2 sn içinde ardışık toplamalarda perde +1 oktava kadar kademeli yükselir.</summary>
         public void XpToplaCal()
         {
-            if (_xpKristal.klipler == null)
+            bool gercekVar = xpKristalGercek.klipler != null && xpKristalGercek.klipler.Length > 0;
+            if (!gercekVar && _xpKristal.klipler == null)
             {
                 _xpKristal.klipler = new[] { Kaydet(SesSentezleyici.XpKristal()) };
             }
             float simdi = Time.unscaledTime;
-            if (simdi - _xpKristal.SonCalis < AntiSpamArasi && _xpKristal.SonCalis > 0f) return;
+            float sonCalis = gercekVar ? xpKristalGercek.SonCalis : _xpKristal.SonCalis;
+            if (simdi - sonCalis < AntiSpamArasi && sonCalis > 0f) return;
 
             if (simdi - _sonXpZamani > XpKomboPenceresi) _xpKomboAdim = 0;
-            float perde = Mathf.Pow(2f, XpYarimTonlar[_xpKomboAdim] / 12f);
+            float perde = Mathf.Pow(2f, XpYarimTonlar[_xpKomboAdim] / 12f) * Random.Range(0.985f, 1.015f);
             _sonXpZamani = simdi;
             _xpKomboAdim = (_xpKomboAdim + 1) % XpYarimTonlar.Length;
+            if (gercekVar && Cal(ref xpKristalGercek, perde)) return;
             Cal(ref _xpKristal, perde);
         }
 
         /// <summary>Koşucu: tam 0,35 sn yukarı tırmanan uyarı tıslaması.</summary>
         public void KosucuUyariCal()
         {
+            if (Cal(ref kosucuUyariGercek)) return;
             if (_kosucuUyari.klipler == null)
             {
                 _kosucuUyari.klipler = new[]
@@ -78,6 +104,7 @@ namespace Glowbite.Sunum
         /// <summary>Tüküren: ıslak köpüklü asit atışı.</summary>
         public void AsitAtisCal()
         {
+            if (Cal(ref asitAtisGercek)) return;
             if (_asitAtis.klipler == null)
             {
                 _asitAtis.klipler = new[]
@@ -92,6 +119,7 @@ namespace Glowbite.Sunum
         /// <summary>Tüküren: asit damlası yere düştü.</summary>
         public void AsitCarpmaCal()
         {
+            if (Cal(ref asitCarpmaGercek)) return;
             if (_asitCarpma.klipler == null)
             {
                 _asitCarpma.klipler = new[]
@@ -129,6 +157,7 @@ namespace Glowbite.Sunum
 
         public void TufekIsabetCal()
         {
+            if (Cal(ref tufekIsabetGercek)) return;
             if (_tufekIsabet.klipler == null)
             {
                 _tufekIsabet.klipler = new[]
@@ -140,20 +169,71 @@ namespace Glowbite.Sunum
             Cal(ref _tufekIsabet);
         }
 
+        /// <summary>Böcek ölümü: kısa çıtır kabuk dağılma sesi.</summary>
+        public void BocekOlumCal()
+        {
+            if (!Cal(ref bocekOlum)) Cal(ref kabukCatirti);
+        }
+
         /// <summary>Seviye kartı açılışı: 3 kart 0,06 sn arayla hafif yükselen tok sesle açılır.</summary>
         public void KartAcilisCal(int kartIndeks)
         {
+            float perde = (0.96f + kartIndeks * 0.045f) * Random.Range(0.97f, 1.03f);
+            if (Cal(ref kartAcilisGercek, perde)) return;
             if (_kartAcilis.klipler == null)
             {
                 _kartAcilis.klipler = new[] { Kaydet(SesSentezleyici.KartAcilis()) };
             }
-            float perde = (0.96f + kartIndeks * 0.045f) * Random.Range(0.97f, 1.03f);
             Cal(ref _kartAcilis, perde);
         }
 
-        /// <summary>Kuşatma tamamlanınca kısa rahatlatıcı akor.</summary>
+        /// <summary>Seviye kartı seçildiğinde tok onay sesi.</summary>
+        public void KartSecimCal()
+        {
+            if (!Cal(ref kartSecimGercek)) UiTikCal();
+        }
+
+        /// <summary>Jeneratör şarjı başladığında enerji uyanış sesi.</summary>
+        public void JeneratorSarjBasladiCal()
+        {
+            Cal(ref jeneratorSarj);
+        }
+
+        /// <summary>Jeneratör şarjı boyunca (%0 -> %100) yükselen enerji akışı uğultusu.</summary>
+        public void JeneratorSarjGuncelle(bool aktif, float oran)
+        {
+            if (jeneratorDongu == null) return;
+            if (!aktif)
+            {
+                _jeneratorSesOrani = 0f;
+                if (_jeneratorKaynak != null && _jeneratorKaynak.isPlaying) _jeneratorKaynak.Stop();
+                return;
+            }
+            if (_jeneratorKaynak == null)
+            {
+                var go = new GameObject("JeneratorEnerji");
+                go.transform.SetParent(transform, false);
+                _jeneratorKaynak = go.AddComponent<AudioSource>();
+                _jeneratorKaynak.clip = jeneratorDongu;
+                _jeneratorKaynak.loop = true;
+                _jeneratorKaynak.playOnAwake = false;
+                _jeneratorKaynak.spatialBlend = 0f;
+            }
+            float t = Mathf.Clamp01(oran);
+            _jeneratorSesOrani = Mathf.Lerp(0.08f, 0.24f, t) * (t > 0.8f ? 1.25f : 1f);
+            _jeneratorKaynak.volume = _jeneratorSesOrani * Ayarlar.Efekt * (_jeneratorKisik ? 0.25f : 1f);
+            _jeneratorKaynak.pitch = Mathf.Lerp(0.85f, 1.32f, t);
+            if (!_jeneratorKaynak.isPlaying) _jeneratorKaynak.Play();
+        }
+
+        /// <summary>Kuşatma tamamlanınca kısa rahatlatıcı akor ve jeneratör tamamlanma tınısı.</summary>
         public void KusatmaTamamAkorCal()
         {
+            if (Cal(ref kusatmaAkorGercek, 1f))
+            {
+                Cal(ref jeneratorSarj, 1.15f);
+                return;
+            }
             if (_kusatmaAkor.klipler == null)
             {
                 _kusatmaAkor.klipler = new[] { Kaydet(SesSentezleyici.KusatmaAkor()) };
@@ -164,8 +244,13 @@ namespace Glowbite.Sunum
         /// <summary>Dinamik müzik yoğunluğunu ayarlar (0 = sakin keşif, 1 = kuşatma/boss/yoğun dalga).</summary>
         public void MuzikYogunluguAyarla(float yogunluk) => _muzik.YogunlukAyarla(yogunluk);
 
-        /// <summary>Duraklatma veya kart seçiminde müziği yumuşakça kısar.</summary>
-        public void MuzikKisikAyarla(bool kisik) => _muzik.KisikAyarla(kisik);
+        /// <summary>Duraklatma veya kart seçiminde müziği ve jeneratör uğultusunu yumuşakça kısar.</summary>
+        public void MuzikKisikAyarla(bool kisik)
+        {
+            _jeneratorKisik = kisik;
+            _muzik.KisikAyarla(kisik);
+            if (_jeneratorKaynak != null) _jeneratorKaynak.volume = _jeneratorSesOrani * Ayarlar.Efekt * (_jeneratorKisik ? 0.25f : 1f);
+        }
 
         private void TufekAtisFallbackCal()
         {

@@ -12,9 +12,11 @@ namespace Glowbite.Sunum
         public const float Sure = 0.22f;
         private const float Cikis = 0.03f, Guc = 0.74f;
         private static readonly Color Kizil = new Color(0.42f, 0.015f, 0.05f, 1f);
-        private static readonly Color RahatlamaRenk = new Color(0.55f, 0.92f, 0.72f, 1f);
+        private static readonly Color RahatlamaRenk = new Color(1.0f, 0.85f, 0.45f, 1f);
+        private static readonly Color SeviyeRenk = new Color(1.0f, 0.86f, 0.42f, 1f);
         private const float DusukCanNabizAlt = 0.06f, DusukCanNabizUst = 0.18f, DusukCanFrekans = 1.15f;
-        private const float RahatlamaCikis = 0.12f, RahatlamaSonme = 0.55f, RahatlamaTepe = 0.30f;
+        private const float RahatlamaCikis = 0.12f, RahatlamaSonme = 0.55f, RahatlamaTepe = 0.34f;
+        private const float SeviyeCikis = 0.06f, SeviyeSonme = 0.28f, SeviyeTepe = 0.24f;
 
         private Image _cerceve;
         private Texture2D _doku;
@@ -23,6 +25,7 @@ namespace Glowbite.Sunum
         private bool _dusukCan;
         private float _nabizFaz;
         private float _rahatlamaGecen = -1f;
+        private float _seviyeGecen = -1f;
 
         public static HasarDarbesi Olustur(Canvas tuval)
         {
@@ -65,10 +68,17 @@ namespace Glowbite.Sunum
             else if (!aktif && _gecen < 0f && _rahatlamaGecen < 0f && _cerceve != null) _cerceve.enabled = false;
         }
 
-        /// <summary>Kuşatma tamamlanınca kısa rahatlatıcı altın-nane kenar parlaması.</summary>
+        /// <summary>Kuşatma tamamlanınca kısa rahatlatıcı sıcak altın kenar parlaması.</summary>
         public void RahatlamaParlamasi()
         {
             _rahatlamaGecen = 0f;
+            if (_cerceve != null) _cerceve.enabled = true;
+        }
+
+        /// <summary>Seviye atlayınca hafif sıcak altın ekran kenar parlaması.</summary>
+        public void SeviyeParlamasi()
+        {
+            _seviyeGecen = 0f;
             if (_cerceve != null) _cerceve.enabled = true;
         }
 
@@ -78,6 +88,7 @@ namespace Glowbite.Sunum
             _dusukCan = false;
             _nabizFaz = 0f;
             _rahatlamaGecen = -1f;
+            _seviyeGecen = -1f;
             if (_cerceve != null) _cerceve.enabled = false;
         }
 
@@ -119,18 +130,34 @@ namespace Glowbite.Sunum
                 if (OyuncuProfili.AzHareket) rahatlamaAlfa *= 0.55f;
             }
 
+            float seviyeAlfa = 0f;
+            if (_seviyeGecen >= 0f)
+            {
+                _seviyeGecen += dt;
+                float toplam = SeviyeCikis + SeviyeSonme;
+                if (_seviyeGecen >= toplam) _seviyeGecen = -1f;
+                else if (_seviyeGecen < SeviyeCikis) seviyeAlfa = SeviyeTepe * (_seviyeGecen / SeviyeCikis);
+                else
+                {
+                    float u = Mathf.Clamp01((_seviyeGecen - SeviyeCikis) / SeviyeSonme);
+                    seviyeAlfa = SeviyeTepe * (1f - u) * (1f - u);
+                }
+                if (OyuncuProfili.AzHareket) seviyeAlfa *= 0.55f;
+            }
+
+            float altinAlfa = Mathf.Max(rahatlamaAlfa, seviyeAlfa);
             float kizilAlfa = Mathf.Max(hasarAlfa, nabizAlfa);
-            if (kizilAlfa <= 0.001f && rahatlamaAlfa <= 0.001f)
+            if (kizilAlfa <= 0.001f && altinAlfa <= 0.001f)
             {
                 if (_cerceve != null && _cerceve.enabled) _cerceve.enabled = false;
                 return;
             }
 
             if (_cerceve != null && !_cerceve.enabled) _cerceve.enabled = true;
-            if (rahatlamaAlfa > kizilAlfa)
+            if (altinAlfa > kizilAlfa)
             {
-                Color c = RahatlamaRenk;
-                c.a = rahatlamaAlfa;
+                Color c = rahatlamaAlfa >= seviyeAlfa ? RahatlamaRenk : SeviyeRenk;
+                c.a = altinAlfa;
                 _cerceve.color = c;
             }
             else

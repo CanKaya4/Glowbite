@@ -358,7 +358,7 @@ namespace Glowbite.Sunum
             DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.3f).SetDelay(vurgulu ? 0.26f : 0.2f).SetTarget(tmp).OnComplete(() => EfektKaldir(go));
         }
 
-        public XpKristalGorunumu XpKristaliOlustur(Vector3 konum)
+        public XpKristalGorunumu XpKristaliOlustur(Vector3 konum, bool fiskir = false)
         {
             Material mat = xpKristalMat;
             if (mat == null)
@@ -366,7 +366,7 @@ namespace Glowbite.Sunum
                 if (_elmasVarsayilanMat == null) _elmasVarsayilanMat = UnlitOpakMateryal(NaneRenk);
                 mat = _elmasVarsayilanMat;
             }
-            return XpKristalGorunumu.Olustur(konum, ElmasMesh(), mat, xpIsiltiMat, xpIzMat != null ? xpIzMat : UnlitSaydamMateryal());
+            return XpKristalGorunumu.Olustur(konum, ElmasMesh(), mat, xpIsiltiMat, xpIzMat != null ? xpIzMat : UnlitSaydamMateryal(), fiskir);
         }
 
         private void Update()
