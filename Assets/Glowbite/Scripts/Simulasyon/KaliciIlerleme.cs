@@ -35,7 +35,9 @@ namespace Glowbite.Simulasyon
         public int Altin;
         /// <summary>Lanetli sandık ve gizli köşe; hiçbir çarpan uygulanmaz.</summary>
         public int Kesif;
-        public int Toplam => Dalga + Dusman + Jenerator + Zafer + BolumEki + SeraEki + Altin + Kesif;
+        /// <summary>İntikam Böceği; hiçbir çarpan uygulanmaz.</summary>
+        public int Intikam;
+        public int Toplam => Dalga + Dusman + Jenerator + Zafer + BolumEki + SeraEki + Altin + Kesif + Intikam;
 
         /// <summary>Daha önce ödenenin üstünde kalan pay; hiçbir kalem eksiye düşmez.</summary>
         public KosuOdulu Kalan(KosuOdulu odenen) => Birlestir(odenen, (a, b) => Math.Max(0, a - b));
@@ -50,7 +52,8 @@ namespace Glowbite.Simulasyon
             BolumEki = f(BolumEki, o.BolumEki),
             SeraEki = f(SeraEki, o.SeraEki),
             Altin = f(Altin, o.Altin),
-            Kesif = f(Kesif, o.Kesif)
+            Kesif = f(Kesif, o.Kesif),
+            Intikam = f(Intikam, o.Intikam)
         };
     }
 
@@ -138,6 +141,17 @@ namespace Glowbite.Simulasyon
         /// <summary>Bit i = (SilahTuru)i Polenle açıldı. Ücretsiz silahlar bit gerektirmez.</summary>
         private int _acikSilahlar;
         private int _seciliSilah = (int)SilahTuru.KokCekici;
+
+        /// <summary>Oyuncuyu son deviren böcek; sonraki seferde İntikam Böceği olur. Yoksa null.</summary>
+        public DusmanTuru? IntikamHedefi { get; private set; }
+
+        /// <summary>İntikam alınınca çağrılır. Aynı koşuda başka bir tür oyuncuyu devirdiyse yeni hedef kalır.</summary>
+        public bool IntikamTemizle(DusmanTuru yenilen)
+        {
+            if (IntikamHedefi != yenilen) return false;
+            IntikamHedefi = null;
+            return true;
+        }
 
         public bool SilahAcikMi(SilahTuru silah) =>
             KaliciKurallar.SilahFiyati(silah) == 0 || (_acikSilahlar & (1 << (int)silah)) != 0;
@@ -296,6 +310,8 @@ namespace Glowbite.Simulasyon
             Polen += sim.Odul.Toplam;
             Seviye = Math.Max(Seviye, sim.Seviye);
             EnIyiDalga = Math.Max(EnIyiDalga, sim.IlerlemeDalgasi);
+            // Boss, avcı veya asit devirdiyse eski hedef yerinde kalır.
+            if (sim.DevirenTur.HasValue) IntikamHedefi = sim.DevirenTur;
             if (sim.Durum == SavasDurumu.Zafer)
             {
                 ZaferSayisi++;
@@ -305,7 +321,7 @@ namespace Glowbite.Simulasyon
 
         public string Yaz()
         {
-            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2], _kazanilanBolumler, _seciliBolum, _acikSilahlar, _seciliSilah });
+            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2], _kazanilanBolumler, _seciliBolum, _acikSilahlar, _seciliSilah, IntikamHedefi.HasValue ? (int)IntikamHedefi.Value + 1 : 0 });
         }
 
         /// <summary>Boş veya bozuk alanlar varsayılana döner; değerler geçerli aralığa kırpılır.</summary>
@@ -328,6 +344,9 @@ namespace Glowbite.Simulasyon
             kayit._acikSilahlar = Al(10);
             // Silah seçimi saklanmayan eski kayıtlarda savaş Kök Çekici ile oynanıyordu.
             if (p.Length > 11) kayit._seciliSilah = Math.Min(Al(11), (int)SilahTuru.IsikEldiveni);
+            // 0 = hedef yok; eski kayıtlarda alan bulunmaz.
+            int intikam = Al(12) - 1;
+            if (intikam >= 0 && DalgaSavasSimulasyonu.IntikamOlabilir((DusmanTuru)intikam)) kayit.IntikamHedefi = (DusmanTuru)intikam;
             return kayit;
         }
     }

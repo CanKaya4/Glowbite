@@ -108,7 +108,7 @@ namespace Glowbite.Simulasyon
             if (ParcayaMesafe(OyuncuKonum, onceki, d.Konum) <= Sabitler.OyuncuYaricap + d.Yaricap * 0.7f)
             {
                 d.HucumVurdu = true;
-                OyuncuyaHasarVer(d.TemasHasari, onceki, olaylar);
+                DusmanVurdu(d, d.TemasHasari, onceki, olaylar);
             }
             if (t < 1f && !d.HucumVurdu) return;
             d.Hucumda = false;

@@ -131,8 +131,8 @@ namespace Glowbite.Simulasyon
             return say;
         }
 
-        /// <summary>Altın Ateşböceği dalgayı bekletmez: sayaca, takviyeye ve dalga sonuna girmez.</summary>
-        private static bool DalgayaSayilir(DusmanVarligi d) => d.Hayatta && d.Tur != DusmanTuru.AltinBocek;
+        /// <summary>Altın Ateşböceği ve Gece Avcısı dalgayı bekletmez: sayaca, takviyeye ve dalga sonuna girmez; yerdeki tuzaklar onlara değmez.</summary>
+        private static bool DalgayaSayilir(DusmanVarligi d) => d.Hayatta && d.Tur != DusmanTuru.AltinBocek && d.Tur != DusmanTuru.GeceAvcisi;
 
         private void BakirHattiBosalt(List<DalgaOlayi> olaylar)
         {
@@ -263,7 +263,7 @@ namespace Glowbite.Simulasyon
                 if (!d.HucumVurdu && d.HalkaOncekiMesafe > onceki && mesafe > Sabitler.HalkaIcYaricap && mesafe <= d.HalkaCephesi)
                 {
                     d.HucumVurdu = true;
-                    OyuncuyaHasarVer(Sabitler.HalkaHasar, d.HedefNokta, olaylar);
+                    DusmanVurdu(d, Sabitler.HalkaHasar, d.HedefNokta, olaylar);
                 }
                 d.HalkaOncekiMesafe = mesafe;
                 if (d.HalkaCephesi < Sabitler.HalkaDisYaricap) return;
@@ -278,7 +278,7 @@ namespace Glowbite.Simulasyon
             if (d.HalkaAsamasi == HalkaAsamasi.Ic)
             {
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.BossDarbeIndi, d.Id, d.Konum, d.HedefNokta, Sabitler.HalkaHasar, true));
-                if (mesafe <= Sabitler.HalkaIcYaricap) OyuncuyaHasarVer(Sabitler.HalkaHasar, d.HedefNokta, olaylar);
+                if (mesafe <= Sabitler.HalkaIcYaricap) DusmanVurdu(d, Sabitler.HalkaHasar, d.HedefNokta, olaylar);
                 d.HalkaAsamasi = HalkaAsamasi.DisUyari;
                 d.UyariSuresi = Math.Max(MinUyariSuresi, Sabitler.HalkaAraligi);
                 d.UyariKalan = d.UyariSuresi;
@@ -348,6 +348,9 @@ namespace Glowbite.Simulasyon
             int altinPoleni = AltinPoleni, altinDalga1 = _altinDalga1, altinDalga2 = _altinDalga2;
             float altinEsik1 = _altinEsik1, altinEsik2 = _altinEsik2;
             uint altinRng = _altinRng;
+            // Alınmış intikam da öyle: böcek ikinci kez çıkmaz, Poleni iki kez ödenmez.
+            bool intikamAlindi = IntikamAlindi;
+            int intikamPoleni = IntikamPoleni;
             var patlayan = new HashSet<int>();
             for (int i = 0; i < Kasalar.Count; i++) if (Kasalar[i].Durum == KasaDurumu.Patladi) patlayan.Add(Kasalar[i].Id);
 
@@ -386,6 +389,8 @@ namespace Glowbite.Simulasyon
             _altinEsik1 = altinEsik1;
             _altinEsik2 = altinEsik2;
             _altinRng = altinRng;
+            IntikamAlindi = intikamAlindi;
+            IntikamPoleni = intikamPoleni;
             for (int i = 0; i < Kasalar.Count; i++) if (patlayan.Contains(Kasalar[i].Id)) Kasalar[i].Durum = KasaDurumu.Patladi;
 
             DalgaDogur(DalgaNo, olaylar);

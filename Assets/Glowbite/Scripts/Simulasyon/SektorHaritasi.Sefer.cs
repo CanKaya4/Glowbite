@@ -106,6 +106,12 @@ namespace Glowbite.Simulasyon
         public bool CevreVar => Asitler.Length > 0 || Mantarlar.Length > 0 || KopruVar || SandikVar || KoseVar;
         public const float SandikGovdeYari = 0.55f;
 
+        /// <summary>Önceki koşuda oyuncuyu deviren türün beklediği yer.</summary>
+        public SimVektor2 Intikam;
+        public bool IntikamVar;
+        /// <summary>Jeneratör yakmadan karanlıkta oyalananı Gece Avcısı kovalar.</summary>
+        public bool GeceAvcisi;
+
         public const float SeferSatir = 0.75f;
 
         /// <summary>Bir satırdaki açık aralıklar: soldan sağa, üst üste binenler birleşik.</summary>
@@ -270,6 +276,10 @@ namespace Glowbite.Simulasyon
                 Kose = V(-12.4f, -26.9f),
                 KoseOnu = V(-12.4f, -28.2f),
                 KoseVar = true,
+                // Haritanın ortası: iki yolun da başladığı terasın kuzeyi, jeneratör halkasının dışı.
+                Intikam = V(2.2f, -0.2f),
+                IntikamVar = true,
+                GeceAvcisi = true,
                 AltinAraligi = new[] { -30f, -16f, 4f, 24f },
                 BakirHatlar = Array.Empty<SimVektor2[]>(),
                 AkilliSuru = true,

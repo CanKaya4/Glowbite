@@ -90,6 +90,7 @@ namespace Glowbite.Simulasyon
             _gezginSirasi = _gezginSayisi = 0;
             _kusatmaBekleme = 0f;
             _hedefeEnYakin = float.MaxValue;
+            AvciSayaci = 0f;
         }
 
         // ---- Yol ----
@@ -99,6 +100,8 @@ namespace Glowbite.Simulasyon
             if (!SeferVar) return;
             GuvenliBolgeIlerlet(dt, olaylar);
             SurulerIlerlet();
+            IntikamIlerlet(olaylar);
+            GeceAvcisiIlerlet(dt, olaylar);
             GezginIlerlet(dt);
             IziKaybedenler(dt);
             _temizlikKalan -= dt;
@@ -159,7 +162,8 @@ namespace Glowbite.Simulasyon
                 d.IzKaybi += dt;
                 if (d.IzKaybi < Sabitler.IzKaybiSuresi || d.SaldiriHazirliyor || d.Hucumda || d.Gomulu) continue;
                 d.IzKaybi = 0f;
-                Uyut(d);
+                if (d.Intikam) IntikamBeklet(d, d.Konum);
+                else Uyut(d);
             }
         }
 

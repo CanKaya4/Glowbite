@@ -23,7 +23,7 @@ namespace Glowbite.EditorAraclari
     public static class OrmanOynanisKanit
     {
         private const string Sahne = "Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity";
-        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", SeferKipi = "glowbite.orman.sefer", CevreKipi = "glowbite.orman.cevre", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
+        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", SeferKipi = "glowbite.orman.sefer", CevreKipi = "glowbite.orman.cevre", GerilimKipi = "glowbite.orman.gerilim", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
         private const string Rapor = "Temp/OrmanOynanis.txt";
 
         [MenuItem("Glowbite/OrmanGecidi/4 Oynanis Denemesi (Play Mode)")]
@@ -81,6 +81,14 @@ namespace Glowbite.EditorAraclari
             Calistir(false);
         }
 
+        /// <summary>İntikam Böceği, Gece Avcısı ve iklim: iki kare, GorselKanit/Faz3A.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/20 Gerilim Kareleri (Play Mode)")]
+        public static void GerilimBaslat()
+        {
+            SessionState.SetBool(GerilimKipi, true);
+            Calistir(false);
+        }
+
         private static void Calistir(bool kare)
         {
             if (EditorApplication.isPlaying) return;
@@ -111,6 +119,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(BagimlilikKipi, false);
             SessionState.SetBool(GizlenmeKipi, false);
             SessionState.SetBool(SeferKipi, false);
+            SessionState.SetBool(GerilimKipi, false);
             SessionState.SetBool(CevreKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
@@ -154,6 +163,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("AileTas")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(GerilimKipi, false))
+                {
+                    yield return GerilimKareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(CevreKipi, false))
                 {
                     yield return CevreKareleri();
@@ -518,6 +534,8 @@ namespace Glowbite.EditorAraclari
                 KaliciKayit k = OyuncuProfili.Kayit;
                 k.Polen = 99999;
                 if (!k.SilahSec(SilahTuru.IgneTufegi)) k.SilahAl(SilahTuru.IgneTufegi);
+                // Bütçe en ağır hâlde ölçülür: işaretli Koşucu da sahnededir.
+                typeof(KaliciKayit).GetProperty("IntikamHedefi").SetValue(k, (DusmanTuru?)DusmanTuru.Kosucu);
                 _oyun.YenidenBaslat();
                 DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
                 HasarKis();
@@ -601,6 +619,107 @@ namespace Glowbite.EditorAraclari
             }
 
             // Oyuncu nesnelerin yakınına taşınır; tetikleme, uçuş, yanma, çökme ve kart paneli oyunun kendisidir.
+            // Böcekler yerinde tutulur, avcının sayacı ileri alınır; kayıt, doğuş, ödül, kovalama ve çekiliş oyunun kendisidir.
+            private IEnumerator GerilimKareleri()
+            {
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.IgneTufegi)) k.SilahAl(SilahTuru.IgneTufegi);
+                var kamera = FindAnyObjectByType<AksiyonKamerasi3D>();
+                var iklim = FindAnyObjectByType<OrmanIklimi>();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                IEnumerator Tasi(SimVektor2 p, float bekle)
+                {
+                    Birak();
+                    yield return KartlariGec(sim);
+                    typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, p);
+                    yield return null;
+                    kamera.HedefeAnindaOdaklan();
+                    yield return Bekle(bekle);
+                }
+                void Sayac(float s) => typeof(DalgaSavasSimulasyonu).GetProperty("AvciSayaci").SetValue(sim, s);
+                string Hava() => $"iklim {iklim.Oran:0.00}, sis {RenderSettings.fogColor}, ay {RenderSettings.sun.color}";
+
+                // Gerçek yenilgi: tek Koşucu bir canlık Mira'yı devirir, kayıt yazılır.
+                _oyun.YenidenBaslat();
+                Yaz($"guney {Hava()}");
+                yield return Bekle(0.3f);
+                DusmanVarligi kosucu = Dogur(sim, DusmanTuru.Kosucu, sim.OyuncuKonum + new SimVektor2(0f, 3.2f));
+                kosucu.SaldiriSoguma = 0f;
+                typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuCan").SetValue(sim, 1);
+                kosucu.Can = kosucu.MaxCan = 9999;
+                float son = Time.time + 12f;
+                while (Time.time < son && sim.Durum == SavasDurumu.DevamEdiyor) yield return null;
+                Yaz($"yenilgi {sim.Durum}, deviren {sim.DevirenTur}, kayit {OyuncuProfili.Kayit.IntikamHedefi}");
+                yield return Bekle(1f);
+
+                // Sonraki koşu: işaretli böcek terasta bekler.
+                _oyun.YenidenBaslat();
+                SektorHaritasi h = sim.Harita;
+                yield return Tasi(h.Intikam + new SimVektor2(-2.2f, -7.6f), 0.4f);
+                DusmanVarligi b = sim.Dusmanlar.Find(d => d.Intikam);
+                Yaz($"intikam {b != null} {b?.Tur} can {b?.Can}, {Hava()}");
+                HasarKis();
+                son = Time.time + 6f;
+                while (Time.time < son && SimVektor2.Mesafe(sim.OyuncuKonum, b.Konum) > 4.6f) { Yonel(sim, b.Konum); yield return null; }
+                Birak();
+                yield return Bekle(0.35f);
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../Faz3A/Kare1_IntikamBocegi");
+                Yaz($"kare 1: mesafe {SimVektor2.Mesafe(sim.OyuncuKonum, b.Konum):0.0}, algi {b.Algi}");
+                GorselLabKurucu.OrmanButce();
+                b.Can = 1;
+                son = Time.time + 8f;
+                while (Time.time < son && !sim.IntikamAlindi) yield return null;
+                yield return Bekle(0.5f);
+                Yaz($"intikam alindi {sim.IntikamAlindi}, polen {sim.IntikamPoleni}, kayit {(OyuncuProfili.Kayit.IntikamHedefi.HasValue ? "dolu" : "temiz")}, odul {sim.Odul.Intikam}");
+                yield return KartlariGec(sim);
+
+                // Gece Avcısı üst harabede: sayaç son iki saniyeye alınır.
+                SimVektor2 cali = h.Calilar.OrderBy(c => SimVektor2.Mesafe(c, new SimVektor2(1.6f, 28f))).First();
+                yield return Tasi(cali + new SimVektor2(-3.4f, -2.2f), 0.2f);
+                foreach (DusmanVarligi d in sim.Dusmanlar) d.Konum = new SimVektor2(-17f, -42f);
+                Sayac(sim.Sabitler.AvciSuresi - 5f);
+                yield return Bekle(6.2f);
+                Yaz($"uyari {sim.Avci}, {Hava()}");
+                son = Time.time + 10f;
+                DusmanVarligi a = null;
+                bool cekildi = false;
+                while (Time.time < son && !cekildi)
+                {
+                    foreach (DusmanVarligi d in sim.Dusmanlar) if (d.Tur != DusmanTuru.GeceAvcisi) d.Konum = new SimVektor2(-17f, -42f);
+                    if (sim.Durum == SavasDurumu.KartSecimi) yield return KartlariGec(sim);
+                    a = sim.Dusmanlar.Find(d => d.Hayatta && d.Tur == DusmanTuru.GeceAvcisi);
+                    if (a != null && a.SaldiriHazirliyor && a.UyariKalan < 0.45f)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        GorselLabKurucu.OrmanKare("../Faz3A/Kare2_GeceAvcisi");
+                        cekildi = true;
+                    }
+                    yield return null;
+                }
+                Yaz($"kare 2: {cekildi}, avci {sim.Avci}, can {sim.OyuncuCan}/{sim.OyuncuMaxCan}");
+                GorselLabKurucu.OrmanButce();
+                son = Time.time + 6f;
+                while (Time.time < son && !sim.Gizli) { Yonel(sim, cali); yield return null; }
+                Birak();
+                yield return Bekle(0.3f);
+                Yaz($"calida: gizli {sim.Gizli}, avci {sim.Avci}, sayac {sim.AvciSayaci:0.0}, avci govdesi {FindObjectsByType<GeceAvcisiGorunumu>().Length}");
+                yield return Bekle(1.4f);
+                Yaz($"havuza dondu {FindObjectsByType<GeceAvcisiGorunumu>().Length == 0}, durum {sim.Durum}");
+
+                // Sonuç özetinde satır: koşu gerçek yenilgi olayıyla kapanır.
+                var bitis = new List<DalgaOlayi>();
+                yield return KartlariGec(sim);
+                typeof(DalgaSavasSimulasyonu).GetMethod("OyuncuyaHasarVer", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(sim, new object[] { 99999, sim.OyuncuKonum, bitis });
+                foreach (DalgaOlayi o in bitis) Cagir(_oyun, "OlayIsle", o);
+                yield return Bekle(1f);
+                Yaz($"sonuc {sim.Durum}, odul {sim.Odul.Toplam} (intikam {sim.Odul.Intikam})");
+                foreach (var t in FindObjectsByType<TMPro.TMP_Text>())
+                    if (t.transform.parent != null && t.transform.parent.name == "IntikamSatir") Yaz("   satir: " + t.name + " = " + t.text);
+                Yaz("   " + string.Join(", ", _sayi.OrderBy(p => (int)p.Key).Select(p => p.Key + "=" + p.Value)));
+            }
+
             private IEnumerator CevreKareleri()
             {
                 KaliciKayit k = OyuncuProfili.Kayit;

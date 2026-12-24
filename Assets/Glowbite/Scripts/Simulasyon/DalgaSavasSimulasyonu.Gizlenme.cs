@@ -231,7 +231,7 @@ namespace Glowbite.Simulasyon
                     return true;
                 }
                 // Bulamayan küçüklerin bir kısmı uyur, gerisi devriye gezer.
-                if (Harita.UyuyanSuru && d.Tur == DusmanTuru.Bit && d.Id % Sabitler.UykuHerKac == 0) { Uyut(d); return true; }
+                if (Harita.UyuyanSuru && !d.Intikam && d.Tur == DusmanTuru.Bit && d.Id % Sabitler.UykuHerKac == 0) { Uyut(d); return true; }
                 d.Algi = DusmanAlgisi.Devriye;
                 d.AlgiKalan = Sabitler.DevriyeSuresi;
                 return true;

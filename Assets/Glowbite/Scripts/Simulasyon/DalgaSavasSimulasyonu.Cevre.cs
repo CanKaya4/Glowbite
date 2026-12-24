@@ -290,7 +290,7 @@ namespace Glowbite.Simulasyon
                     HamleyiBoz(d);
                     DusmanaHasarVer(d, d.Can, d.Konum, true, olaylar, 0f, true);
                 }
-                else d.Konum = EngellerdenCikar(d.Konum, d.Yaricap);
+                else if (d.Tur != DusmanTuru.GeceAvcisi) d.Konum = EngellerdenCikar(d.Konum, d.Yaricap);
             }
             // Boşluğa düşenin küresi yakındaki kıyıda kalır: ulaşılamaz XP olmaz.
             for (int i = 0; i < Kristaller.Count; i++)

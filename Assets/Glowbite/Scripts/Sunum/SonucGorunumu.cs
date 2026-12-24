@@ -36,8 +36,8 @@ namespace Glowbite.Sunum
         private const float SiradakiPay = 76f, CubukEn = 640f, CubukBoy = 10f;
         private TMP_Text _siradakiYazi;
         private RectTransform _siradakiCubuk;
-        private GameObject _altinSatir;
-        private TMP_Text _altinYazi;
+        private GameObject _altinSatir, _intikamSatir;
+        private TMP_Text _altinYazi, _intikamYazi;
 
         /// <summary>Yenilgide "kayıttan devam" seçildi.</summary>
         public event Action KayittanDevamTiklandi;
@@ -64,6 +64,7 @@ namespace Glowbite.Sunum
             sera.text = $"+{odul.SeraEki}";
             seraSatir.SetActive(odul.SeraEki > 0);
             AltinGoster(odul.Altin, odul.Kesif);
+            IntikamGoster(odul.Intikam);
             toplam.text = $"+{odul.Toplam} Polen";
             cuzdan.text = $"Cüzdanda {cuzdandakiPolen} Polen";
 
@@ -89,8 +90,30 @@ namespace Glowbite.Sunum
                 if (t != _altinYazi) t.text = kesif <= 0 ? "Altın Ateşböceği" : altin <= 0 ? "Keşif" : "Altın ve Keşif";
             _altinSatir.SetActive(ek > 0);
             _altinYazi.text = $"+{ek}";
-            // İki ek satır birlikteyken döküm kutusuna sığması için aralık daralır.
-            if (seraSatir.transform.parent.TryGetComponent(out VerticalLayoutGroup duzen)) duzen.spacing = ek > 0 && seraSatir.activeSelf ? -9f : 0f;
+        }
+
+        private void IntikamGoster(int intikam)
+        {
+            if (_intikamSatir == null && intikam > 0)
+            {
+                _intikamSatir = Instantiate(seraSatir, seraSatir.transform.parent);
+                _intikamSatir.name = "IntikamSatir";
+                _intikamSatir.transform.SetSiblingIndex((_altinSatir != null ? _altinSatir : seraSatir).transform.GetSiblingIndex() + 1);
+                _intikamYazi = _intikamSatir.transform.Find(sera.name).GetComponent<TMP_Text>();
+                foreach (TMP_Text t in _intikamSatir.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (t != _intikamYazi) t.text = "İntikam";
+                    t.color = ZaferRengi;
+                }
+            }
+            if (_intikamSatir != null)
+            {
+                _intikamSatir.SetActive(intikam > 0);
+                _intikamYazi.text = $"+{intikam}";
+            }
+            // Birden çok ek satır döküm kutusuna sığsın diye aralık daralır.
+            int ek = (seraSatir.activeSelf ? 1 : 0) + (_altinSatir != null && _altinSatir.activeSelf ? 1 : 0) + (intikam > 0 ? 1 : 0);
+            if (seraSatir.transform.parent.TryGetComponent(out VerticalLayoutGroup duzen)) duzen.spacing = ek > 2 ? -15f : ek > 1 ? -9f : 0f;
         }
 
         private void SiradakiGoster(SiradakiOdul s)

@@ -67,7 +67,7 @@ namespace Glowbite.Simulasyon
             d.BakinisYon = yon;
             // Yanına sokulan oyuncudan geri çekilir; yavaştır, kovalayan yakalar.
             if (TurRitmi && mesafe < Sabitler.TukurenKacmaMesafe) d.Konum = EngellerdenCikar(d.Konum - yon * (d.Hiz * YavaslatmaCarpani(d) * dt), d.Yaricap);
-            if (mesafe < Sabitler.OyuncuYaricap + d.Yaricap) OyuncuyaHasarVer(d.TemasHasari, d.Konum, olaylar);
+            if (mesafe < Sabitler.OyuncuYaricap + d.Yaricap) DusmanVurdu(d, d.TemasHasari, d.Konum, olaylar);
             return true;
         }
 
@@ -81,7 +81,7 @@ namespace Glowbite.Simulasyon
                 Damlalar.RemoveAt(i--);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AsitDustu, a.Id, a.Baslangic, a.Hedef, Sabitler.TukurenHasar));
                 if (SimVektor2.Mesafe(OyuncuKonum, a.Hedef) <= Sabitler.TukurenDamlaYaricap)
-                    OyuncuyaHasarVer(Sabitler.TukurenHasar, a.Baslangic, olaylar);
+                    TurVurdu(DusmanTuru.Tukuren, Sabitler.TukurenHasar, a.Baslangic, olaylar);
             }
         }
 
@@ -132,7 +132,7 @@ namespace Glowbite.Simulasyon
             d.ToparlanmaKalan = Sabitler.KaziciBekleme;
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KaziciCikti, d.Id, d.Konum, d.HedefNokta, Sabitler.KaziciHasar, true));
             if (SimVektor2.Mesafe(OyuncuKonum, d.HedefNokta) <= Sabitler.KaziciHalkaYaricap)
-                OyuncuyaHasarVer(Sabitler.KaziciHasar, d.HedefNokta, olaylar);
+                DusmanVurdu(d, Sabitler.KaziciHasar, d.HedefNokta, olaylar);
         }
 
         // ---- Anaç ----

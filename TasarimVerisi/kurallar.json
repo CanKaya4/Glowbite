@@ -192,6 +192,8 @@
   "springMushroom": { "reach": 0.7, "cooldown": 3, "speed": 13, "bugStun": 0.6 },
   "bridge": { "collapseDelay": 0.6 },
   "cursedChest": { "holdSeconds": 1.2, "reach": 1.7, "drain": 2, "polen": 40, "lanternFactor": 0.75 },
+  "revengeBug": { "hpFactor": 1.5, "showRange": 9, "polen": 25, "heal": 20 },
+  "nightHunter": { "idleSeconds": 75, "warnSeconds": 2, "spawnRange": 11, "hp": 140, "xp": 6, "speed": 5.2, "radius": 0.6, "turnDegrees": 200, "damage": 14, "strikeRange": 3.4, "strikeWarn": 0.85, "strikeLength": 5.4, "strikeSpeed": 13, "strikeHalfWidth": 0.75, "strikeCooldown": 1.6, "recoverSeconds": 1.1 },
   "hiddenNook": { "lightSeconds": 1, "shotAfter": 0.35, "radius": 0.6, "polen": 10, "xp": 6 },
   "lantern": { "arc": 70, "range": 7.5, "closeRange": 1.2, "turnDegrees": 540 },
   "lanternFlash": { "cooldown": 9, "seconds": 1.5, "damage": 18, "stunSeconds": 1.5, "arc": 140 },

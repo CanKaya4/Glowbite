@@ -17,6 +17,7 @@ namespace Glowbite.Sunum
         /// <summary>Tüküren, Kazıcı ve Anaç kendi uyarılarını çizer.</summary>
         [System.NonSerialized] public OzelDusmanGorunumu ozel;
         [System.NonSerialized] public AltinBocekGorunumu altin;
+        [System.NonSerialized] public GeceAvcisiGorunumu avci;
         /// <summary>Koşucu'nun ayak tozu buradan çıkar; boşsa toz çizilmez.</summary>
         [System.NonSerialized] public SavasVfxYoneticisi efekt;
         /// <summary>Tür ritimli harita: ölüm, toz ve boşta kalma işareti türe göre ayrışır.</summary>
@@ -168,6 +169,26 @@ namespace Glowbite.Sunum
             if (temasGolgesi != null) temasGolgesi.gameObject.SetActive(true);
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             HatlariGizle();
+            _intikam = false;
+            BlokYaz();
+        }
+
+        /// <summary>Kendi çıkış hareketini bitiren gövde (Gece Avcısı) yerine döner.</summary>
+        public void HavuzaDon()
+        {
+            if (_havuz == null || !_havuz.Birak(this)) Destroy(gameObject);
+        }
+
+        // İntikam Böceği: kabuk koyu kızıla, kenar ve damar altına döner. Yalnız bu gövdenin bloğudur, materyal değişmez.
+        private static readonly int KoyuId = Shader.PropertyToID("_KoyuRenk"), AcikId = Shader.PropertyToID("_BaseColor"), KenarId = Shader.PropertyToID("_KenarRenk"),
+            KenarGucId = Shader.PropertyToID("_KenarGuc"), DamarRenkId = Shader.PropertyToID("_DamarRenk"), LosId = Shader.PropertyToID("_LosTaban");
+        private static readonly Color IntikamKoyu = new Color(0.20f, 0.030f, 0.028f), IntikamAcik = new Color(0.52f, 0.105f, 0.050f), IntikamKenar = new Color(1f, 0.56f, 0.18f),
+            IntikamDamar = new Color(1.70f, 0.78f, 0.20f);
+        private bool _intikam;
+
+        public void IntikamGoster()
+        {
+            _intikam = true;
             BlokYaz();
         }
 
@@ -307,6 +328,7 @@ namespace Glowbite.Sunum
             if (d.Tur != DusmanTuru.Tokmak) SersemGoster(d.SersemKalan > 0f || ritim && d.Tur == DusmanTuru.Kosucu && d.ToparlanmaKalan > 0.15f && !d.HucumVurdu);
             if (d.Tur == DusmanTuru.Kabuk) KirikZirhGoster(d);
             if (altin != null) altin.Guncelle(d.OmurKalan);
+            if (avci != null) avci.Guncelle(d);
 
             if (temasGolgesi != null)
             {
@@ -614,13 +636,15 @@ namespace Glowbite.Sunum
         // İsabet parlaması ile hücum ısınması aynı blokta taşınır; biri ötekini silmez.
         private void BlokYaz()
         {
-            bool dolu = _guc > 0f || _uyari > 0f || _uyku > 0f;
+            bool dolu = _guc > 0f || _uyari > 0f || _uyku > 0f || _intikam;
             if (_parlayan == null)
             {
                 if (!dolu) return;
                 _parlayan = rendererlar != null && rendererlar.Length > 0 ? rendererlar : GetComponentsInChildren<Renderer>();
             }
             if (_parlamaBlok == null) _parlamaBlok = new MaterialPropertyBlock();
+            // Blok ortaktır: önceki gövdenin intikam rengi taşınmaz.
+            _parlamaBlok.Clear();
             _parlamaBlok.SetFloat(HitFlashId, _guc);
             _parlamaBlok.SetFloat(UyariId, _uyari);
             if (damarli)
@@ -630,6 +654,15 @@ namespace Glowbite.Sunum
                 float goz = Mathf.Lerp(1f, 0.08f, _uyku);
                 _parlamaBlok.SetColor(GozId, _gozRenk * goz);
                 _parlamaBlok.SetColor(GozIsikId, _gozIsik * goz);
+            }
+            if (_intikam)
+            {
+                _parlamaBlok.SetColor(KoyuId, IntikamKoyu);
+                _parlamaBlok.SetColor(AcikId, IntikamAcik);
+                _parlamaBlok.SetColor(KenarId, IntikamKenar);
+                _parlamaBlok.SetFloat(KenarGucId, 1.5f);
+                _parlamaBlok.SetColor(DamarRenkId, IntikamDamar);
+                _parlamaBlok.SetFloat(LosId, 0.34f);
             }
             for (int i = 0; i < _parlayan.Length; i++)
             {

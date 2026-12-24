@@ -391,6 +391,35 @@ namespace Glowbite.Simulasyon
         public float OncelikSuresi = 2f;
         public float OncelikDokunmaPayi = 0.9f;
 
+        // İntikam Böceği: kurallar.json "revengeBug" (test kilitler). Yalnız SektorHaritasi.IntikamVar haritalarında.
+        public float IntikamCanCarpani = 1.5f;
+        /// <summary>Bu uzaklıkta duyurulur.</summary>
+        public float IntikamGorunme = 9f;
+        public int IntikamPolen = 25;
+        /// <summary>Yenince dolan can.</summary>
+        public int IntikamCan = 20;
+
+        // Gece Avcısı: kurallar.json "nightHunter" (test kilitler). Yalnız SektorHaritasi.GeceAvcisi haritalarında.
+        /// <summary>Jeneratör yakmadan karanlıkta geçebilecek süre.</summary>
+        public float AvciSuresi = 75f;
+        /// <summary>Duyuru ile belirme arası.</summary>
+        public float AvciUyari = 2f;
+        public float AvciDogusMesafe = 11f;
+        public int AvciCan = 140;
+        public int AvciXp = 6;
+        /// <summary>Yürüyen oyuncudan hızlıdır: kaçmak değil, saklanmak veya ışığa girmek kurtarır.</summary>
+        public float AvciHiz = 5.2f;
+        public float AvciYaricap = 0.6f;
+        public float AvciDonusDerece = 200f;
+        public int AvciHasar = 14;
+        public float AvciMenzil = 3.4f;
+        public float AvciDalisUyari = 0.85f;
+        public float AvciDalisUzunluk = 5.4f;
+        public float AvciDalisHizi = 13f;
+        public float AvciDalisYari = 0.75f;
+        public float AvciSoguma = 1.6f;
+        public float AvciToparlanma = 1.1f;
+
         public float PetHiz = 9f;
         public float PetDolanmaBekleme = 0.8f;
 

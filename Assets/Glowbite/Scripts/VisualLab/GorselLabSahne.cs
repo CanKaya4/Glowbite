@@ -27,6 +27,9 @@ namespace Glowbite.Sunum
         private static readonly int SisRenkId = Shader.PropertyToID("_GBDerinRenk");
         private float[] _taban;
 
+        /// <summary>İklim geçişi uzaktaki karanlığın rengini buradan değiştirir.</summary>
+        public Color DerinRenk { set => derinRenk = value; }
+
         private void OnEnable()
         {
             if (Application.isPlaying)
