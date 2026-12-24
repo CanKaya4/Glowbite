@@ -202,6 +202,42 @@ namespace Glowbite.Sunum
                     Dalga(hedef, DalgaSavasSimulasyonu.CanDalgasiYaricapi, 0.45f, Safran, 0.5f, 0.15f, 0.18f);
                     Dalga(hedef, DalgaSavasSimulasyonu.CanDalgasiYaricapi * 0.72f, 0.2f, Krem, 0.4f, 0.1f);
                     break;
+
+                case DalgaOlayTuru.KorSicradi:
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.KorSicramasi(bas, hedef);
+                    break;
+
+                case DalgaOlayTuru.HarlamaPatladi:
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.HarlamaPatlamasi(hedef, DalgaSavasSimulasyonu.HarlamaYaricapi);
+                    else Dalga(hedef, DalgaSavasSimulasyonu.HarlamaYaricapi, 0.34f, Safran, 0.38f, 0.25f, 0.22f);
+                    break;
+
+                case DalgaOlayTuru.AtesCemberiYayildi:
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.AtesCemberiDalgasi(mira, o.Deger / 100f);
+                    else Dalga(mira, o.Deger / 100f, 0.36f, Safran, 0.50f, 0.30f);
+                    break;
+
+                case DalgaOlayTuru.BuharPatlamasi:
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.BuharPatlamasi(hedef, DalgaSavasSimulasyonu.BuharYaricapi);
+                    else Dalga(hedef, DalgaSavasSimulasyonu.BuharYaricapi, 0.38f, Buz, 0.44f, 0.25f, 0.28f);
+                    break;
+
+                case DalgaOlayTuru.BuzKirigi:
+                    if (VurusIsiklari.Aktif != null)
+                    {
+                        if (o.Kritik) VurusIsiklari.Aktif.BuzKirigiPatlamasi(bas);
+                        if ((bas - hedef).sqrMagnitude > 0.01f) VurusIsiklari.Aktif.BuzKiymigi(bas, hedef);
+                    }
+                    else if ((bas - hedef).sqrMagnitude > 0.01f)
+                    {
+                        IzEkle(bas + Vector3.up * 0.55f, hedef + Vector3.up * 0.5f, Buz, 0.14f, 0.22f, 0.08f, OkEgrisi);
+                    }
+                    break;
+
+                case DalgaOlayTuru.SimsekKulesiSicradi:
+                    if (VurusIsiklari.Aktif != null) VurusIsiklari.Aktif.SimsekKulesiArki(bas, hedef);
+                    else Simsek(bas + Vector3.up * 0.65f, hedef + Vector3.up * 0.62f, SimsekMor, 0.18f);
+                    break;
             }
         }
 
@@ -217,6 +253,39 @@ namespace Glowbite.Sunum
             KalkanEsitle(sim, mira);
             SinifEsitle(sim);
             DonenFenerEsitle(sim);
+            AtesVeBirlesimEsitle(sim);
+        }
+
+        private void AtesVeBirlesimEsitle(DalgaSavasSimulasyonu sim)
+        {
+            if (VurusIsiklari.Aktif == null) return;
+            float zaman = Time.time;
+
+            int yananAdet = 0;
+            for (int i = 0; i < sim.Dusmanlar.Count && yananAdet < 16; i++)
+            {
+                DusmanVarligi d = sim.Dusmanlar[i];
+                if (!d.Hayatta || d.Gomulu || d.YanmaKalan <= 0f) continue;
+                VurusIsiklari.Aktif.YanmaGostergesi(Yer(d.Konum), d.YanmaYuku, zaman);
+                yananAdet++;
+            }
+
+            for (int i = 0; i < sim.KorIzleri.Count; i++)
+            {
+                KorIziNoktasi iz = sim.KorIzleri[i];
+                VurusIsiklari.Aktif.KorIziNoktasi(Yer(iz.Konum), iz.Kalan / DalgaSavasSimulasyonu.KorIziSuresi, zaman);
+            }
+
+            if (sim.KuleVar && sim.SimsekKulesiAktif)
+            {
+                VurusIsiklari.Aktif.SimsekKulesiTepesi(Yer(sim.KuleKonum) + Vector3.up * (_namluY + 0.18f), zaman);
+                if (_kuleTaban != null)
+                {
+                    float r = 0.95f + (_kuleSeviyesi - 1) * 0.10f;
+                    Color mor = SimsekMor.linear;
+                    _kuleTaban.Ciz(Mathf.Max(0f, r - 0.22f), r, 360f, Saydam(mor, 0.28f), Saydam(mor, 0.95f), Saydam(mor, 0.65f));
+                }
+            }
         }
 
         private void KuleEsitle(DalgaSavasSimulasyonu sim)
@@ -314,6 +383,29 @@ namespace Glowbite.Sunum
 
         private void IsaretEsitle(DalgaSavasSimulasyonu sim)
         {
+            if (VurusIsiklari.Aktif != null)
+            {
+                if (_isaretler.Count > 0)
+                {
+                    foreach (KeyValuePair<int, Isaret> kv in _isaretler)
+                    {
+                        kv.Value.Halka.gameObject.SetActive(false);
+                        kv.Value.Kristal.gameObject.SetActive(false);
+                        _bosIsaretler.Push(kv.Value);
+                    }
+                    _isaretler.Clear();
+                }
+                int sogukAdet = 0;
+                for (int n = 0; n < sim.Dusmanlar.Count && sogukAdet < 16; n++)
+                {
+                    DusmanVarligi d = sim.Dusmanlar[n];
+                    if (!d.Hayatta || d.Gomulu || d.IsaretKalan <= 0f) continue;
+                    VurusIsiklari.Aktif.SogukIsaretGostergesi(Yer(d.Konum), d.Yaricap, Time.time);
+                    sogukAdet++;
+                }
+                return;
+            }
+
             foreach (Isaret i in _isaretler.Values) i.Goruldu = false;
             for (int n = 0; n < sim.Dusmanlar.Count; n++)
             {

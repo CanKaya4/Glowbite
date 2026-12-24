@@ -55,6 +55,10 @@ namespace Glowbite.Sunum
         private SesGrubu _kusatmaAkor = new SesGrubu { ses = 0.62f, perde = 1f, perdeOynama = 0f, ara = 0.40f };
         private SesGrubu _altinCan = new SesGrubu { ses = 0.50f, perde = 1f, perdeOynama = 0f, ara = 0.12f };
         private SesGrubu _evrimSesi = new SesGrubu { ses = 0.78f, perde = 1f, perdeOynama = 0f, ara = 0.30f };
+        private SesGrubu _birlesimSesi = new SesGrubu { ses = 0.80f, perde = 1f, perdeOynama = 0f, ara = 0.30f };
+        private SesGrubu _buharSesi = new SesGrubu { ses = 0.72f, perde = 1f, perdeOynama = 0.04f, ara = 0.18f };
+        private SesGrubu _buzKirigiSesi = new SesGrubu { ses = 0.72f, perde = 1f, perdeOynama = 0.04f, ara = 0.18f };
+        private SesGrubu _harlamaSesi = new SesGrubu { ses = 0.64f, perde = 1f, perdeOynama = 0.05f, ara = 0.16f };
         private SesGrubu _bossOlumSesi = new SesGrubu { ses = 0.86f, perde = 1f, perdeOynama = 0f, ara = 0.30f };
         private SesGrubu _uiTikFallback = new SesGrubu { ses = 0.45f, perde = 1f, perdeOynama = 0f, ara = AntiSpamArasi };
 
@@ -234,6 +238,30 @@ namespace Glowbite.Sunum
             if (_evrimSesi.klipler == null) _evrimSesi.klipler = new[] { Kaydet(SesSentezleyici.EvrimToreni()) };
             Cal(ref _evrimSesi, 1f);
             Cal(ref kusatmaAkorGercek, 1.08f);
+        }
+
+        public void BirlesimAcildiCal()
+        {
+            if (_birlesimSesi.klipler == null) _birlesimSesi.klipler = new[] { Kaydet(SesSentezleyici.BirlesimAkoru()) };
+            Cal(ref _birlesimSesi, 1f);
+        }
+
+        public void BuharPatlamasiCal()
+        {
+            if (_buharSesi.klipler == null) _buharSesi.klipler = new[] { Kaydet(SesSentezleyici.BuharPatlamasi()) };
+            Cal(ref _buharSesi, 1f);
+        }
+
+        public void BuzKirigiCal()
+        {
+            if (_buzKirigiSesi.klipler == null) _buzKirigiSesi.klipler = new[] { Kaydet(SesSentezleyici.BuzKirigi()) };
+            Cal(ref _buzKirigiSesi, 1f);
+        }
+
+        public void HarlamaCal()
+        {
+            if (_harlamaSesi.klipler == null) _harlamaSesi.klipler = new[] { Kaydet(SesSentezleyici.HarlamaPatlama()) };
+            Cal(ref _harlamaSesi, 1f);
         }
 
         /// <summary>Boss (Tokmak) öldüğünde derin sıcak patlama ve çan yankısı.</summary>

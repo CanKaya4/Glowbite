@@ -290,5 +290,30 @@
     "requires": [
       "F1"
     ]
+  },
+  {
+    "id": "A1",
+    "name": "Kor uç",
+    "effect": "Ana vuruşlar düşmanı 3 sn yakar; her 0,5 sn'de 6 amber yanma hasarı verir.",
+    "branch": "A",
+    "requires": []
+  },
+  {
+    "id": "A2",
+    "name": "Sıçrayan kor",
+    "effect": "Yanarken ölen düşman ateşi 2,6 m içindeki 2 komşusuna geçirir.",
+    "branch": "A",
+    "requires": [
+      "A1"
+    ]
+  },
+  {
+    "id": "A3",
+    "name": "Harlama",
+    "effect": "Üst üste 3 yanma biriken düşman patlar, 2,2 m çevreye 28 hasar verir.",
+    "branch": "A",
+    "requires": [
+      "A1"
+    ]
   }
 ]

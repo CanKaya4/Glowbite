@@ -73,5 +73,10 @@
     "id": "ZK",
     "name": "Kar Küresi",
     "effect": "Her 6 sn’de 2,5 m alana 24 hasar verir, işaretli düşmanı bir kez daha 12 güçle vurur."
+  },
+  {
+    "id": "FA",
+    "name": "Kor Halkası",
+    "effect": "Dönen fenerler yörüngede 1,6 sn süren yakan amber alev izi bırakır."
   }
 ]

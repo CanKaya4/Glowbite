@@ -365,6 +365,8 @@ namespace Glowbite.Simulasyon
                 KartEtkisiUygula(k.Kartlar[i]);
             }
             IkizDarbeAktif = k.IkizDarbe;
+            SimsekKulesiAktif = Imza == "EZ";
+            KorHalkasiAktif = Imza == "FA";
             SabitKartId = k.SabitKart;
             DalgaNo = k.DalgaNo;
             Seviye = k.Seviye;

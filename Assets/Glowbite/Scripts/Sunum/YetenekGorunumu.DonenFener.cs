@@ -97,15 +97,16 @@ namespace Glowbite.Sunum
             if (_donenFenerler == null) DonenFenerleriKur();
             int seviye = Mathf.Max(1, sim.DalSeviyesi("F"));
             bool firlama = sim.FenerFirlamaSuruyor;
+            bool korHalkasi = sim.KorHalkasiAktif;
             float hedefOlcek = FenerOlcek(seviye, firlama);
 
-            if (seviye != _oncekiFenerSeviye || firlama)
+            if (seviye != _oncekiFenerSeviye || firlama || korHalkasi)
             {
                 _oncekiFenerSeviye = seviye;
-                float guc = Mathf.Lerp(1.55f, 2.25f, Mathf.Clamp01((seviye - 1f) / 2f)) * (firlama ? 1.25f : 1f);
+                float guc = Mathf.Lerp(1.55f, 2.25f, Mathf.Clamp01((seviye - 1f) / 2f)) * (firlama ? 1.25f : 1f) * (korHalkasi ? 1.2f : 1f);
                 if (_fenerCekirdekMat != null && _fenerCekirdekMat.HasProperty("_EmissionColor"))
                 {
-                    _fenerCekirdekMat.SetColor("_EmissionColor", new Color(guc, guc * 0.74f, guc * 0.22f));
+                    _fenerCekirdekMat.SetColor("_EmissionColor", new Color(guc, guc * (korHalkasi ? 0.78f : 0.74f), guc * (korHalkasi ? 0.18f : 0.22f)));
                 }
             }
 
@@ -142,7 +143,7 @@ namespace Glowbite.Sunum
                 if (VurusIsiklari.Aktif != null)
                 {
                     Vector3 onceki = _donenFenerOncekiVar[i] ? _donenFenerOnceki[i] : pos;
-                    VurusIsiklari.Aktif.DonenFenerIzi(pos, onceki, seviye, firlama);
+                    VurusIsiklari.Aktif.DonenFenerIzi(pos, onceki, seviye, firlama, korHalkasi);
                 }
                 _donenFenerOnceki[i] = pos;
                 _donenFenerOncekiVar[i] = true;

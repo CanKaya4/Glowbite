@@ -142,6 +142,7 @@ namespace Glowbite.Editor
             Kaydet(s, "YanYay", Ciz(128, 128, YanYayIkonu), Vector4.zero);
             Kaydet(s, "YanKule", Ciz(128, 128, YanKuleIkonu), Vector4.zero);
             Kaydet(s, "YanFener", Ciz(128, 128, YanFenerIkonu), Vector4.zero);
+            Kaydet(s, "Ates", Ciz(128, 128, AtesIkonu), Vector4.zero);
             Kaydet(s, "YanKart", Ciz(128, 128, p => YanKartZemini(p, 128f, false)), new Vector4(36f, 36f, 36f, 36f));
             Kaydet(s, "YanKartSecili", Ciz(128, 128, p => YanKartZemini(p, 128f, true)), new Vector4(36f, 36f, 36f, 36f));
             return s;
@@ -368,6 +369,24 @@ namespace Glowbite.Editor
             Color c = Parca(Color.clear, Nane, Mathf.Abs(Daire(p, 64f, 64f, 44f)) - 8f);
             c = Parca(c, Nane, Mathf.Abs(Daire(p, 64f, 64f, 20f)) - 6f);
             return Parca(c, Safran, Daire(p, 64f, 64f, 7f));
+        }
+
+        // Sıcak amber-altın stilize alev/kor damlası (kırmızı-turuncu yok).
+        internal static Color AtesIkonu(Vector2 p)
+        {
+            Vector2 m = p - new Vector2(64f, 54f);
+            float h = Mathf.Clamp01((p.y - 24f) / 76f);
+            float yari = Mathf.Lerp(32f, 2f, Mathf.Pow(h, 0.78f)) * Mathf.Sin(Mathf.Clamp01(h * 1.15f) * Mathf.PI * 0.85f + 0.12f);
+            float egri = Mathf.Sin(h * Mathf.PI * 1.35f) * 7f;
+            float dis = Mathf.Max(Mathf.Abs(m.x - egri) - yari, Mathf.Max(22f - p.y, p.y - 102f));
+            Color c = Parca(Color.clear, Hex("#D99B2B"), dis);
+            float icYari = yari * 0.56f;
+            float ic = Mathf.Max(Mathf.Abs(m.x - egri * 0.5f) - icYari, Mathf.Max(30f - p.y, p.y - 78f));
+            c = Katman(c, Hex("#FFE07A"), ic);
+            c = Katman(c, Hex("#FFF6CE"), Daire(p, 64f, 48f, 11f));
+            c = Katman(c, Hex("#FFD15A"), Daire(p, 44f, 84f, 5.5f));
+            c = Katman(c, Hex("#FFE48F"), Daire(p, 84f, 88f, 4.5f));
+            return c;
         }
 
         public static Color Hex(string hex)

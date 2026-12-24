@@ -39,6 +39,7 @@ namespace Glowbite.Simulasyon
         public bool KiragiAktif => AnaDal == "Z";
         public bool CanKabuguAktif => AnaDal == "K";
         public bool FenerCemberiAktif => AnaDal == "F";
+        public bool AtesCemberiAktif => AnaDal == "A";
 
         /// <summary>Dalın ana evrimi (dallar.json "evo").</summary>
         public static string EvrimAdi(string dal)
@@ -52,6 +53,7 @@ namespace Glowbite.Simulasyon
                 case "Z": return "Kırağı";
                 case "K": return "Çan Kabuğu";
                 case "F": return "Fener Çemberi";
+                case "A": return "Ateş Çemberi";
                 default: return null;
             }
         }
@@ -92,16 +94,36 @@ namespace Glowbite.Simulasyon
         public bool HilalAcar(string kartId) => AcilacakEvrim(kartId) == "Hilal";
         public bool SuruBagiAcar(string kartId) => AcilacakEvrim(kartId) == "Sürü Bağı";
 
+        /// <summary>Birleşim kodunun kullanıcıya gösterilen adı.</summary>
+        public static string BirlesimAdi(string imza)
+        {
+            switch (imza)
+            {
+                case "MP": return "İkiz Darbe";
+                case "EZ": return "Şimşek Kulesi";
+                case "FA": return "Kor Halkası";
+                default: return null;
+            }
+        }
+
+        /// <summary>Bu kart seçilirse ilk kez açılacak birleşimin adı; açmıyorsa null.</summary>
+        public string AcilacakBirlesim(string kartId) =>
+            Imza == null && YasalMi(kartId) ? BirlesimAdi(ImzaBul(Deneme(kartId))) : null;
+
         /// <summary>Bu kart seçilirse İkiz Darbe (MP) ilk kez açılır mı?</summary>
-        public bool IkizDarbeAcar(string kartId) => !IkizDarbeAktif && YasalMi(kartId) && ImzaBul(Deneme(kartId)) == "MP";
+        public bool IkizDarbeAcar(string kartId) => !IkizDarbeAktif && AcilacakBirlesim(kartId) == "İkiz Darbe";
+        /// <summary>Bu kart seçilirse Şimşek Kulesi (EZ) ilk kez açılır mı?</summary>
+        public bool SimsekKulesiAcar(string kartId) => !SimsekKulesiAktif && AcilacakBirlesim(kartId) == "Şimşek Kulesi";
+        /// <summary>Bu kart seçilirse Kor Halkası (FA) ilk kez açılır mı?</summary>
+        public bool KorHalkasiAcar(string kartId) => !KorHalkasiAktif && AcilacakBirlesim(kartId) == "Kor Halkası";
 
         /// <summary>Kartın üstündeki "1 kart kaldı" ipucu; hiçbir evrim açmıyorsa null.</summary>
         public string EvrimIpucu(string kartId)
         {
             string ana = AcilacakEvrim(kartId);
-            bool ikiz = IkizDarbeAcar(kartId);
-            if (ana != null) return ana + (ikiz ? " + İkiz Darbe açılır" : " açılır");
-            return ikiz ? "İkiz Darbe açılır" : null;
+            string birlesim = AcilacakBirlesim(kartId);
+            if (ana != null) return birlesim != null ? ana + " + " + birlesim + " açılır" : ana + " açılır";
+            return birlesim != null ? birlesim + " açılır" : null;
         }
 
         private List<string> Deneme(string kartId) => new List<string>(_secimSirasi) { kartId };
@@ -140,7 +162,12 @@ namespace Glowbite.Simulasyon
                     char yan = ikiyeUlasan[j];
                     if (yan == ana) continue;
                     bool mp = (ana == 'M' && yan == 'P') || (ana == 'P' && yan == 'M');
-                    return mp ? "MP" : ana.ToString() + yan;
+                    if (mp) return "MP";
+                    bool ez = (ana == 'E' && yan == 'Z') || (ana == 'Z' && yan == 'E');
+                    if (ez) return "EZ";
+                    bool fa = (ana == 'F' && yan == 'A') || (ana == 'A' && yan == 'F');
+                    if (fa) return "FA";
+                    return ana.ToString() + yan;
                 }
                 if (adet[ana] >= 5) return new string(ana, 2);
             }

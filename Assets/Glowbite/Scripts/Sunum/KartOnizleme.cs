@@ -392,6 +392,57 @@ namespace Glowbite.Sunum
                         break;
                     }
 
+                case "A1":
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float u = Mathf.Repeat(t * 0.92f + i * 0.20f, 1f);
+                        float x = Mathf.Sin(t * 3.0f + i * 1.7f) * 28f + (i - 2) * 14f;
+                        float y = Mathf.Lerp(-54f, 58f, u);
+                        Nokta(i, new Vector2(x, y), Mathf.Lerp(24f, 9f, u), i % 2 == 0 ? altin : ana, Mathf.Sin(u * Mathf.PI) * 0.94f);
+                    }
+                    Halka(5, new Vector2(0f, -8f), 112f, ana, 0.34f + 0.14f * Mathf.Sin(t * 4f), 0f);
+                    break;
+
+                case "A2":
+                    {
+                        Vector2 m0 = new Vector2(0f, -24f), m1 = new Vector2(-46f, 34f), m2 = new Vector2(46f, 30f);
+                        float u = Mathf.Repeat(t * 0.88f, 1f);
+                        Nokta(0, m0, 26f * (1f - u * 0.35f), ana, 0.72f);
+                        Nokta(1, m1, 18f, altin, 0.45f + 0.45f * u);
+                        Nokta(2, m2, 18f, altin, 0.45f + 0.45f * u);
+                        CizgiArasi(3, m0, m1, 4f, ana, 0.55f);
+                        CizgiArasi(4, m0, m2, 4f, ana, 0.55f);
+                        Nokta(5, Vector2.Lerp(m0, u < 0.5f ? m1 : m2, Mathf.Repeat(u * 2f, 1f)), 20f, altin, 0.96f);
+                        break;
+                    }
+
+                case "A3":
+                    {
+                        float u = Mathf.Repeat(t * 0.86f, 1f);
+                        if (u < 0.64f)
+                        {
+                            int aktifYuk = u < 0.22f ? 1 : u < 0.44f ? 2 : 3;
+                            for (int i = 0; i < 3; i++)
+                            {
+                                float a = i * Mathf.PI * 2f / 3f + Mathf.PI * 0.5f;
+                                Vector2 p = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 34f;
+                                Nokta(i, p, i < aktifYuk ? 24f : 14f, i < aktifYuk ? altin : ana, i < aktifYuk ? 0.96f : 0.30f);
+                            }
+                            Halka(3, Vector2.zero, 94f, ana, 0.35f + 0.12f * aktifYuk, 0f);
+                        }
+                        else
+                        {
+                            float p = (u - 0.64f) / 0.36f;
+                            Halka(0, Vector2.zero, Mathf.Lerp(40f, 150f, p), altin, (1f - p) * 0.92f, 0f);
+                            for (int i = 0; i < 4; i++)
+                            {
+                                float a = i * Mathf.PI * 0.5f + 0.785f;
+                                Nokta(1 + i, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Mathf.Lerp(14f, 64f, p), 18f * (1f - p * 0.4f), ana, (1f - p) * 0.92f);
+                            }
+                        }
+                        break;
+                    }
+
                 default:
                     Halka(0, Vector2.zero, 124f, ana, 0.36f + 0.15f * Mathf.Sin(t * 2.5f), 0f);
                     break;

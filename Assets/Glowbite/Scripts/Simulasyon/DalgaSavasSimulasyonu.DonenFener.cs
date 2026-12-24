@@ -162,6 +162,7 @@ namespace Glowbite.Simulasyon
                     bool vurgulu = gucluItme || FenerFirlamaSuruyor;
                     olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DonenFenerVurdu, d.Id, fenerKonum, d.Konum, hasar, vurgulu));
                     DusmanaHasarVer(d, hasar, OyuncuKonum, vurgulu, olaylar, itme);
+                    if (KorHalkasiAktif && d.Hayatta) YanmaUygula(d, olaylar);
                 }
             }
         }

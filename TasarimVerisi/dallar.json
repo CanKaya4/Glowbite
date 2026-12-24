@@ -54,5 +54,13 @@
     "effect": "Fenerler 4,5 sn'de bir dışa fırlayıp çevredeki sürüyü süpürür.",
     "pure": "Güneş Çemberi",
     "end": "Dönen fenerler iki dalga halinde genişler."
+  },
+  {
+    "id": "A",
+    "name": "Ateş",
+    "evo": "Ateş Çemberi",
+    "effect": "Her 3,2 sn'de çevrende 3,1 m yarıçaplı amber alev çemberi genişler, 18 hasar verip yakar.",
+    "pure": "Güneş Ocağı",
+    "end": "Alev çemberi iki dalga halinde genişler."
   }
 ]

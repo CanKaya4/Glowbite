@@ -110,6 +110,7 @@ namespace Glowbite.EditorAraclari
         private const string DengeKipi = "OrmanDengeKipi";
         private const string YukseltmeTur1Kipi = "OrmanYukseltmeTur1Kipi";
         private const string YukseltmeTur2Kipi = "OrmanYukseltmeTur2Kipi";
+        private const string YukseltmeTur3Kipi = "OrmanYukseltmeTur3Kipi";
 
         /// <summary>Atış ekseni ölçümü, kuşatma kalabalığı, Yumrukçu ve kart ekranı: iki kare, GorselKanit/DengeVeUi.</summary>
         [MenuItem("Glowbite/OrmanGecidi/25 Denge ve Kart Kareleri (Play Mode)")]
@@ -132,6 +133,14 @@ namespace Glowbite.EditorAraclari
         public static void YukseltmeTur2Baslat()
         {
             SessionState.SetBool(YukseltmeTur2Kipi, true);
+            Calistir(false);
+        }
+
+        /// <summary>Yükseltme Tur 3: 294/294 Unity testi, Ateş kart önizlemeleri, Şimşek Kulesi, Kor Halkası ve tepkimeler: iki kare, GorselKanit/YukseltmeTur3.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/28 Yukseltme Tur 3 Kareleri (Play Mode)")]
+        public static void YukseltmeTur3Baslat()
+        {
+            SessionState.SetBool(YukseltmeTur3Kipi, true);
             Calistir(false);
         }
 
@@ -171,6 +180,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(DengeKipi, false);
             SessionState.SetBool(YukseltmeTur1Kipi, false);
             SessionState.SetBool(YukseltmeTur2Kipi, false);
+            SessionState.SetBool(YukseltmeTur3Kipi, false);
             SessionState.SetBool(CevreKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
@@ -214,6 +224,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("AileTas")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(YukseltmeTur3Kipi, false))
+                {
+                    yield return YukseltmeTur3Kareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(YukseltmeTur2Kipi, false))
                 {
                     yield return YukseltmeTur2Kareleri();
@@ -922,6 +939,129 @@ namespace Glowbite.EditorAraclari
                 GorselLabKurucu.OrmanKare("../YukseltmeTur2/Kare2_DonenFenerAksiyon");
                 var evrimSeridi = FindAnyObjectByType<EvrimSeridi>();
                 Yaz($"KARE2: AnaDal={sim.AnaDal}, FenerCemberi={sim.FenerCemberiAktif}, adet={sim.DonenFenerAdedi}, firlama={sim.FenerFirlamaSuruyor}, anlikR={sim.DonenFenerAnlikYaricap:0.00}, evrimSeridi={evrimSeridi != null && evrimSeridi.gameObject.activeInHierarchy}, timeScale={Time.timeScale:0.00}");
+                GorselLabKurucu.OrmanButce();
+            }
+
+            // Tur 3: 294/294 Unity testi, Ateş kart önizleme karesi ve Kor Halkası + Buhar Patlaması/Buz Kırığı tepkime karesi.
+            private IEnumerator YukseltmeTur3Kareleri()
+            {
+                string simSonuc = Glowbite.Tests.SimulasyonDogrulama.TumunuCalistir(Path.Combine(Directory.GetCurrentDirectory(), "TasarimVerisi", "kurallar.json"));
+                Yaz("UNITY_SIM: " + simSonuc);
+                string metinKontrol = KartMetni.Uyusmayan();
+                Yaz("KART_METNI: " + (metinKontrol ?? "OK (35/35 uyumlu)"));
+
+                var kamera = FindAnyObjectByType<AksiyonKamerasi3D>();
+                var son = new WaitForEndOfFrame();
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.IgneTufegi)) k.SilahAl(SilahTuru.IgneTufegi);
+
+                // Şimşek Kulesi (EZ) sayısal doğrulama.
+                k.YanSilahSec(YanSilahTuru.CepKulesi);
+                _oyun.YenidenBaslat();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                sim.SaldiriKapali = true;
+                typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, sim.Harita.Jeneratorler[0].Konum + new SimVektor2(0.8f, -4.4f));
+                yield return null;
+                kamera.HedefeAnindaOdaklan();
+                foreach (string id in new[] { "E2", "E3", "Z1", "Z2" })
+                {
+                    sim.ZorlaKartTeklifiAc();
+                    sim.SunulanKartlar.Clear();
+                    Cagir(sim, "TeklifeEkle", id);
+                    Cagir(_oyun, "KartSecildi", 0);
+                }
+                SimVektor2 o = sim.OyuncuKonum;
+                sim.Dusmanlar.Clear();
+                for (int i = 0; i < 4; i++)
+                {
+                    DusmanVarligi d = Dogur(sim, DusmanTuru.Bit, o + new SimVektor2(-0.8f + i * 1.1f, 2.5f));
+                    d.Can = d.MaxCan = 200;
+                    d.TemasHasari = 0;
+                }
+                yield return Bekle(1.1f);
+                Yaz($"SIMSEK_KULESI: aktif={sim.SimsekKulesiAktif}, imza={sim.Imza}, sicramaSayisi={(_sayi.TryGetValue(DalgaOlayTuru.SimsekKulesiSicradi, out int sks) ? sks : 0)}");
+
+                // Kare 1: Ateş kartlarının canlı önizlemeli kart ekranı (A1, A2, A3).
+                k.YanSilahSec(YanSilahTuru.DonenFenerler);
+                _oyun.YenidenBaslat();
+                sim = _oyun.SimulasyonErisim;
+                sim.SaldiriKapali = true;
+                typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, sim.Harita.Jeneratorler[0].Konum + new SimVektor2(0.8f, -4.4f));
+                yield return null;
+                kamera.HedefeAnindaOdaklan();
+                sim.ZorlaKartTeklifiAc();
+                sim.SunulanKartlar.Clear();
+                Cagir(sim, "TeklifeEkle", "A1");
+                Cagir(_oyun, "KartSecildi", 0);
+                sim.ZorlaKartTeklifiAc();
+                sim.SunulanKartlar.Clear();
+                Cagir(sim, "TeklifeEkle", "A1"); // already picked, so add directly for preview
+                sim.SunulanKartlar.Add(DalgaSavasSimulasyonu.TumKartlar.First(c => c.Id == "A1"));
+                Cagir(sim, "TeklifeEkle", "A2");
+                Cagir(sim, "TeklifeEkle", "A3");
+                typeof(DalgaSavasSimulasyonu).GetProperty("Durum").SetValue(sim, SavasDurumu.KartSecimi);
+                Cagir(_oyun, "KartSeciminiAc");
+                yield return Bekle(0.45f);
+                yield return son;
+                GorselLabKurucu.OrmanKare("../YukseltmeTur3/Kare1_AtesKartlariVeOnizleme");
+                Yaz($"KARE1: kartSayisi={sim.SunulanKartlar.Count}, kartlar={string.Join(",", sim.SunulanKartlar.Select(c => c.Id))}");
+
+                // Kare 2: Kor Halkası (FA) amber alev izli fenerler + Buhar Patlaması ve Buz Kırığı tepkimeleri.
+                k.YanSilahSec(YanSilahTuru.DonenFenerler);
+                _oyun.YenidenBaslat();
+                sim = _oyun.SimulasyonErisim;
+                sim.SaldiriKapali = true;
+                typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, sim.Harita.Jeneratorler[0].Konum + new SimVektor2(0.8f, -4.4f));
+                yield return null;
+                kamera.HedefeAnindaOdaklan();
+                foreach (string id in new[] { "F2", "F3", "A1", "A2", "Z1" })
+                {
+                    sim.ZorlaKartTeklifiAc();
+                    sim.SunulanKartlar.Clear();
+                    Cagir(sim, "TeklifeEkle", id);
+                    Cagir(_oyun, "KartSecildi", 0);
+                }
+                o = sim.OyuncuKonum;
+                sim.Dusmanlar.Clear();
+                DusmanVarligi dBuz = null;
+                for (int i = 0; i < 4; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 3f + 0.35f;
+                    SimVektor2 yer = i < 3 ? o + new SimVektor2(Mathf.Cos(a) * 2.5f, Mathf.Sin(a) * 2.5f) : o + sim.FenerYon * 3.7f;
+                    DusmanVarligi d = Dogur(sim, DusmanTuru.Bit, yer);
+                    d.Can = d.MaxCan = 300;
+                    d.TemasHasari = 0;
+                    if (i < 2)
+                    {
+                        d.YanmaKalan = 0f;
+                        d.IsaretKalan = 2.5f;
+                    }
+                    else if (i == 2)
+                    {
+                        d.YanmaKalan = 2.5f;
+                        d.IsaretKalan = 0f;
+                    }
+                    else
+                    {
+                        d.YanmaKalan = 0f;
+                        d.IsaretKalan = 2.5f;
+                        dBuz = d;
+                    }
+                }
+                yield return Bekle(0.32f);
+                if (dBuz != null)
+                {
+                    dBuz.IsaretKalan = 2.5f;
+                    dBuz.YanmaKalan = 0f;
+                }
+                // Sıcak amber alev izi + Buhar Patlaması + Buz Kırığı tepkimesi.
+                sim.SaldiriKapali = false;
+                sim.SkilKullan();
+                yield return Bekle(0.12f);
+                yield return son;
+                GorselLabKurucu.OrmanKare("../YukseltmeTur3/Kare2_KorHalkasiVeTepkime");
+                Yaz($"KARE2: KorHalkasi={sim.KorHalkasiAktif}, imza={sim.Imza}, korIzleri={sim.KorIzleri.Count}, buhar={(_sayi.TryGetValue(DalgaOlayTuru.BuharPatlamasi, out int bp) ? bp : 0)}, buzKirigi={(_sayi.TryGetValue(DalgaOlayTuru.BuzKirigi, out int bk) ? bk : 0)}, timeScale={Time.timeScale:0.00}");
                 GorselLabKurucu.OrmanButce();
             }
 

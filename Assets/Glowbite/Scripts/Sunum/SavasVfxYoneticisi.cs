@@ -37,7 +37,9 @@ namespace Glowbite.Sunum
         private readonly List<LineRenderer> _acikIzler = new List<LineRenderer>(16);
         private readonly Stack<VfxHalka> _bosHalkalar = new Stack<VfxHalka>(12);
         private readonly Stack<XpKristalGorunumu> _bosXp = new Stack<XpKristalGorunumu>(32);
-        private const int MaxHasarHavuz = 32, MaxKabukHavuz = 24, MaxIzHavuz = 16;
+        private const int MaxHasarHavuz = 4, MaxKabukHavuz = 24, MaxIzHavuz = 16;
+        private TextMeshPro _aktifTepkime;
+        private float _sonTepkimeZamani = -10f;
         private Material _unlitSaydamMat;
         private Material _kabukMurdumMat;
         private Material _kabukKremMat;
@@ -316,6 +318,8 @@ namespace Glowbite.Sunum
                 m.gameObject.SetActive(false);
             }
 
+            _aktifTepkime = null;
+            _sonTepkimeZamani = -10f;
             for (int i = _acikHasarlar.Count - 1; i >= 0; i--)
             {
                 TextMeshPro tmp = _acikHasarlar[i];
@@ -445,8 +449,14 @@ namespace Glowbite.Sunum
             {
                 if (_acikHasarlar.Count >= MaxHasarHavuz)
                 {
-                    tmp = _acikHasarlar[0];
-                    _acikHasarlar.RemoveAt(0);
+                    int sil = 0;
+                    for (int i = 0; i < _acikHasarlar.Count; i++)
+                    {
+                        if (_acikHasarlar[i] != _aktifTepkime) { sil = i; break; }
+                    }
+                    tmp = _acikHasarlar[sil];
+                    _acikHasarlar.RemoveAt(sil);
+                    if (_aktifTepkime == tmp) _aktifTepkime = null;
                     tmp.transform.DOKill();
                     DOTween.Kill(tmp);
                 }
@@ -478,6 +488,7 @@ namespace Glowbite.Sunum
             }
 
             tmp.SetText("{0}", deger);
+            tmp.characterSpacing = 0f;
             bool altinVurgu = vurgulu || kritik;
             tmp.fontSize = vurgulu ? 3.2f * 1.35f : (kritik ? 4.2f : 3.2f);
             tmp.color = vurgulu ? AltinVurgu : (altinVurgu ? SafranRenk : Color.white);
@@ -504,8 +515,81 @@ namespace Glowbite.Sunum
             DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.3f).SetDelay(vurgulu ? 0.26f : 0.2f).SetTarget(tmp).OnComplete(() => HasarBirak(tmp));
         }
 
+        /// <summary>Tepkime adı (BUHAR PATLAMASI / BUZ KIRIĞI): tek aktif etiket tutar, mevcut havuzu paylaşır, düşman uyarılarını kapatmaz.</summary>
+        public void TepkimeYazisiGoster(Vector3 konum, string metin, Color renk)
+        {
+            if (efektKatmani != null && !efektKatmani.activeSelf) return;
+            if (_aktifTepkime != null && _aktifTepkime.gameObject.activeSelf && Time.unscaledTime - _sonTepkimeZamani < 0.25f) return;
+
+            TextMeshPro tmp = _aktifTepkime;
+            if (tmp != null && tmp.gameObject.activeSelf)
+            {
+                tmp.transform.DOKill();
+                DOTween.Kill(tmp);
+                _acikHasarlar.Remove(tmp);
+            }
+            else
+            {
+                tmp = null;
+                while (_bosHasarlar.Count > 0 && tmp == null) tmp = _bosHasarlar.Pop();
+                if (tmp == null)
+                {
+                    if (_acikHasarlar.Count >= MaxHasarHavuz)
+                    {
+                        tmp = _acikHasarlar[0];
+                        _acikHasarlar.RemoveAt(0);
+                        tmp.transform.DOKill();
+                        DOTween.Kill(tmp);
+                    }
+                    else
+                    {
+                        GameObject yeni = new GameObject("TepkimeYazi");
+                        yeni.transform.SetParent(EfektEbeveyni(), false);
+                        tmp = yeni.AddComponent<TextMeshPro>();
+                        if (hasarFont != null) tmp.font = hasarFont;
+                        tmp.fontStyle = FontStyles.Bold;
+                        tmp.alignment = TextAlignmentOptions.Center;
+                    }
+                }
+            }
+            _aktifTepkime = tmp;
+            _sonTepkimeZamani = Time.unscaledTime;
+            GameObject go = tmp.gameObject;
+            go.SetActive(true);
+            go.transform.DOKill();
+            DOTween.Kill(tmp);
+            go.transform.position = konum + Vector3.up * 2.25f;
+            Camera cam = Camera.main;
+            if (cam != null) go.transform.rotation = cam.transform.rotation;
+
+            tmp.text = metin;
+            tmp.fontSize = 3.6f;
+            tmp.characterSpacing = 4f;
+            tmp.color = renk;
+            tmp.alpha = 1f;
+
+            _acikHasarlar.Add(tmp);
+            Vector3 yukari = cam != null ? cam.transform.up : Vector3.up;
+            go.transform.DOMove(go.transform.position + yukari * 1.05f, 0.85f).SetEase(Ease.OutCubic);
+            if (!OyuncuProfili.AzHareket)
+            {
+                go.transform.localScale = Vector3.one * 0.72f;
+                go.transform.DOScale(1.12f, 0.11f).SetEase(Ease.OutBack)
+                    .OnComplete(() =>
+                    {
+                        if (go != null && go.activeSelf) go.transform.DOScale(1.0f, 0.14f).SetEase(Ease.InOutQuad);
+                    });
+            }
+            else
+            {
+                go.transform.localScale = Vector3.one;
+            }
+            DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.32f).SetDelay(0.53f).SetTarget(tmp).OnComplete(() => HasarBirak(tmp));
+        }
+
         private void HasarBirak(TextMeshPro tmp)
         {
+            if (_aktifTepkime == tmp) _aktifTepkime = null;
             _acikHasarlar.Remove(tmp);
             if (tmp == null) return;
             tmp.gameObject.SetActive(false);

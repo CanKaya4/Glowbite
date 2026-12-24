@@ -48,9 +48,19 @@ namespace Glowbite.Simulasyon
         private void AnaIsabet(DusmanVarligi d, int hasar, SimVektor2 kaynak, bool kritik, List<DalgaOlayi> olaylar, float itme = -1f)
         {
             if (!d.Hayatta || d.Gomulu) return;
+            bool onceYaniyordu = d.YanmaKalan > 0f;
+            bool onceSoguktu = d.IsaretKalan > 0f;
             bool isaretli = KartSecildiMi("Z1");
-            if (isaretli) d.IsaretKalan = IsaretSuresi;
+            if (isaretli && !onceYaniyordu) d.IsaretKalan = IsaretSuresi;
             DusmanaHasarVer(d, PusuluHasar(d, EmniyetliHasar(hasar), _pusuVurus, kaynak, olaylar), kaynak, kritik || _pusuVurus, olaylar, itme);
+            if (isaretli && onceYaniyordu && d.TepkimeBekleme <= 0f)
+            {
+                BuharPatlamasiTetikle(d, olaylar);
+            }
+            else if (KartSecildiMi("A1") && d.Hayatta)
+            {
+                YanmaUygula(d, olaylar, true, !isaretli || onceSoguktu);
+            }
             if (!isaretli) return;
 
             if (KartSecildiMi("Z5") && !_donguIsaretledi)
@@ -84,6 +94,17 @@ namespace Glowbite.Simulasyon
             {
                 DusmanVarligi d = Dusmanlar[i];
                 if (!d.Hayatta) continue;
+                if (d.YanmaKalan > 0f && d.TepkimeBekleme <= 0f && !d.Gomulu)
+                {
+                    for (int k = 0; k < KisIzleri.Count; k++)
+                    {
+                        if (SimVektor2.Mesafe(d.Konum, KisIzleri[k].Konum) <= KisIziYaricapi)
+                        {
+                            BuharPatlamasiTetikle(d, olaylar);
+                            break;
+                        }
+                    }
+                }
                 if (d.KivilcimSoguma > 0f) d.KivilcimSoguma -= dt;
                 if (d.IsaretKalan <= 0f) continue;
                 d.IsaretKalan -= dt;

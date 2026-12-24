@@ -221,6 +221,30 @@ namespace Glowbite.EditorAraclari
                 if (dal.arraySize < 7) dal.arraySize = 7;
                 dal.GetArrayElementAtIndex(6).objectReferenceValue = fenerIkon;
             }
+            const string atesYol = "Assets/Glowbite/Art/UI/ArayuzV3/UI_V3_Ates.png";
+            Sprite atesIkon = AssetDatabase.LoadAssetAtPath<Sprite>(atesYol);
+            if (atesIkon == null)
+            {
+                Texture2D t = ArayuzV3.Ciz(128, 128, ArayuzV3.AtesIkonu);
+                File.WriteAllBytes(atesYol, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(atesYol, ImportAssetOptions.ForceUpdate);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(atesYol);
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.alphaIsTransparency = true;
+                ti.mipmapEnabled = false;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.SaveAndReimport();
+                atesIkon = AssetDatabase.LoadAssetAtPath<Sprite>(atesYol);
+            }
+            if (atesIkon != null)
+            {
+                if (dal.arraySize < 8) dal.arraySize = 8;
+                dal.GetArrayElementAtIndex(7).objectReferenceValue = atesIkon;
+            }
             oyma.arraySize = dal.arraySize;
             for (int i = 0; i < dal.arraySize; i++)
             {

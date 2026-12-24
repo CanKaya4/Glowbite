@@ -12,7 +12,7 @@ namespace Glowbite.Sunum
         private const float YaprakCekimi = 1.5f;
         // Hazırlık parlaması ile dalganın arası: iki vuruş ayrı okunur ama hasar anından kopmaz.
         private const float Hazirlik = 0.045f;
-        private const int AnlikTavan = 56;
+        private const int AnlikTavan = 96;
 
         private static readonly Color MermiCekirdek = new Color(1.75f, 2.0f, 1.25f);
         private static readonly Color Asit = new Color(1.05f, 1.75f, 0.22f);

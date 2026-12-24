@@ -217,19 +217,25 @@ namespace Glowbite.Sunum
         private static readonly Color FenerAmber = new Color(1.95f, 1.48f, 0.48f);
         private static readonly Color FenerAmberHale = new Color(1.22f, 0.84f, 0.16f);
 
-        public void DonenFenerIzi(Vector3 simdi, Vector3 onceki, int seviye, bool firlama)
+        public void DonenFenerIzi(Vector3 simdi, Vector3 onceki, int seviye, bool firlama, bool korHalkasi = false)
         {
             float sev = Mathf.Clamp(seviye, 1, 3);
-            float haleCap = (firlama ? 0.92f : 0.62f) + (sev - 1f) * 0.09f;
-            AnlikEkle(new Anlik { Yer = simdi, Hale = new Color(FenerAmber.r, FenerAmber.g, FenerAmber.b, firlama ? 0.36f : 0.24f), Cap = haleCap });
-            AnlikEkle(new Anlik { Yer = simdi, Hale = new Color(1.0f, 0.92f, 0.65f, 0.62f), Cap = 0.20f + sev * 0.025f });
+            Color ana = korHalkasi ? AtesAmber : FenerAmber;
+            Color hale = korHalkasi ? AtesAmberHale : FenerAmberHale;
+            float haleCap = (firlama ? 0.92f : 0.62f) + (sev - 1f) * 0.09f + (korHalkasi ? 0.22f : 0f);
+            AnlikEkle(new Anlik { Yer = simdi, Hale = new Color(ana.r, ana.g, ana.b, firlama || korHalkasi ? 0.40f : 0.24f), Cap = haleCap });
+            AnlikEkle(new Anlik { Yer = simdi, Hale = new Color(1.0f, 0.92f, 0.65f, korHalkasi ? 0.78f : 0.62f), Cap = 0.20f + sev * 0.025f + (korHalkasi ? 0.05f : 0f) });
             if (OyuncuProfili.AzHareket) return;
             float distKare = (simdi - onceki).sqrMagnitude;
             if (distKare > 0.0004f && distKare < 6f)
             {
-                float en = (firlama ? 0.068f : 0.042f) + (sev - 1f) * 0.008f;
-                float sure = firlama ? 0.18f : 0.12f;
-                DuzIz(onceki, simdi, sure, en * 0.2f, en, en * 0.6f, FenerAmberHale, FenerAmber, 1.9f, FenerAmberHale);
+                float en = (firlama ? 0.068f : 0.042f) + (sev - 1f) * 0.008f + (korHalkasi ? 0.022f : 0f);
+                float sure = firlama ? 0.18f : (korHalkasi ? 0.22f : 0.12f);
+                DuzIz(onceki, simdi, sure, en * 0.2f, en, en * 0.6f, hale, ana, korHalkasi ? 2.4f : 1.9f, hale);
+            }
+            if (korHalkasi && Random.value < 0.22f)
+            {
+                KorBirak(simdi + new Vector3(Random.Range(-0.14f, 0.14f), 0f, Random.Range(-0.14f, 0.14f)), Vector3.up * Random.Range(1.2f, 2.3f), 0f);
             }
         }
 
@@ -254,6 +260,147 @@ namespace Glowbite.Sunum
             ZeminHalkasi(mira, yaricap, 0.45f, 0.044f, FenerAmber, FenerAmberHale, 0f);
             Yildiz(mira + Vector3.up * 0.9f, 0.88f, 0.24f, FenerAmber, FenerAmberHale);
             KivilcimSac(mira + Vector3.up * 0.8f, Vector3.up * 0.8f, 6 + adet * 3, FenerAmber, 3.8f, 0.026f);
+        }
+
+        // ---- Ateş Yolu (sıcak amber/altın; kırmızı-turuncu yok), Tepkimeler ve Birleşimler ----
+
+        private static readonly Color AtesAmber = new Color(2.0f, 1.56f, 0.44f);
+        private static readonly Color AtesAmberHale = new Color(1.32f, 0.88f, 0.14f);
+        private static readonly Color BuharBeyaz = new Color(1.55f, 1.85f, 2.0f);
+        private static readonly Color BuharHale = new Color(0.75f, 1.35f, 1.80f);
+
+        public void AtesParlamasi(Vector3 mira)
+        {
+            Vector3 p = mira + Vector3.up * 0.85f;
+            ZeminHalkasi(mira, 1.75f, 0.42f, 0.046f, AtesAmber, AtesAmberHale, 0f);
+            Yildiz(p, 0.86f, 0.24f, AtesAmber, AtesAmberHale);
+            KivilcimSac(p, Vector3.up * 1.1f, 12, AtesAmber, 4.0f, 0.026f);
+        }
+
+        /// <summary>Yanan düşmanın üstünde 0 ek MeshRenderer ile sıcak amber kor parıltısı.</summary>
+        public void YanmaGostergesi(Vector3 yer, int yuk, float zaman)
+        {
+            float nabiz = 0.88f + 0.12f * Mathf.Sin(zaman * 9.5f);
+            float olcek = 1f + Mathf.Clamp(yuk, 0, 2) * 0.20f;
+            Vector3 p = yer + Vector3.up * 0.72f;
+            AnlikEkle(new Anlik { Yer = p, Hale = new Color(AtesAmber.r, AtesAmber.g, AtesAmber.b, 0.28f * nabiz), Cap = 0.62f * olcek * nabiz });
+            AnlikEkle(new Anlik { Yer = p + Vector3.up * 0.12f, Hale = new Color(1.0f, 0.94f, 0.66f, 0.64f * nabiz), Cap = 0.20f * olcek });
+        }
+
+        public void KorSicramasi(Vector3 bas, Vector3 hedef)
+        {
+            Vector3 a = bas + Vector3.up * 0.58f, b = hedef + Vector3.up * 0.58f;
+            const int n = 8;
+            Serit s = Yeni(n + 1, 0.26f, 0.016f, 0.052f, 0.018f, AtesAmber, Altin, 2.4f, AtesAmberHale);
+            s.Supurme = 0.08f;
+            for (int i = 0; i <= n; i++)
+            {
+                float u = i / (float)n;
+                s.Yol[i] = Vector3.Lerp(a, b, u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.72f);
+            }
+            KivilcimSac(b, Vector3.up * 0.9f, 6, AtesAmber, 3.4f, 0.024f, 0.05f);
+        }
+
+        public void HarlamaPatlamasi(Vector3 yer, float yaricap)
+        {
+            Vector3 p = yer + Vector3.up * 0.45f;
+            ZeminHalkasi(yer, yaricap, 0.42f, 0.068f, AtesAmber, AtesAmberHale, 0f);
+            ZeminHalkasi(yer, yaricap * 0.62f, 0.30f, 0.042f, Altin, AtesAmberHale, 0.04f);
+            Yildiz(p, 1.25f, 0.22f, AtesAmber, AtesAmberHale);
+            KivilcimSac(p, Vector3.up * 1.3f, 16, AtesAmber, 5.2f, 0.030f);
+            Parla(p, new Color(2.0f, 1.56f, 0.46f, 0.55f), yaricap * 1.25f, 0.24f);
+        }
+
+        public void AtesCemberiDalgasi(Vector3 mira, float yaricap)
+        {
+            ZeminHalkasi(mira, yaricap, 0.56f, 0.082f, AtesAmber, AtesAmberHale, 0f);
+            ZeminHalkasi(mira, yaricap * 0.74f, 0.44f, 0.046f, Altin, AtesAmberHale, 0.06f);
+            int kor = OyuncuProfili.AzHareket ? 5 : 10;
+            for (int i = 0; i < kor; i++)
+            {
+                float a = i * Mathf.PI * 2f / kor;
+                Vector3 d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                KorBirak(mira + d * (yaricap * 0.45f) + Vector3.up * 0.35f, d * 1.6f + Vector3.up * Random.Range(1.8f, 3.2f), 0.02f * i);
+            }
+            Parla(mira + Vector3.up * 0.4f, new Color(1.95f, 1.54f, 0.46f, 0.34f), yaricap * 0.9f, 0.28f);
+        }
+
+        /// <summary>Buhar Patlaması: temiz, yarı saydam beyaz-açık mavi buhar halkaları ve yumuşak bulut.</summary>
+        public void BuharPatlamasi(Vector3 yer, float yaricap)
+        {
+            Vector3 p = yer + Vector3.up * 0.60f;
+            ZeminHalkasi(yer, yaricap, 0.52f, 0.072f, BuharBeyaz, BuharHale, 0f);
+            ZeminHalkasi(yer, yaricap * 0.66f, 0.38f, 0.044f, BuzRenk, BuharHale, 0.05f);
+            Parla(p, new Color(0.92f, 1.15f, 1.30f, 0.46f), yaricap * 1.45f, 0.34f);
+            Parla(p + Vector3.up * 0.55f, new Color(1.05f, 1.25f, 1.40f, 0.36f), yaricap * 1.05f, 0.42f, 0.05f);
+            KivilcimSac(p, Vector3.up * 1.4f, 14, BuharBeyaz, 4.4f, 0.030f);
+        }
+
+        /// <summary>Buz Kırığı: açık mavi kırılma dikenleri ve komşuya saplanan buz kıymıkları.</summary>
+        public void BuzKirigiPatlamasi(Vector3 merkez)
+        {
+            Vector3 p = merkez + Vector3.up * 0.52f;
+            Dikenler(p, Vector3.up * 0.9f, 8, 1.15f, BuzRenk, BuzHale);
+            Yildiz(p, 1.05f, 0.20f, BuzRenk, BuzHale);
+            Parla(p, new Color(0.62f, 1.42f, 1.95f, 0.52f), 1.6f, 0.20f);
+            KivilcimSac(p, Vector3.up * 1.0f, 14, BuzRenk, 5.2f, 0.028f);
+        }
+
+        public void BuzKiymigi(Vector3 bas, Vector3 hedef)
+        {
+            Vector3 a = bas + Vector3.up * 0.58f, b = hedef + Vector3.up * 0.55f;
+            Serit s = DuzIz(a, b, 0.22f, 0.012f, 0.056f, 0.008f, Color.white, BuzRenk, 2.6f, BuzHale);
+            s.Supurme = 0.06f;
+            Yildiz(b, 0.48f, 0.14f, BuzRenk, BuzHale, 0.04f);
+            KivilcimSac(b, (b - a).normalized, 6, BuzRenk, 4.2f, 0.024f, 0.04f);
+        }
+
+        /// <summary>Şimşek Kulesi (EZ): Cep Kulesi isabetinden sıçrayan keskin mor şimşek arkı.</summary>
+        public void SimsekKulesiArki(Vector3 bas, Vector3 hedef)
+        {
+            Vector3 a = bas + Vector3.up * 0.65f, b = hedef + Vector3.up * 0.62f;
+            Vector3 yon = (b - a).normalized;
+            Vector3 yan = Vector3.Cross(Vector3.up, yon);
+            if (yan.sqrMagnitude < 0.01f) yan = Vector3.right;
+            yan.Normalize();
+            const int n = 10;
+            Serit s = Yeni(n + 1, 0.26f, 0.018f, 0.072f, 0.018f, Color.white, SimsekRenk, 3.4f, SimsekHale);
+            s.Supurme = 0.035f;
+            for (int i = 0; i <= n; i++)
+            {
+                float u = i / (float)n;
+                float sapma = i == 0 || i == n ? 0f : (i % 2 == 0 ? 1f : -1f) * Random.Range(0.10f, 0.26f);
+                s.Yol[i] = Vector3.Lerp(a, b, u) + yan * sapma + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.18f);
+            }
+            Yildiz(b, 0.60f, 0.16f, SimsekRenk, SimsekHale);
+            Parla(b, new Color(1.42f, 0.62f, 2.0f, 0.54f), 0.95f, 0.16f);
+            KivilcimSac(b, Vector3.up * 0.5f, 8, SimsekRenk, 4.2f, 0.026f);
+        }
+
+        public void SimsekKulesiTepesi(Vector3 tepe, float zaman)
+        {
+            float nabiz = 0.85f + 0.15f * Mathf.Sin(zaman * 7.5f);
+            AnlikEkle(new Anlik { Yer = tepe, Hale = new Color(SimsekRenk.r, SimsekRenk.g, SimsekRenk.b, 0.42f * nabiz), Cap = 0.72f * nabiz });
+            AnlikEkle(new Anlik { Yer = tepe, Hale = new Color(1.0f, 0.92f, 1.0f, 0.70f * nabiz), Cap = 0.20f });
+        }
+
+        /// <summary>Soğuk işaretli düşman için 0 ek MeshRenderer/LineRenderer ile açık mavi buz parıltısı.</summary>
+        public void SogukIsaretGostergesi(Vector3 yer, float yaricap, float zaman)
+        {
+            float nabiz = 0.88f + 0.12f * Mathf.Sin(zaman * 5.2f + yer.x * 1.9f);
+            Vector3 p = yer + Vector3.up * (0.95f + yaricap * 0.55f);
+            AnlikEkle(new Anlik { Yer = p, Hale = new Color(BuzHale.r, BuzHale.g, BuzHale.b, 0.34f * nabiz), Cap = 0.68f * nabiz });
+            AnlikEkle(new Anlik { Yer = p, Hale = new Color(BuzRenk.r, BuzRenk.g, BuzRenk.b, 0.72f * nabiz), Cap = 0.24f });
+        }
+
+        /// <summary>Kor Halkası (FA): yörüngede kalan sıcak amber alev izi.</summary>
+        public void KorIziNoktasi(Vector3 yer, float kalanOran, float zaman)
+        {
+            float a = Mathf.Clamp01(kalanOran);
+            float nabiz = 0.88f + 0.12f * Mathf.Sin(zaman * 8.2f + yer.x * 3.1f + yer.z * 2.7f);
+            Vector3 p = yer + Vector3.up * 0.18f;
+            AnlikEkle(new Anlik { Yer = p, Hale = new Color(AtesAmberHale.r, AtesAmberHale.g, AtesAmberHale.b, 0.34f * a * nabiz), Cap = 1.05f * Mathf.Lerp(0.55f, 1f, a) });
+            AnlikEkle(new Anlik { Yer = p + Vector3.up * 0.08f, Hale = new Color(AtesAmber.r, AtesAmber.g, AtesAmber.b, 0.48f * a * nabiz), Cap = 0.44f * Mathf.Lerp(0.50f, 1f, a) });
         }
     }
 }

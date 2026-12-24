@@ -872,6 +872,35 @@ namespace Glowbite.Sunum
                     ses?.SavurmaCal();
                     break;
 
+                case DalgaOlayTuru.HarlamaPatladi:
+                    kamera?.Sars(0.11f, 0.12f);
+                    ses?.HarlamaCal();
+                    break;
+
+                case DalgaOlayTuru.AtesCemberiYayildi:
+                    kamera?.Sars(0.08f, 0.12f);
+                    ses?.HarlamaCal();
+                    break;
+
+                case DalgaOlayTuru.BuharPatlamasi:
+                    vfx?.TepkimeYazisiGoster(ZeminYuksekligi.Yer(o.Hedef), "BUHAR PATLAMASI", new Color32(0xD8, 0xF3, 0xFF, 0xFF));
+                    kamera?.Sars(0.14f, 0.16f);
+                    ses?.BuharPatlamasiCal();
+                    break;
+
+                case DalgaOlayTuru.BuzKirigi:
+                    if (o.Kritik)
+                    {
+                        vfx?.TepkimeYazisiGoster(ZeminYuksekligi.Yer(o.Baslangic), "BUZ KIRIĞI", new Color32(0x7C, 0xD4, 0xFF, 0xFF));
+                        kamera?.Sars(0.12f, 0.14f);
+                        ses?.BuzKirigiCal();
+                    }
+                    break;
+
+                case DalgaOlayTuru.SimsekKulesiSicradi:
+                    if (isiklar == null) vfx?.BuzKivilcim(ZeminYuksekligi.Yer(o.Hedef, 0.3f));
+                    break;
+
                 case DalgaOlayTuru.KivilcimCakti:
                     if (isiklar == null) vfx?.BuzKivilcim(ZeminYuksekligi.Yer(o.Hedef, 0.3f));
                     break;
@@ -1732,13 +1761,15 @@ namespace Glowbite.Sunum
             if (OrmanCilasi && _sim.Durum == SavasDurumu.DevamEdiyor)
             {
                 KartSecimTepkisi(secilenId);
-                if (oncekiAna == null && _sim.AnaDal != null)
+                bool yeniEvrim = oncekiAna == null && _sim.AnaDal != null;
+                string yeniBirlesim = oncekiImza == null ? DalgaSavasSimulasyonu.BirlesimAdi(_sim.Imza) : null;
+                if (yeniBirlesim != null)
                 {
-                    EvrimToreniBaslat(_sim.AnaDal, false);
+                    EvrimToreniBaslat(_sim.AnaDal ?? secilenId.Substring(0, 1), _sim.Imza);
                 }
-                else if (oncekiImza == null && _sim.Imza == "MP")
+                else if (yeniEvrim)
                 {
-                    EvrimToreniBaslat("M", true);
+                    EvrimToreniBaslat(_sim.AnaDal, null);
                 }
             }
             HudGuncelle();
@@ -1777,19 +1808,40 @@ namespace Glowbite.Sunum
                     _yetenek?.FenerKartTepkisi(_sim);
                     ses?.SavurmaCal();
                     break;
+                case 'A':
+                    isiklar?.AtesParlamasi(mira);
+                    ses?.HarlamaCal();
+                    break;
             }
         }
 
-        private void EvrimToreniBaslat(string dal, bool ikizDarbe)
+        private void EvrimToreniBaslat(string dal, string imza)
         {
-            string ad = ikizDarbe ? "İKİZ DARBE" : (DalgaSavasSimulasyonu.EvrimAdi(dal) ?? dal).ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
+            string birlesimAdi = DalgaSavasSimulasyonu.BirlesimAdi(imza);
+            bool birlesim = birlesimAdi != null;
+            string ad = (birlesim ? birlesimAdi : (DalgaSavasSimulasyonu.EvrimAdi(dal) ?? dal)).ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
             string alt;
             Color anaRenk, haleRenk;
-            if (ikizDarbe)
+            if (birlesim)
             {
-                alt = "Pırpır her 2. yayı öte yandan yineler";
-                anaRenk = new Color(1.90f, 1.45f, 0.55f);
-                haleRenk = new Color(1.25f, 0.65f, 0.16f);
+                switch (imza)
+                {
+                    case "EZ":
+                        alt = "Cep Kulesi isabetleri mor şimşek arkıyla sıçrar";
+                        anaRenk = new Color(1.45f, 0.65f, 2.0f);
+                        haleRenk = new Color(0.68f, 0.24f, 1.55f);
+                        break;
+                    case "FA":
+                        alt = "Dönen fenerler yörüngede yakan amber alev izi bırakır";
+                        anaRenk = new Color(2.0f, 1.56f, 0.44f);
+                        haleRenk = new Color(1.32f, 0.88f, 0.14f);
+                        break;
+                    default: // MP: İkiz Darbe
+                        alt = "Pırpır her 2. yayı öte yandan yineler";
+                        anaRenk = new Color(1.90f, 1.45f, 0.55f);
+                        haleRenk = new Color(1.25f, 0.65f, 0.16f);
+                        break;
+                }
             }
             else switch (dal)
             {
@@ -1823,6 +1875,11 @@ namespace Glowbite.Sunum
                     anaRenk = new Color(2.0f, 1.52f, 0.52f);
                     haleRenk = new Color(1.35f, 0.85f, 0.18f);
                     break;
+                case "A":
+                    alt = "Çevrende sıcak amber alev çemberi sürüyü yakar";
+                    anaRenk = new Color(2.0f, 1.56f, 0.44f);
+                    haleRenk = new Color(1.32f, 0.88f, 0.14f);
+                    break;
                 default: // M: Hilal
                     alt = "Her 3. yay tam tur dönüp çevreyi biçer";
                     anaRenk = new Color(1.90f, 1.18f, 0.46f);
@@ -1838,7 +1895,8 @@ namespace Glowbite.Sunum
             isiklar?.EvrimToreni(mira, anaRenk, haleRenk);
             mira3D?.EvrimVurgusuAyarla(anaRenk, haleRenk);
             kamera?.Yakinlas(0.025f, 0.25f);
-            ses?.EvrimAcildiCal();
+            if (birlesim) ses?.BirlesimAcildiCal();
+            else ses?.EvrimAcildiCal();
             Ayarlar.Titret(30);
 
             if (_evrimSeridi == null)
@@ -1848,7 +1906,7 @@ namespace Glowbite.Sunum
             }
             if (_banner != null) _banner.Gizle();
             Color uiRenk = new Color(Mathf.Clamp01(anaRenk.r * 0.65f), Mathf.Clamp01(anaRenk.g * 0.65f), Mathf.Clamp01(anaRenk.b * 0.65f), 1f);
-            _evrimSeridi?.Goster("EVRİM AÇILDI  •  " + ad, alt, uiRenk);
+            _evrimSeridi?.Goster((birlesim ? "BİRLEŞİM AÇILDI  •  " : "EVRİM AÇILDI  •  ") + ad, alt, uiRenk);
         }
 
         private void BossSandikDusur(Vector3 yer)

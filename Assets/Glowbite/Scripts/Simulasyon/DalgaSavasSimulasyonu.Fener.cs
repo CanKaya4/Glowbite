@@ -155,7 +155,7 @@ namespace Glowbite.Simulasyon
                     HamleyiBoz(d);
                     d.SersemKalan = Math.Max(d.SersemKalan, AktifSkil.Sersem);
                 }
-                DusmanaHasarVer(d, PusuluHasar(d, hasar, _skilPusu, OyuncuKonum, olaylar), OyuncuKonum, _skilPusu, olaylar, 0f);
+                SkilVurusu(d, PusuluHasar(d, hasar, _skilPusu, OyuncuKonum, olaylar), OyuncuKonum, _skilPusu, olaylar, 0f);
             }
         }
     }

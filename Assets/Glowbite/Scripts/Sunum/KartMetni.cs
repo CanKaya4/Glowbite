@@ -45,7 +45,10 @@ namespace Glowbite.Sunum
             ["F1"] = "Çevrende {2 FENER} döner, değene {16 HASAR} verir",
             ["F2"] = "Yörüngeye {+1 FENER} ekler, her biri {20 HASAR} vurur",
             ["F3"] = "Yörünge {+0,7 m} genişler, dönüş {%35} hızlanır",
-            ["F4"] = "Çarpan fener böceği {1,4 m} geri savurur"
+            ["F4"] = "Çarpan fener böceği {1,4 m} geri savurur",
+            ["A1"] = "Vuruşların düşmanı {3 sn} yakıp {6 HASAR} vurur",
+            ["A2"] = "Yanan ölü ateşi {2} komşusuna geçirir",
+            ["A3"] = "{3} yanma biriken patlar, çevreye {28 HASAR} verir"
         };
 
         public static string Etki(KartVerisi kart) => Kisa.TryGetValue(kart.Id, out string m)

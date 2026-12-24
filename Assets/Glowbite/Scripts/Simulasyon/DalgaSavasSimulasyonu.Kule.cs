@@ -120,6 +120,7 @@ namespace Glowbite.Simulasyon
             SimVektor2 uc = _kuleHat[_kuleHat.Count - 1].Konum;
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KuleAtesEtti, hedef.Id, KuleKonum, uc, KuleHasari));
             for (int i = 0; i < _kuleHat.Count; i++) DusmanaHasarVer(_kuleHat[i], KuleHasari, KuleKonum, false, olaylar);
+            if (SimsekKulesiAktif) SimsekKulesiSicrat(hedef, olaylar);
 
             if (!KartSecildiMi("E3") || _kuleAtisSayaci % KuleYanHerKac != 0) return;
             for (int taraf = -1; taraf <= 1; taraf += 2)

@@ -391,6 +391,92 @@ namespace Glowbite.Sunum
             return KlipOlustur("BossOlum", d);
         }
 
+        /// <summary>Buhar Patlaması: tok basınç ve yumuşak filtrelenmiş buhar tıslaması.</summary>
+        public static AudioClip BuharPatlamasi()
+        {
+            const float Sure = 0.42f;
+            int n = Mathf.RoundToInt(Sure * Hz);
+            var d = new float[n];
+            var rnd = new System.Random(9101);
+            float faz = 0f, lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz;
+                faz += Mathf.Lerp(58f, 165f, Mathf.Exp(-t * 18f)) / Hz;
+                float bas = Mathf.Sin(faz * 6.2832f) * Mathf.Exp(-t * 10f) * 0.75f;
+                float g = Gurultu(rnd);
+                lp += (g - lp) * Mathf.Lerp(0.45f, 0.12f, t / Sure);
+                float buhar = lp * Mathf.Exp(-t * 4.8f) * 1.15f;
+                d[i] = (float)Math.Tanh((bas + buhar) * 1.35f) * 0.82f * Zarf(t, Sure, 0.002f, 0.08f);
+            }
+            return KlipOlustur("BuharPatlamasi", d);
+        }
+
+        /// <summary>Buz Kırığı: keskin kristal çatlama ve yüksek armonik buz kıymığı tınısı.</summary>
+        public static AudioClip BuzKirigi()
+        {
+            const float Sure = 0.34f;
+            int n = Mathf.RoundToInt(Sure * Hz);
+            var d = new float[n];
+            var rnd = new System.Random(9203);
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz;
+                float g = Gurultu(rnd);
+                lp += (g - lp) * 0.65f;
+                float cat = (g - lp) * Mathf.Exp(-t * 28f) * 1.35f;
+                float kristal = (Mathf.Sin(t * 1560f * 6.2832f) + 0.6f * Mathf.Sin(t * 2410f * 6.2832f) + 0.35f * Mathf.Sin(t * 3620f * 6.2832f))
+                    * Mathf.Exp(-t * 14f) * 0.45f;
+                float tok = Mathf.Sin(t * 210f * 6.2832f) * Mathf.Exp(-t * 24f) * 0.42f;
+                d[i] = (float)Math.Tanh((cat + kristal + tok) * 1.35f) * 0.82f * Zarf(t, Sure, 0.001f, 0.05f);
+            }
+            return KlipOlustur("BuzKirigi", d);
+        }
+
+        /// <summary>Harlama: sıcak, dolgun tok alev patlaması.</summary>
+        public static AudioClip HarlamaPatlama()
+        {
+            const float Sure = 0.32f;
+            int n = Mathf.RoundToInt(Sure * Hz);
+            var d = new float[n];
+            var rnd = new System.Random(9307);
+            float faz = 0f, lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz;
+                faz += Mathf.Lerp(74f, 220f, Mathf.Exp(-t * 22f)) / Hz;
+                lp += (Gurultu(rnd) - lp) * 0.26f;
+                float bas = Mathf.Sin(faz * 6.2832f) * Mathf.Exp(-t * 11f) * 0.72f;
+                float alev = lp * Mathf.Exp(-t * 6.5f) * 1.25f;
+                d[i] = (float)Math.Tanh((bas + alev) * 1.4f) * 0.80f * Zarf(t, Sure, 0.002f, 0.06f);
+            }
+            return KlipOlustur("HarlamaPatlama", d);
+        }
+
+        /// <summary>Birleşim akoru: çift katmanlı sıcak pirinç ve parlak kristal.</summary>
+        public static AudioClip BirlesimAkoru()
+        {
+            const float Sure = 0.88f;
+            int n = Mathf.RoundToInt(Sure * Hz);
+            var d = new float[n];
+            float[] notalar = { 261.63f, 329.63f, 392.00f, 523.25f, 783.99f };
+            float[] gecikme = { 0f, 0.04f, 0.09f, 0.14f, 0.20f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz;
+                float s = 0f;
+                for (int k = 0; k < notalar.Length; k++)
+                {
+                    float tk = t - gecikme[k];
+                    if (tk <= 0f) continue;
+                    s += (Mathf.Sin(tk * notalar[k] * 6.2832f) + 0.22f * Mathf.Sin(tk * notalar[k] * 2f * 6.2832f)) * Mathf.Exp(-tk * (3.8f + k * 0.35f)) * 0.25f;
+                }
+                d[i] = (float)Math.Tanh(s * 1.2f) * 0.80f * Zarf(t, Sure, 0.005f, 0.15f);
+            }
+            return KlipOlustur("BirlesimAkoru", d);
+        }
+
         /// <summary>UI tık klibi atanmamışsa kullanılacak kısa pirinç tık.</summary>
         public static AudioClip UiTikFallback() =>
             TokSes("UiTikFallback", 0.06f, 680f, 420f, 65f, 0.15f, 0.45f);

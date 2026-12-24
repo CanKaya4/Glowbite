@@ -9,8 +9,8 @@ namespace Glowbite.Simulasyon
         public const float IhtiyacCanOrani = 0.35f;
         /// <summary>Bu kadar karttan sonra ana evrim yoksa (4. seçim) evrim yolu gösterilir.</summary>
         public const int KurtarmaSecimEsigi = 3;
-        /// <summary>Ana evrimi olan yedi dal; hiçbiri başlanmadıysa kurtarma sırasıyla ilki.</summary>
-        private static readonly string[] EvrimDallari = { "M", "P", "N", "E", "Z", "K", "F" };
+        /// <summary>Ana evrimi olan sekiz dal; hiçbiri başlanmadıysa kurtarma sırasıyla ilki.</summary>
+        private static readonly string[] EvrimDallari = { "M", "P", "N", "E", "Z", "K", "F", "A" };
 
         /// <summary>Sabitlenen yolu başlatan kart; sabitleme yoksa null.</summary>
         public string SabitKartId { get; private set; }

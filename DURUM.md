@@ -2,42 +2,38 @@
 ## Son Çalışan Motor
 Antigravity (2026-12-25). Unity `6000.7.1f1`, URP.
 ## Son Commit
-`OrmanGecidi: Yükseltme Ağacı Adım 2 — Koşu Başı Yan Silah Seçimi ve Dönen Fenerler` (hash: `git log -1`)
+`OrmanGecidi: Yükseltme Ağacı Adım 3 — Ateş Yolu, Tepkimeler ve Birleşimler` (hash: `git log -1`)
 
 ## Tamamlananlar
-- **Yükseltme Ağacı Adım 2 (Ateş yolu/tepkime/gece kuralı yok):**
-  - **Koşu Başı Yan Silah Seçimi (`YanSilahlar.cs`, `KaliciIlerleme.cs`, `OyuncuProfili.cs`, `SektorHaritasi.Sefer.cs`, `DalgaSavasSimulasyonu*.cs`, `AnaMenuV2Kontrolcu.cs`, `ArayuzPanelKurucu.cs`, `ArayuzV3VarlikUretici.cs`):** `AnaMenu` Atölye içinde obsidyen + antika pirinç dilinde 3 yan silah seçimi (`Yay Bıçağı`, `Cep Kulesi`, `Dönen Fenerler`). Seçilen yan silah `OrmanGecidi_Savas`'ta aktif başlar (evrime 2 kart kalır); diğer 2 yan silahın kartları teklif havuzundan ve yenilemeden çıkar. `KayittanDevam` çiftleme koruması eklendi; `CamSera_Savas` eski teklif düzeni korundu.
-  - **Dönen Fenerler & Fener Çemberi (`DalgaSavasSimulasyonu.DonenFener.cs`, `YetenekGorunumu.DonenFener.cs`, `VurusIsiklari.Yukseltme.cs`, `KartMetni.cs`, `KartOnizleme.cs`, `KartSecimGorunumu.cs`, `TasarimVerisi/{kartlar,dallar,kurallar}.json`):** Çevrede 2 küçük pirinç-amber fener döner (temas hasarı `16`, hafif itme). 3 kart: `F2` Üçüncü Fener (`3` fener, `20` hasar), `F3` Geniş Yörünge (`+0,7 m`, `+%35` hız), `F4` İten Işık (`1,4 m` güçlü itme + asit birikintisi sinerjisi). 3 fener kartında **Fener Çemberi** evrimi açılır (4,5 sn'de bir dışa fırlayıp sürüyü süpürür + 1 sn `EvrimSeridi` töreni).
-  - **Görsel & Bütçe:** 0 `Point Light`, fener başına tek `MeshRenderer` (2 alt-meshli koyu pirinç kafes + sıcak altın-amber çekirdek, kırmızı-turuncu yok), izler `VurusIsiklari` tek mesh'inde. `KartMetni.cs` 32/32 kısa cümle + altın sayı; `KartOnizleme.cs` canlı madalyon önizlemesi; `UI_Oyma_YanFener.png` 7. dal ikonu bağlandı.
-- **Yükseltme Ağacı Adım 1 (28 kart hissi, `EvrimSeridi.cs`, VFX havuzu):**
-  - 28 kart kısa metin + canlı madalyon önizlemesi + ilk 3 sn tepkileri + seviyeyle büyüyen `Cep Kulesi`/`Yay Bıçağı`/`Pırpır`; `timeScale` durmadan ~1 sn evrim töreni; `Tokmak` patlaması + ödül sandığı + hasar/iz/halka/XP havuzları.
-- **Atış & kahramanlar (menü `8`):** `AtisKilidi` gövde/fener/oku tek hedefe bağlar; Eldiven = dövmeli `Barbarian`, Sopa = `Knight`, Tüfek = `Ranger`, Asa = `Mage`.
-- **Denge (`DalgaSavasSimulasyonu.Karsilasma.cs`):** Bit/Kazıcı sayısı +%47–50, 1–2 vuruşta ölür; üç evre (sürü, karışık, sıkışma); zincir x5+ +%10 saldırı, +%6 yürüyüş hızı; uzak sürü sahadan kalkar, dönünce geri gelir.
-- **Kart ekranı, ince HUD, jeneratör & vuruş hissi (menü `23`):** obsidyen + pirinç kartlar, raptiye, cam HUD, gecikmeli can izi, pasif noktaları, XP şeridi; çekirdek kalkışı, ezilme, geri sekme, 28–35 ms duraklama (`DECISIONS.md` 13).
-- **Savaş Ritmi & Aksiyon Paketi (`DalgaSavasSimulasyonu.Aksiyon.cs`):** dört sınıf pasifi, kuşatma akını ve `KusatmaSeridi.cs`, Pırpır (`FenerRuhuGorunumu.cs`), Dikenli ve Karanlık Güve.
-- **Faz 3A "Gerilim, İklim ve Ertesi Gün" (`DalgaSavasSimulasyonu.Gerilim.cs`, menü `19`):** İntikam Böceği (+25 Polen, +20 can), Gece Avcısı (75 sn karanlıkta), `OrmanIklimi.cs`.
-- **Faz 2B "Çevre Silahları ve Keşif" (`DalgaSavasSimulasyonu.Cevre.cs`, menü `16`):** 3 asit, 2 yaylı mantar, çöken köprü; lanetli sandık, gizli köşe.
-- **Faz 2A "Yürünen Büyük Dünya" (`SektorHaritasi.OrmanSeferi`, menü `2`):** 36×86 şerit, 4 kat, 2 jeneratör, güvenli ışık halkası ("IŞIKTAN DEVAM").
-- **Faz 1 "Gizlen ve Uyan" (`DalgaSavasSimulasyonu.Gizlenme.cs`):** çalıda gizlenme, uyuyan böcekler, pusu vuruşu.
-- **Bağımlılık turu:** Altın Ateşböceği ve zincir sayacı (`ZincirSayaci.cs`).
-- **Önceki:** gerçek CC0 SFX, XP fışkırma, kart töreni, kuşatma gerilimi; Tur 1–10 (Cam Sera, dört sınıf, fener konisi, low-poly, arayüz V3, Paket B/C).
+- **Yükseltme Ağacı Adım 3 (Skil kartları/küçük güçler/gece kuralı yok):**
+  - **Ateş Yolu (`A1..A3`, `DalgaSavasSimulasyonu.Ates.cs`, `TasarimVerisi/{kartlar,dallar,kurallar}.json`):** `A1` Kor Uç (3 sn sıcak amber yanma), `A2` Sıçrayan Kor (yanarken ölen düşman 2 komşusuna yayar), `A3` Harlama (3 yanma birikince alan patlaması), 3 kartta **Ateş Çemberi** evrimi (periyodik amber alev çemberi + 1 sn `EvrimSeridi` töreni). `OrmanGecidi_Savas`'ta aktif, `CamSera_Savas` eski düzeni korundu.
+  - **2 Tepkime (`Buhar Patlaması` & `Buz Kırığı`):** Yanan + Soğuk = yarı saydam beyaz-açık mavi `BUHAR PATLAMASI`; Soğuk + aktif skil = açık mavi `BUZ KIRIĞI` kıymıkları. Kısa okunaklı etiket (`_aktifTepkime` hasar sayılarıyla silinmez), havuzlanmış efekt ve sentezlenmiş SFX (`SesSentezleyici.cs`); düşman uyarıları kapanmaz/kısalmaz.
+  - **2 Birleşim (`Şimşek Kulesi` & `Kor Halkası`):** 3 ana + 2 yan kartla açılır: `EZ` **Şimşek Kulesi** (Cep Kulesi isabetleri yakına mor ark sıçratır; `birlesimler.json` legacy testi korundu) ve `FA` **Kor Halkası** (Dönen Fenerler yakan sıcak amber alev izi bırakır).
+  - **Görsel, Renk Kilidi & Bütçe:** Ateş = amber/altın (kırmızı-turuncu yalnız düşman uyarısı), Buz = açık mavi, Şimşek = mor. `KartMetni.cs` (35/35), `KartOnizleme.cs` canlı `A1..A3` animasyonu, `UI_Oyma_Ates.png` + `UI_V3_Ates.png`. 0 yeni `Point Light`; tüm efektler tek dinamik `VurusIsiklari` mesh'inde, `MaxHasarHavuz = 4`.
+- **Yükseltme Ağacı Adım 2 (`YanSilahlar.cs`, `DalgaSavasSimulasyonu.DonenFener.cs`):** Koşu başı yan silah seçimi (`Yay Bıçağı`, `Cep Kulesi`, `Dönen Fenerler`), `F2..F4` + `Fener Çemberi`, `UI_Oyma_YanFener.png`.
+- **Yükseltme Ağacı Adım 1 (`EvrimSeridi.cs`, `KartMetni.cs`, `KartOnizleme.cs`):** 28 kart kısa metin + canlı madalyon önizlemesi, `timeScale` durmadan ~1 sn evrim töreni, `Tokmak` patlaması + ödül sandığı + havuzlar.
+- **Atış & kahramanlar (menü `8`):** `AtisKilidi`; Eldiven=`Barbarian`, Sopa=`Knight`, Tüfek=`Ranger`, Asa=`Mage`.
+- **Denge (`DalgaSavasSimulasyonu.Karsilasma.cs`):** Bit/Kazıcı +%47–50, 3 evre, zincir x5+ hız/saldırı bonusu, uzak sürü uyku/geri geliş.
+- **Kart ekranı, ince HUD & vuruş hissi (menü `23`):** obsidyen + pirinç kartlar, raptiye, cam HUD, gecikmeli can izi, pasif noktaları, XP şeridi, 28–35 ms duraklama (`DECISIONS.md` 13).
+- **Önceki:** Savaş Ritmi & Aksiyon (`DalgaSavasSimulasyonu.Aksiyon.cs`), Faz 3A Gerilim/İklim (menü `19`), Faz 2B Çevre/Keşif (menü `16`), Faz 2A 36×86 Orman Seferi (menü `2`), Faz 1 Gizlenme, Altın Ateşböceği, CC0 SFX, Cam Sera ve 4 sınıf.
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **286/286** (`csc.dll` + `net10.0` ref **286/286** ve Unity menü `27` **286/286**). `KartMetni.Uyusmayan() == null` (**32/32 uyumlu**).
-- Play Mode (menü `27`, `GorselKanit/YukseltmeTur2/` 2 kare gözle incelendi):
-  - **Kare 1 (`Kare1_AnaMenuYanSilah.png`):** `AnaMenu` Atölye içinde 3 obsidyen-pirinç yan silah kartı (`Dönen Fenerler` seçili); onay rozeti çakışması düzeltilip yeniden yakalandı.
-  - **Kare 2 (`Kare2_DonenFenerAksiyon.png`):** `BASLANGIC: yanSilah=DonenFenerler, F1=True, F_seviye=1, donenAdet=2`, `TEKLIF: K1,N1,P1, yabanciYanSilah=False`, `KARE2: AnaDal=F, FenerCemberi=True, adet=3, firlama=True, anlikR=4,64, evrimSeridi=True, timeScale=1,00`, `BITTI hata=0`. 3 pirinç-amber fener sıcak altın izlerle sürüyü süpürüyor, kırmızı-turuncu yok.
-- Bütçe (`Temp/OrmanRapor.txt`): **118.350 üçgen** (<130 bin), **115 çizici** (<120), **2 nokta ışık** (<=2), **0 bozuk materyal**, Console **0 hata**.
-- `CamSera_Savas` regresyon: Play Mode **0 hata**; `YanSilahSecimiAktif=False, DonenFenerAktif=False, YayBicagiAktif=False`. Menü `15` ve `17` bu turda **çalıştırılmadı**. Telefonda **ölçülmedi**.
+- `SimulasyonDogrulama`: **294/294** (CLI `csc.dll` + `net8.0` ref ve Unity menü `28`). `KartMetni.Uyusmayan() == null` (**35/35 uyumlu**).
+- `SIMSEK_KULESI`: `aktif=True, imza=EZ, sicramaSayisi=4`.
+- Play Mode (`GorselKanit/YukseltmeTur3/` 2 kare gözle incelendi):
+  - **Kare 1 (`Kare1_AtesKartlariVeOnizleme.png`):** `kartSayisi=3, kartlar=A1,A2,A3`; obsidyen/pirinç kartlar, `UI_Oyma_Ates.png`, canlı amber önizlemeler, kırmızı-turuncu yok.
+  - **Kare 2 (`Kare2_KorHalkasiVeTepkime.png`):** `KorHalkasi=True, imza=FA, korIzleri=6, buhar=5, buzKirigi=0, timeScale=1,00`, `BITTI hata=0`; `BİRLEŞİM AÇILDI • KOR HALKASI` şeridi, sıcak amber alev izli fenerler, beyaz-mavi buhar halkaları ve okunaklı `BUHAR PATLAMASI` yazısı.
+- Bütçe (`Temp/OrmanRapor.txt`): **120.336 üçgen** (<130 bin), **115 çizici** (<120), **2 nokta ışık** (<=2), **0 bozuk materyal**, Console **0 hata**.
+- `CamSera_Savas` regresyon: Play Mode **0 hata**. Menü `15` ve `17` bu turda **çalıştırılmadı**. Telefonda **ölçülmedi**.
 
 ## Gerçek Eksikler
-- **İlk Yayın Yükseltme Ağacı Adım 2:** `Dönen Fenerler` dengesi ve asit sinerjisi elle uzun oynanışta denenmedi (yalnız simülasyon testi ve kısa Play Mode kanıtı). `Kare1` yeniden çekildikten sonra `AnaMenu`'deki 3 yan silahın dokunmayla geçişi yalnız API üzerinden test edildi.
-- **Adım 1:** Yeni evrim/boss sesleri elle dinlenmedi; uzun oynanışta gözle incelenmedi.
+- **Adım 3:** Yeni tepkime/birleşim/alev sesleri elle dinlenmedi; Ateş/Tepkime/Birleşim dengesi uzun oynanışta denenmedi. `Kare2`'de `Buz Kırığı` Play Mode'da ayrıca karelenmedi (yalnız simülasyon testi geçti).
+- **Adım 2/1:** `Dönen Fenerler` dengesi ve asit sinerjisi elle uzun oynanışta denenmedi; `AnaMenu` yan silah dokunma geçişi yalnız API üzerinden test edildi; Adım 1 sesleri elle dinlenmedi.
 - **Yeni sürü dengesi, evreler, kombo akışı ve Faz 3A/2B** elle oynanmadı; sürünme geçidi (`DECISIONS.md` 12) kodlanmadı.
 - `Assets/Glowbite/Materials/` içindeki 6 eski materyal ilk kurulumdan beri depoda olmayan bir shader'a bağlı; hiçbir sahne veya prefab kullanmıyor.
-- **Diğer PC:** `Assets/KayKit/` commit edilmedi; karakter/silah/kasa dokuları oradan okunur. Asset Store paketleri (`Alien Bugs`, `Cosmic Retro Greenhouse Demo`, `3D Mini Garden Props`, `FREE Hand Painted Texture Pack`, VFX/SFX/GUI) push edilmedi (`OrmanBocekler.asset` `.gitignore`'da). Bu PC'deki paket `.meta`, `Packages/` ve TMP font değişiklikleri commit edilmedi.
+- **Diğer PC:** `Assets/KayKit/` commit edilmedi; harici Asset Store paketleri ve `OrmanBocekler.asset` (`.gitignore`) push edilmedi.
 - `Editor/Savas06PlayModeKanit.cs` güncel değil. Kayıt noktası yalnız koşu açıkken geçerlidir.
 - CamSera'da kasa yer tutucu, böcek yuvası modelsiz; müzik parçası yok; mobil gölge maliyeti ölçülmedi; fiziksel Android/MP4/hakem ajanları çalıştırılmadı. `GorselKanit/` Git'te yok.
 
 ## Sıradaki 1 Adım
-İlk Yayın Yükseltme Ağacı Adım 3 veya dört sınıfla üç yan silahın telefonda elle oynanış/denge/FPS testi.
+İlk Yayın Yükseltme Ağacı Adım 4 veya dört sınıfla Ateş/Tepkime/Birleşim paketinin telefonda elle oynanış/denge/FPS testi.
