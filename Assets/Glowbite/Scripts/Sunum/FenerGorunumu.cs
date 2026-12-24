@@ -69,6 +69,28 @@ namespace Glowbite.Sunum
             if (spot != null) _spotSiddet = spot.intensity;
         }
 
+        private bool _keskin;
+        private int _nabiz = -1;
+
+        /// <summary>
+        /// Fener yürüyüşten bağımsız kilitlenen haritada ışık nişanın hemen ardındadır. Işık Kapanı'nın dolu alanı
+        /// hafif bir ize iner; sınırını VurusIsiklari'nın ince arkı gösterir.
+        /// </summary>
+        public void KeskinAyarla()
+        {
+            _keskin = true;
+            donusSuresi = 0.05f;
+            KapanDolgusu();
+        }
+
+        private void KapanDolgusu()
+        {
+            if (_kapanMat == null) return;
+            _kapanMat.SetFloat("_Zemin", _keskin ? 0.13f : 0.5f);
+            _kapanMat.SetFloat("_Hava", _keskin ? 0.05f : 0.16f);
+            _kapanMat.SetFloat("_Ortu", _keskin ? 0.06f : 0.35f);
+        }
+
         /// <summary>Fener Parlaması başladı: ışık kısa bir an yükselir, sonra skil süresince söner.</summary>
         public void Parla() => _parlama = 1f;
 
@@ -85,9 +107,7 @@ namespace Glowbite.Sunum
         {
             _kapanMat = new Material(koniMat);
             _kapanMat.SetColor("_BaseColor", KapanRenk);
-            _kapanMat.SetFloat("_Zemin", 0.5f);
-            _kapanMat.SetFloat("_Hava", 0.16f);
-            _kapanMat.SetFloat("_Ortu", 0.35f);
+            KapanDolgusu();
             _kapanMat.renderQueue = koniMat.renderQueue + 1;
             var go = new GameObject("IsikKapani", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(transform, false);
@@ -103,7 +123,11 @@ namespace Glowbite.Sunum
         {
             _kapanGuc = Mathf.MoveTowards(_kapanGuc, sim.KapanAcik ? 1f : 0f, dt * (sim.KapanAcik ? 9f : 4f));
             _kapan.enabled = _kapanGuc > 0.001f;
-            if (!_kapan.enabled) return;
+            if (!_kapan.enabled) { _nabiz = -1; return; }
+            int vurus = sim.KapanAcik ? Mathf.CeilToInt(sim.SkilKalan / Skiller.KapanVurusAraligi) : _nabiz;
+            if (_keskin && _nabiz >= 0 && vurus < _nabiz && VurusIsiklari.Aktif != null)
+                VurusIsiklari.Aktif.KapanNabzi(ZeminYuksekligi.Yer(sim.KapanMerkez), new Vector3(sim.KapanYon.X, 0f, sim.KapanYon.Y), sim.KapanAcisi, sim.FenerMenzili);
+            _nabiz = vurus;
             if (sim.KapanAcik)
             {
                 _kapanMat.SetFloat(YariAciId, sim.KapanAcisi * 0.5f * Mathf.Deg2Rad);

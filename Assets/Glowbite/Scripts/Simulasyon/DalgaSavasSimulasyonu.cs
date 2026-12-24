@@ -501,6 +501,7 @@ namespace Glowbite.Simulasyon
             EvrimSifirla();
             NisanZekasiSifirla();
             FenerSifirla();
+            KontrolSifirla();
             SinifSifirla();
             NisanciSifirla();
             KuleSifirla();
@@ -674,7 +675,8 @@ namespace Glowbite.Simulasyon
             if (_nisanKalan > 0f) _nisanKalan = Math.Max(0f, _nisanKalan - dt);
             if (_yakinHamleAraligi > 0f) _yakinHamleAraligi -= dt;
 
-            if (niyet.Buyukluk > 0f && niyet.Yon.UzunlukKare > 1e-6f)
+            if (KeskinHareket) KeskinHizAyarla(dt, niyet);
+            else if (niyet.Buyukluk > 0f && niyet.Yon.UzunlukKare > 1e-6f)
             {
                 SimVektor2 y = niyet.Yon.Normalize();
                 OyuncuHiz = y * (Sabitler.OyuncuHiz * niyet.Buyukluk);
@@ -794,7 +796,7 @@ namespace Glowbite.Simulasyon
                 }
 
                 if (d.Tur == DusmanTuru.Kosucu && d.SaldiriSoguma <= 0f && !itiliyor && mesafe <= Sabitler.KosucuHamleMenzil &&
-                    NoktaTehlikesiUygun(d, Sabitler.KosucuUyari) && HatAcik(d.Konum, OyuncuKonum, d.Yaricap) && HucumHazirla(d, yon, olaylar))
+                    NoktaTehlikesiUygun(d, KosucuUyariSuresi) && KosucuSirasiUygun(d) && HatAcik(d.Konum, OyuncuKonum, d.Yaricap) && HucumHazirla(d, yon, olaylar))
                 {
                     continue;
                 }
@@ -821,8 +823,9 @@ namespace Glowbite.Simulasyon
                 SimVektor2 gidis = GidisYonu(d, yon, mesafe);
                 // Kabuk ağır döner: çevresinde dolaşan oyuncu veya Pırpır sırtını yakalar.
                 d.BakinisYon = d.Tur == DusmanTuru.Kabuk ? YoneDon(d.BakinisYon, gidis, Sabitler.KabukDonusDerece * dt) : gidis;
+                if (TurRitmi && d.Tur == DusmanTuru.Kosucu && mesafe < Sabitler.KosucuTutma + 1.5f) d.BakinisYon = yon;
                 if (itiliyor) continue;
-                if (d.Hiz > 0f) d.Konum = EngellerdenCikar(d.Konum + (gidis * (d.Hiz * YavaslatmaCarpani(d)) + Ayrilma(d)) * dt, d.Yaricap);
+                if (d.Hiz > 0f) d.Konum = EngellerdenCikar(d.Konum + (gidis * (d.Hiz * YavaslatmaCarpani(d) * RitimCarpani(d)) + Ayrilma(d)) * dt, d.Yaricap);
 
                 if (mesafe < Sabitler.OyuncuYaricap + d.Yaricap && TemasHasariVar(d))
                 {
@@ -1034,7 +1037,7 @@ namespace Glowbite.Simulasyon
             d.SaldiriHazirliyor = true;
             d.HucumHazirligi = true;
             d.HucumCarpacak = carpar;
-            d.UyariSuresi = Math.Max(MinUyariSuresi, bossMu ? Sabitler.BossHucumUyari : Sabitler.KosucuUyari);
+            d.UyariSuresi = bossMu ? Math.Max(MinUyariSuresi, Sabitler.BossHucumUyari) : KosucuUyariSuresi;
             d.UyariKalan = d.UyariSuresi;
             d.HucumBaslangic = d.Konum;
             d.HedefNokta = d.Konum + yon * boy;
@@ -1137,7 +1140,7 @@ namespace Glowbite.Simulasyon
             d.Hucumda = true;
             d.HucumVurdu = false;
             d.HucumGecen = 0f;
-            d.HucumSuresi = Math.Max(0.05f, SimVektor2.Mesafe(d.HucumBaslangic, d.HedefNokta) / (bossMu ? Sabitler.BossHucumHizi : Sabitler.KosucuHamleHizi));
+            d.HucumSuresi = Math.Max(0.05f, SimVektor2.Mesafe(d.HucumBaslangic, d.HedefNokta) / (bossMu ? Sabitler.BossHucumHizi : TurRitmi ? Sabitler.KosucuRitimHamleHizi : Sabitler.KosucuHamleHizi));
             d.Konum = d.HucumBaslangic;
             d.ItmeKalan = 0f;
             olaylar?.Add(new DalgaOlayi(bossMu ? DalgaOlayTuru.BossHucumBasladi : DalgaOlayTuru.KosucuHamleBasladi,
@@ -1166,7 +1169,8 @@ namespace Glowbite.Simulasyon
                 if (t < 1f && !d.HucumVurdu) return;
                 d.Hucumda = false;
                 d.SaldiriSoguma = Sabitler.KosucuHamleSoguma;
-                d.ToparlanmaKalan = Sabitler.KosucuToparlanma;
+                // Iskalayan Koşucu bu haritada boşta kalır: kaçan oyuncunun ceza penceresi.
+                d.ToparlanmaKalan = TurRitmi && !d.HucumVurdu ? Sabitler.KosucuBosKalma : Sabitler.KosucuToparlanma;
                 d.Konum = EngellerdenCikar(d.Konum, d.Yaricap);
                 if (d.HucumVurdu || !d.HucumCarpacak) return;
                 d.SersemKalan = Sabitler.KosucuSersem;
@@ -1378,7 +1382,7 @@ namespace Glowbite.Simulasyon
             SimVektor2 itmeYonu = (d.Konum - kaynak).Normalize();
             if (d.Hiz > 0f && itme != 0f && itmeYonu.UzunlukKare > 0.5f)
             {
-                float mesafe = (itme < 0f ? Sabitler.DigerItme : itme) * (d.Tur == DusmanTuru.Tokmak ? Sabitler.BossItmeCarpani : 1f);
+                float mesafe = SekmeMesafesi(d, itme < 0f ? Sabitler.DigerItme : itme) * (d.Tur == DusmanTuru.Tokmak ? Sabitler.BossItmeCarpani : 1f);
                 d.ItmeKalan = Sabitler.ItmeSuresi;
                 d.ItmeHizi = itmeYonu * (mesafe / Sabitler.ItmeSuresi);
             }

@@ -332,6 +332,43 @@ namespace Glowbite.EditorAraclari
             finally { Object.DestroyImmediate(go); }
         }
 
+        /// <summary>
+        /// Tüküren: Anaç'ın şişkin karnını küçük ölçekte ve asit yeşili damarla taşır; ayrı mesh üretmez.
+        /// Açık Orman sahnesindeki model yuvasına da bağlar, sahnenin kalanına dokunmaz.
+        /// </summary>
+        [MenuItem("Glowbite/OrmanGecidi/6 Tukureni kur ve bagla")]
+        public static void TukurenKur()
+        {
+            GameObject prefab = TukurenPrefab();
+            var yuva = Tek<ModelYuvalari>();
+            if (yuva == null || !yuva.gameObject.scene.path.EndsWith("OrmanGecidi_Savas.unity")) throw new InvalidOperationException("OrmanGecidi_Savas acik olmali");
+            Yaz(yuva, ("tukurenPrefab", prefab));
+            EditorSceneManager.MarkSceneDirty(yuva.gameObject.scene);
+            EditorSceneManager.SaveScene(yuva.gameObject.scene);
+        }
+
+        private static GameObject TukurenPrefab()
+        {
+            GameObject go = PrefabUtility.LoadPrefabContents(OrmanKok + "Prefabs/PF_Anac_Orman.prefab");
+            try
+            {
+                go.name = "PF_Tukuren_Orman";
+                var kaynak = AssetDatabase.LoadAssetAtPath<Material>(OrmanKok + "Materials/Orman_Kitin_Anac.mat");
+                Material kitin = OrmanMat("Kitin_Tukuren", "Glowbite/GorselLabKitin", m =>
+                {
+                    m.CopyPropertiesFromMaterial(kaynak);
+                    m.SetColor("_DamarRenk", Renk(0.34f, 1.05f, 0.06f));
+                    m.SetColor("_UyariRenk", Renk(0.80f, 1.45f, 0.08f));
+                });
+                var govde = go.GetComponentInChildren<SkinnedMeshRenderer>();
+                govde.sharedMaterials = Enumerable.Repeat(kitin, govde.sharedMaterials.Length).ToArray();
+                go.transform.localScale = Vector3.one * 1.25f;
+                go.GetComponent<Dusman3DKontrolcu>().temelOlcek = go.transform.localScale;
+                return PrefabUtility.SaveAsPrefabAsset(go, OrmanKok + "Prefabs/PF_Tukuren_Orman.prefab");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(go); }
+        }
+
         private static Mesh Sadelestir(Mesh ham, int hedef)
         {
             var m = new Mesh { name = ham.name, indexFormat = IndexFormat.UInt32 };
@@ -523,7 +560,7 @@ namespace Glowbite.EditorAraclari
             ys.FindProperty("temalar").arraySize = 0;
             ys.ApplyModifiedPropertiesWithoutUndo();
             Yaz(yuva, ("mevcutZemin", null), ("zeminPrefab", null), ("duvarPrefab", null), ("jeneratorPrefab", null),
-                ("kosucuPrefab", Bocek_("Kosucu")), ("kabukPrefab", Bocek_("Kabuk")), ("kaziciPrefab", Bocek_("Kazici")), ("anacPrefab", Bocek_("Anac")));
+                ("kosucuPrefab", Bocek_("Kosucu")), ("kabukPrefab", Bocek_("Kabuk")), ("kaziciPrefab", Bocek_("Kazici")), ("anacPrefab", Bocek_("Anac")), ("tukurenPrefab", TukurenPrefab()));
 
             // Yükseklik ve derin sis.
             var zemin = new GameObject("KademeliZemin").AddComponent<KademeliZemin>();

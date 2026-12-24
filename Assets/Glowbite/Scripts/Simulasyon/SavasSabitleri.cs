@@ -224,6 +224,51 @@ namespace Glowbite.Simulasyon
         public int YakinHamleEnCok = 3;
         public float YakinHamleAraligi = 0.15f;
 
+        // Keskin kontrol: kurallar.json "sharpControl" (test kilitler). Yalnız SektorHaritasi.KeskinHareket haritalarında.
+        /// <summary>Durgundan tam hıza geçen süre; duruş anındadır.</summary>
+        public float KalkisSuresi = 0.05f;
+        /// <summary>Joystick yolunun bu oranında tam hıza ulaşılır.</summary>
+        public float TamHizPayi = 0.55f;
+
+        // Bağımsız nişan: kurallar.json "freeAim" (test kilitler). Yalnız SektorHaritasi.BagimsizNisan haritalarında.
+        /// <summary>Kilitli hedef bu uzaklığa kadar bırakılmaz; yeni hedef FenerMenzil içinden seçilir.</summary>
+        public float NisanBirakma = 8.4f;
+        /// <summary>Kilit, ancak bu kadar daha yakın bir tehdide geçer.</summary>
+        public float NisanDegistirmePayi = 0.9f;
+        public float NisanSadakat = 0.25f;
+        /// <summary>Hedef düşünce fener yürüyüş yönüne dönmeden önce bu kadar bekler.</summary>
+        public float NisanBosBekleme = 0.3f;
+        public float NisanDonusDerece = 900f;
+        /// <summary>Hedefe yaklaşırken dönüşün yumuşaması (1/sn).</summary>
+        public float NisanYumusama = 16f;
+
+        // Tür ritmi: kurallar.json "rhythm" (test kilitler). Yalnız SektorHaritasi.TurRitmi haritalarında.
+        /// <summary>Atılım anındaki hız; atılımlar arasında BitRitimAlt oranına düşer.</summary>
+        public float BitRitimHiz = 3.2f;
+        public float BitRitimAlt = 0.55f;
+        public float BitRitimSiklik = 1.7f;
+        public float BitYanAci = 64f;
+        public int BitGrup = 3;
+        /// <summary>Hafif isabette Bit ve Kazıcı'nın geri sekmesi.</summary>
+        public float HafifSekme = 0.6f;
+        public float KaziciRitimHiz = 2.8f;
+        /// <summary>Koşucu bu uzaklıkta yanlayarak dolanır, hazır olunca gerilir.</summary>
+        public float KosucuTutma = 4.2f;
+        public float KosucuTutmaPayi = 0.8f;
+        /// <summary>Koşucu'nun bu haritadaki kısa ve parlak uyarısı (DECISIONS.md madde 11).</summary>
+        public float KosucuRitimUyari = 0.35f;
+        public float KosucuRitimHamleHizi = 14f;
+        /// <summary>Iskaladıktan sonra boşta kaldığı ceza penceresi.</summary>
+        public float KosucuBosKalma = 0.95f;
+        /// <summary>İki Koşucu gerilmesi arasındaki en az süre.</summary>
+        public float KosucuAraligi = 0.6f;
+        public float TukurenKacmaMesafe = 3.8f;
+        /// <summary>Kabuk'un ağır adımının en hızlı anı; iki adım arasında neredeyse durur.</summary>
+        public float KabukRitimHiz = 1.7f;
+        public float KabukRitimAlt = 0.2f;
+        public float KabukRitimSiklik = 1.1f;
+        public float KabukSekmePayi = 0.15f;
+
         // Kısa dokunma önceliği: kurallar.json "focus" (test kilitler).
         public float OncelikSuresi = 2f;
         public float OncelikDokunmaPayi = 0.9f;

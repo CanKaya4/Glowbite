@@ -14,6 +14,15 @@ namespace Glowbite.Simulasyon
         public const float OrmanKemerSol = 0.25f, OrmanKemerSag = 2.35f, OrmanArkaSol = -0.6f, OrmanArkaSag = 3.6f, OrmanKaide = 1.45f;
         private const float OrmanSatir = 0.75f;
 
+        // Saniye, tür, adet. İlk dakikada Bit sürüsü, Koşucu, Kabuk, Tüküren ve Kazıcı sırayla tanıtılır.
+        private const float Bit = 0f, Kosucu = 1f, Kabuk = 2f, Tukuren = 4f, Kazici = 5f;
+        public static readonly float[][] OrmanDalgalari =
+        {
+            new[] { 0f, Bit, 3f, 4f, Bit, 3f, 6f, Kosucu, 1f, 10f, Bit, 3f, 12f, Kabuk, 1f },
+            new[] { 0f, Bit, 3f, 2f, Kosucu, 1f, 5f, Tukuren, 1f, 7f, Bit, 4f, 10f, Kazici, 1f, 12f, Kosucu, 1f, 15f, Bit, 3f },
+            new[] { 0f, Bit, 4f, 2f, Kabuk, 1f, 5f, Kosucu, 2f, 8f, Tukuren, 1f, 10f, Bit, 4f, 12f, Kazici, 1f, 14f, Tukuren, 1f, 16f, Kabuk, 1f }
+        };
+
         public static float OrmanOmurgaX(float y)
         {
             for (int i = 1; i < OrmanOmurga.Length; i++)
@@ -45,6 +54,10 @@ namespace Glowbite.Simulasyon
                 KusatmaDalgasi = 4,
                 EkDalga = FideEkDalga,
                 AkilliSuru = true,
+                BagimsizNisan = true,
+                KeskinHareket = true,
+                TurRitmi = true,
+                DalgaPlani = OrmanDalgalari,
                 GirislerOrtulu = true,
                 TokmakGirisAdedi = 1,
                 JeneratorGovdesiEngel = true,

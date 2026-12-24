@@ -123,7 +123,7 @@ namespace Glowbite.Simulasyon
                 // Eşik geçilene kadar yalnız öncü grup vardır; gerisi kuşatmayla akar.
                 GrupEkle(DusmanTuru.Bit, Sabitler.KusatmaOncuBit, ilk);
             }
-            else
+            else if (!PlaniKur(duzen, ilk))
             {
                 GruplaraBol(DusmanTuru.Bit, DalgaAdedi(duzen, DusmanTuru.Bit), ilk, 0);
                 // Koşucu ve Kabuk ilk gruptan sonra, sürüden ayrı bir kaynaktan gelir.
@@ -313,9 +313,10 @@ namespace Glowbite.Simulasyon
         {
             switch (tur)
             {
-                case DusmanTuru.Bit: return 2.15f;
+                // Ritimli haritada bu, adımın en hızlı anıdır; ortalama RitimCarpani ile düşer.
+                case DusmanTuru.Bit: return TurRitmi ? Sabitler.BitRitimHiz : 2.15f;
                 case DusmanTuru.Kosucu: return 2.95f;
-                case DusmanTuru.Kabuk: return 1.45f;
+                case DusmanTuru.Kabuk: return TurRitmi ? Sabitler.KabukRitimHiz : 1.45f;
                 case DusmanTuru.Tukuren: return Sabitler.TukurenHiz;
                 // Kazıcı gömülü doğar; adil doğuş payı en hızlı hâline göre ölçülür.
                 case DusmanTuru.Kazici: return Sabitler.KaziciToprakAltiHiz;

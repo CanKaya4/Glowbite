@@ -30,7 +30,8 @@ namespace Glowbite.Simulasyon
         private SimVektor2 KusatmaYonu(DusmanVarligi d, SimVektor2 yon, float mesafe)
         {
             if (d.Tur == DusmanTuru.Tokmak || d.Tur == DusmanTuru.Tukuren || d.Tur == DusmanTuru.Anac) return yon;
-            float serit = Serit(d.Id);
+            if (TurRitmi && d.Tur == DusmanTuru.Kosucu && mesafe < Sabitler.KosucuTutma + Sabitler.KosucuTutmaPayi) return KosucuGezin(d, yon, mesafe);
+            float serit = TurRitmi && d.Tur == DusmanTuru.Bit ? GrupSeridi(d.Id) : Serit(d.Id);
             bool bekliyor = d.Tur == DusmanTuru.Kosucu ? d.SaldiriSoguma > 0f : d.YakinSoguma > 0f;
             if (bekliyor && mesafe < Sabitler.SuruBeklemeYaricapi)
             {
@@ -41,7 +42,7 @@ namespace Glowbite.Simulasyon
             float u = Math.Max(0f, Math.Min(1f, (mesafe - Sabitler.SuruYakin) / (Sabitler.SuruUzak - Sabitler.SuruYakin)));
             // Şeridin ortasındakiler de az açılır: iki böcek bile aynı çizgide üst üste gelmez.
             float yanal = (serit < 0f ? -1f : 1f) * (0.35f + 0.65f * Math.Abs(serit));
-            return Dondur(yon, yanal * Sabitler.SuruYanAci * u * u * (3f - 2f * u));
+            return Dondur(yon, yanal * (TurRitmi && d.Tur == DusmanTuru.Bit ? Sabitler.BitYanAci : Sabitler.SuruYanAci) * u * u * (3f - 2f * u));
         }
 
         private static SimVektor2 Dondur(SimVektor2 v, float derece)

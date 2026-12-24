@@ -81,6 +81,10 @@ namespace Glowbite.Sunum
         private AyarlarPaneli _ayarlarKatmani;
         private AsitDamlaGorunumu _damlalar;
         private YetenekGorunumu _yetenek;
+        private HasarDarbesi _hasarDarbesi;
+        // Darbe anında simülasyon adımı kısa süre atlanır; Time.timeScale'a dokunulmaz (DECISIONS.md madde 6).
+        private const float DarbeDurmasi = 0.035f;
+        private float _durma;
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, XpKristalGorunumu> _xpObjeleri = new Dictionary<int, XpKristalGorunumu>();
@@ -103,6 +107,16 @@ namespace Glowbite.Sunum
             _sim.Harita = harita == HaritaSecimi.OrmanGecidi ? SektorHaritasi.OrmanGecidi() : SektorHaritasi.FideTezgahi();
             // Oyunun kuralı: Mira yalnız fenerinin gösterdiğine saldırır. Görünüm yoksa oyuncu göremeyeceği kurala uymaz.
             _sim.FenerKisiti = fener != null;
+            if (_sim.Harita.KeskinHareket)
+            {
+                if (mira3D != null)
+                {
+                    mira3D.KeskinAyarla(true);
+                    if (vfx != null) mira3D.AyakBasti += vfx.ArduvazTozu;
+                }
+                if (fener != null) fener.KeskinAyarla();
+                if (dalgaYazi != null) _hasarDarbesi = HasarDarbesi.Olustur(dalgaYazi.canvas);
+            }
             if (skilButonu != null) skilButonu.Basildi += SkilBasildi;
             _kameraBileseni = kamera != null ? kamera.GetComponent<Camera>() : Camera.main;
 
@@ -188,6 +202,8 @@ namespace Glowbite.Sunum
             _dusmanObjeleri.Clear();
             vfx?.Temizle();
             if (isiklar != null) isiklar.Temizle();
+            if (_hasarDarbesi != null) _hasarDarbesi.Temizle();
+            _durma = 0f;
             _damlalar.Temizle();
             _yetenek.Temizle();
             _yetenek.KuleModeli(yuvalar != null ? yuvalar.CepKulesiPrefab : null, geciciKule, geciciKuleMat);
@@ -351,7 +367,13 @@ namespace Glowbite.Sunum
             if (niyet.KisaDokunmaOldu) OncelikDokun(niyet.KisaDokunmaKonumPx);
 
             _olaylar.Clear();
-            _sim.Adim(dt, niyet, _olaylar);
+            if (_durma > 0f)
+            {
+                _durma -= dt;
+                // Donan karede de çizim sürer; dt 0 olduğundan hiçbir şey ilerlemez.
+                dt = 0f;
+            }
+            else _sim.Adim(dt, niyet, _olaylar);
 
             for (int i = 0; i < _olaylar.Count; i++) OlayIsle(_olaylar[i]);
 
@@ -362,6 +384,7 @@ namespace Glowbite.Sunum
                 {
                     // Fener kısıtında gövde her an fenerle aynı yöne bakar.
                     mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.GovdeYonu, _sim.FenerKisiti || _sim.Nisanda, dt);
+                    if (_sim.KeskinHareket) mira3D.DokunulmazlikGoster(_sim.HasarKorumaKalan);
                 }
                 // Kart panelinde düşmanlar beklemede: şok dalgası savurması ezilmesin.
                 if (_sim.Durum == SavasDurumu.DevamEdiyor) DusmanlariEsitle(dt);
@@ -431,13 +454,14 @@ namespace Glowbite.Sunum
             {
                 case SkilTuru.FenerParlamasi:
                     fener?.Parla();
+                    if (isiklar != null) isiklar.FenerParlamasi(mira3D != null ? mira3D.NamluKonumu() : mira + Vector3.up, mira, SkilYonu(o), _sim.FenerAcisi, _sim.FenerMenzili);
                     kamera?.Sars(0.12f, 0.16f);
                     ses?.SavurmaCal();
                     break;
 
                 case SkilTuru.KokSarsintisi:
                     mira3D?.SarsintiTepkisi();
-                    if (isiklar != null) isiklar.Catlak(mira, Skiller.SarsintiYaricapi, true);
+                    if (isiklar != null) isiklar.KokSarsintisi(mira, Skiller.SarsintiYaricapi);
                     else vfx?.SokDalgasi(mira, Skiller.SarsintiYaricapi);
                     kamera?.Sars(0.30f, 0.28f);
                     ses?.SarsintiCal();
@@ -446,20 +470,27 @@ namespace Glowbite.Sunum
 
                 case SkilTuru.IsikKapani:
                     mira3D?.AtesTepkisi();
+                    if (isiklar != null) isiklar.IsikKapani(mira3D != null ? mira3D.NamluKonumu() : mira + Vector3.up, mira, SkilYonu(o), _sim.KapanAcisi, _sim.FenerMenzili);
                     kamera?.Sars(0.10f, 0.16f);
                     ses?.KapanCal();
                     break;
 
                 case SkilTuru.ParlakHucum:
                     mira3D?.HucumTepkisi();
-                    vfx?.KalkanParlamasi(mira);
-                    vfx?.BuzKivilcim(mira);
-                    vfx?.BuzKivilcim(ZeminYuksekligi.Yer(o.Hedef));
+                    if (isiklar != null) isiklar.ParlakHucum(mira, ZeminYuksekligi.Yer(o.Hedef), SimVektor2.Mesafe(o.Baslangic, o.Hedef) / Skiller.HucumHizi);
+                    else
+                    {
+                        vfx?.KalkanParlamasi(mira);
+                        vfx?.BuzKivilcim(mira);
+                        vfx?.BuzKivilcim(ZeminYuksekligi.Yer(o.Hedef));
+                    }
                     kamera?.Sars(0.14f, 0.18f);
                     ses?.HucumCal();
                     break;
             }
         }
+
+        private static Vector3 SkilYonu(in DalgaOlayi o) => new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y).normalized;
 
         // Yerel tutma: Time.timeScale'a dokunulmaz (DECISIONS.md madde 6).
         private const float YerelTutma = 0.032f;
@@ -505,7 +536,8 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.KureFirlatildi:
                     mira3D?.AtesTepkisi();
-                    Namlu(namlu, ZeminYuksekligi.Yer(o.Hedef), true);
+                    if (isiklar != null) isiklar.AsaParlamasi(namlu, ZeminYuksekligi.Yer(o.Hedef) - namlu);
+                    else Namlu(namlu, ZeminYuksekligi.Yer(o.Hedef), true);
                     ses?.TohumCal();
                     break;
 
@@ -550,7 +582,8 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.KalkanYenilendi:
                 case DalgaOlayTuru.KalkanEmdi:
-                    vfx?.KalkanParlamasi(ZeminYuksekligi.Yer(_sim.OyuncuKonum));
+                    if (isiklar != null) isiklar.KalkanArki(ZeminYuksekligi.Yer(_sim.OyuncuKonum));
+                    else vfx?.KalkanParlamasi(ZeminYuksekligi.Yer(_sim.OyuncuKonum));
                     break;
 
                 case DalgaOlayTuru.KiragiCatladi:
@@ -718,7 +751,12 @@ namespace Glowbite.Sunum
                     }
                     if (_sim.KapanAcik && isiklar == null) vfx?.YesilKivilcim(ZeminYuksekligi.Yer(o.Hedef), 0.7f);
                     vfx?.HasarSayisiGoster(ZeminYuksekligi.Yer(o.Hedef), o.Deger, o.Kritik);
-                    if (o.Kritik) ses?.CekicIsabetCal();
+                    if (_sim.TurRitmi && dk != null && dk.tur == DusmanTuru.Kabuk)
+                    {
+                        isiklar?.MetalKivilcim(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y));
+                        ses?.ZirhCal();
+                    }
+                    else if (o.Kritik) ses?.CekicIsabetCal();
                     else ses?.IsabetCal();
                     break;
 
@@ -730,10 +768,17 @@ namespace Glowbite.Sunum
                         if (!o.Kritik) kamera?.Sars(0.10f, 0.09f);
                     }
                     else vfx?.OlumEfekti(ZeminYuksekligi.Yer(o.Hedef), o.Kritik);
-                    vfx?.KabukDagilmasi(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik);
+                    bool oluVar = _dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu olu) && olu != null;
+                    if (_sim.TurRitmi && oluVar) vfx?.KabukDagilmasi(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), olu.tur);
+                    else vfx?.KabukDagilmasi(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik);
                     if (o.Kritik) kamera?.Sars(0.35f, 0.25f);
-                    if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu olu) && olu != null)
+                    if (oluVar)
                     {
+                        if (_sim.TurRitmi && olu.tur == DusmanTuru.Kabuk)
+                        {
+                            ses?.ZirhCal();
+                            kamera?.Sars(0.16f, 0.14f);
+                        }
                         Vector3 itme = new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y).normalized;
                         olu.Ol(itme);
                         // Öldürücü vuruşta gövde önce kısa an donar, sonra devrilir.
@@ -745,7 +790,23 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.OyuncuHasarAldi:
                     mira3D?.HasarTepkisi();
                     Ayarlar.Titret(60);
-                    kamera?.Sars(0.26f, 0.16f);
+                    if (_hasarDarbesi == null)
+                    {
+                        kamera?.Sars(0.26f, 0.16f);
+                        break;
+                    }
+                    {
+                        // Darbe kaynaktan oyuncuya gelir: kamera ve kıvılcım o yöne savrulur.
+                        var darbe = new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y);
+                        _hasarDarbesi.Vur(o.Deger / Mathf.Max(1f, _sim.OyuncuMaxCan * 0.2f));
+                        kamera?.Sars(0.10f, 0.14f);
+                        kamera?.Darbe(darbe, 0.24f);
+                        if (isiklar != null) isiklar.MiraDarbesi(ZeminYuksekligi.Yer(_sim.OyuncuKonum), darbe.normalized);
+                        ses?.DarbeCal();
+                        _durma = DarbeDurmasi;
+                        mira3D?.Tut(DarbeDurmasi);
+                        YakinlariTut(_sim.OyuncuKonum, 12f);
+                    }
                     break;
 
                 case DalgaOlayTuru.BossDarbeIndi:
@@ -755,7 +816,16 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.KabukZirhiTuttu:
-                    sektor?.ZirhYayi(ZeminYuksekligi.Yer(o.Hedef), ZeminYuksekligi.Yer(o.Baslangic), _sim.Sabitler.KabukOnYayDerece);
+                    if (isiklar != null) isiklar.ZirhArki(ZeminYuksekligi.Yer(o.Hedef), ZeminYuksekligi.Yer(o.Baslangic), _sim.Sabitler.KabukOnYayDerece);
+                    else sektor?.ZirhYayi(ZeminYuksekligi.Yer(o.Hedef), ZeminYuksekligi.Yer(o.Baslangic), _sim.Sabitler.KabukOnYayDerece);
+                    break;
+
+                case DalgaOlayTuru.KosucuUyariBasladi:
+                    if (!_sim.TurRitmi) break;
+                    // Kısa uyarı üç kanaldan okunur: yanan damar, baştaki yıldız ve kısa ses.
+                    if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu gerilen) && gerilen != null)
+                        isiklar?.HamleUyarisi(gerilen.transform.position + gerilen.transform.forward * 0.45f + Vector3.up * 0.75f);
+                    ses?.UiTikCal();
                     break;
 
                 case DalgaOlayTuru.YakinHamleHazirlandi:
@@ -898,6 +968,8 @@ namespace Glowbite.Sunum
                     go.transform.localScale *= olcek;
                     k.temelOlcek = go.transform.localScale;
                     k.efekt = vfx;
+                    k.tur = d.Tur;
+                    k.ritim = _sim.TurRitmi;
                     k.FazAyarla(d.Id);
                     if (kamera != null && KenardanDogdu(d)) k.KenardanGir(kamera.GorusDisiFarki(go.transform.position, GovdeYariCapi(go, d), GovdeBoyu));
                     if (d.Tur == DusmanTuru.Tokmak)

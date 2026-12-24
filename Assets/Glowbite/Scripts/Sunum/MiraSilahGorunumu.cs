@@ -59,6 +59,9 @@ namespace Glowbite.Sunum
 
         public void Ates() => _tepme = 0f;
 
+        /// <summary>Daha kısa, daha sert geri tepme; silah yerine sönümlü döner.</summary>
+        public bool Keskin { private get; set; }
+
         /// <summary>Vuran elin ışığı kabarır; üçüncü yumrukta ikisi birden.</summary>
         public void Yumruk(int adim)
         {
@@ -76,15 +79,21 @@ namespace Glowbite.Sunum
                 _tepme += dt;
                 float u = _tepme / TepmeSuresi;
                 tepme = u < 0.2f ? u / 0.2f : 1f - Mathf.SmoothStep(0f, 1f, (u - 0.2f) / 0.8f);
+                if (Keskin)
+                {
+                    float v = Mathf.Clamp01((u - 0.14f) / 0.86f);
+                    tepme = u < 0.14f ? u / 0.14f : Mathf.Exp(-4f * v) * Mathf.Cos(v * Mathf.PI * 1.5f);
+                }
                 if (u >= 1f) { _tepme = -1f; tepme = 0f; }
             }
 
             Quaternion govde = transform.rotation;
+            float geri = Keskin ? 0.20f : 0.12f, kalkma = Keskin ? 13f : 7f;
             if (_tufek.gameObject.activeSelf)
             {
                 // Namlu her klipte fener yönüne bakar; el kemiği yalnız yeri verir.
-                _tufek.SetPositionAndRotation(_sagEl.position + govde * new Vector3(-0.12f, 0.06f, 0.10f - 0.12f * tepme),
-                    govde * Quaternion.Euler(-7f * tepme, 0f, 0f));
+                _tufek.SetPositionAndRotation(_sagEl.position + govde * new Vector3(-0.12f, 0.06f, 0.10f - geri * tepme),
+                    govde * Quaternion.Euler(-kalkma * tepme, 0f, 0f));
             }
             else if (_asa.gameObject.activeSelf)
             {

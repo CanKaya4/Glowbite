@@ -14,9 +14,13 @@ namespace Glowbite.Sunum
         {
             public NoktaUyarisi Nokta;
             public VfxHalka Govde;
+            // Yalın efekt dili: dolu disk yerine parlak çekirdek (VurusIsiklari) ve incelen kuyruk.
+            public TrailRenderer Kuyruk;
+            public Vector3 Onceki;
             public bool Goruldu;
         }
 
+        private Material _kuyrukMat;
         private readonly Dictionary<int, Damla> _damlalar = new Dictionary<int, Damla>(8);
         private readonly List<int> _biten = new List<int>(8);
 
@@ -28,8 +32,13 @@ namespace Glowbite.Sunum
                 AsitDamlasi a = sim.Damlalar[i];
                 if (!_damlalar.TryGetValue(a.Id, out Damla g))
                 {
-                    g = new Damla { Nokta = new NoktaUyarisi("AsitNoktasi"), Govde = VfxHalka.Olustur("AsitDamlasi", transform) };
-                    g.Govde.Ciz(0f, 0.34f, 360f, Color.white, Saydam(Asit, 1f), Saydam(Asit, 0.4f));
+                    g = new Damla { Nokta = new NoktaUyarisi("AsitNoktasi") };
+                    if (VurusIsiklari.Aktif != null) g.Kuyruk = KuyrukKur(VurusIsiklari.Aktif, ZeminYuksekligi.Yer(a.Baslangic, 0.4f));
+                    else
+                    {
+                        g.Govde = VfxHalka.Olustur("AsitDamlasi", transform);
+                        g.Govde.Ciz(0f, 0.34f, 360f, Color.white, Saydam(Asit, 1f), Saydam(Asit, 0.4f));
+                    }
                     _damlalar[a.Id] = g;
                 }
                 g.Goruldu = true;
@@ -37,7 +46,12 @@ namespace Glowbite.Sunum
                 Vector3 bas = ZeminYuksekligi.Yer(a.Baslangic);
                 Vector3 son = ZeminYuksekligi.Yer(a.Hedef);
                 g.Nokta.Goster(son, sim.Sabitler.TukurenDamlaYaricap, oran, bas);
-                g.Govde.transform.position = Vector3.Lerp(bas, son, oran) + Vector3.up * (0.4f + YayYuksekligi * 4f * oran * (1f - oran));
+                Vector3 yer = Vector3.Lerp(bas, son, oran) + Vector3.up * (0.4f + YayYuksekligi * 4f * oran * (1f - oran));
+                if (g.Govde != null) g.Govde.transform.position = yer;
+                if (g.Kuyruk == null) continue;
+                g.Kuyruk.transform.position = yer;
+                VurusIsiklari.Aktif?.AsitMermisi(yer, yer - g.Onceki, 1f + 0.12f * Mathf.Sin(oran * 40f));
+                g.Onceki = yer;
             }
 
             _biten.Clear();
@@ -49,8 +63,26 @@ namespace Glowbite.Sunum
             }
         }
 
+        private TrailRenderer KuyrukKur(VurusIsiklari isiklar, Vector3 yer)
+        {
+            if (_kuyrukMat == null)
+            {
+                _kuyrukMat = new Material(isiklar.Isik);
+                _kuyrukMat.SetColor("_BaseColor", new Color(0.80f, 1.60f, 0.10f, 1f));
+            }
+            var go = new GameObject("AsitKuyrugu");
+            go.transform.SetParent(transform, false);
+            go.transform.position = yer;
+            return YetenekGorunumu.Kuyruk(go, _kuyrukMat, 0.30f, 0.30f, 0.8f);
+        }
+
         public void Sicrama(Vector3 yer, float yaricap)
         {
+            if (VurusIsiklari.Aktif != null)
+            {
+                VurusIsiklari.Aktif.AsitSicramasi(ZeminYuksekligi.Oturt(yer), yaricap);
+                return;
+            }
             VfxHalka h = VfxHalka.Olustur("AsitSicrama", transform);
             h.transform.position = ZeminYuksekligi.Oturt(yer, 0.14f);
             h.Ciz(yaricap * 0.3f, yaricap * 1.15f, 360f, Saydam(Asit, 0.3f), Saydam(Asit, 0.95f), Saydam(Asit, 0.2f));
@@ -67,6 +99,7 @@ namespace Glowbite.Sunum
         {
             g.Nokta.Yok();
             if (g.Govde != null) Destroy(g.Govde.gameObject);
+            if (g.Kuyruk != null) Destroy(g.Kuyruk.gameObject);
         }
 
         private static Color Saydam(Color c, float a)
@@ -75,6 +108,10 @@ namespace Glowbite.Sunum
             return c;
         }
 
-        private void OnDestroy() => Temizle();
+        private void OnDestroy()
+        {
+            Temizle();
+            if (_kuyrukMat != null) Destroy(_kuyrukMat);
+        }
     }
 }

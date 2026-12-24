@@ -11,14 +11,15 @@ namespace Glowbite.Sunum
     /// Sahnede varsa <see cref="Aktif"/> dolar ve yere yatık büyük halkalar çizilmez. Kural içermez.
     /// </summary>
     [DefaultExecutionOrder(90)]
-    public sealed class VurusIsiklari : MonoBehaviour
+    public sealed partial class VurusIsiklari : MonoBehaviour
     {
         [Tooltip("Köşe rengiyle toplamalı ışık (Glowbite/GorselLabIsik)")]
         [SerializeField] private Material isik;
 
         public static VurusIsiklari Aktif { get; private set; }
+        public Material Isik => isik;
 
-        private const int NoktaTavan = 24, SeritTavan = 72, KivilcimTavan = 160, ParlakTavan = 24, ParlakDilim = 12;
+        private const int NoktaTavan = 24, SeritTavan = 96, KivilcimTavan = 200, ParlakTavan = 32, ParlakDilim = 12;
         private const float Yercekimi = 9f;
 
         private static readonly Color Camgobegi = new Color(0.95f, 1.85f, 1.85f);
@@ -40,9 +41,13 @@ namespace Glowbite.Sunum
             public Transform Bagli;
             public Vector3 BagliIlk;
             public bool TumuBagli;
+            // Merkezden dışa açılan dalga: Acilis 1'den küçükse şerit bu ölçekten tam boya büyür ve zemine oturur.
+            public Vector3 Merkez;
+            public float Acilis, Yukseklik;
         }
 
-        private struct Kivilcim { public Vector3 Yer, Hiz; public Color Renk; public float Sure, Gecen, Boy; }
+        // Yaprak: hafiftir, süzülür ve döner; kıvılcım ise hızı yönünde uzar. Gecen eksiyken parça bekler.
+        private struct Kivilcim { public Vector3 Yer, Hiz; public Color Renk; public float Sure, Gecen, Boy, Donus; public bool Yaprak; }
         private struct Parlak { public Vector3 Yer; public Color Renk; public float Sure, Gecen, Cap; }
 
         private readonly Serit[] _serit = new Serit[SeritTavan];
@@ -83,6 +88,7 @@ namespace Glowbite.Sunum
             for (int i = 0; i < SeritTavan; i++) { _serit[i].Sure = -1f; _serit[i].Bagli = null; }
             for (int i = 0; i < KivilcimTavan; i++) _kivilcim[i].Sure = -1f;
             for (int i = 0; i < ParlakTavan; i++) _parlak[i].Sure = -1f;
+            _anlikAdet = 0;
             if (_cizer != null) _cizer.enabled = false;
         }
 
@@ -189,9 +195,11 @@ namespace Glowbite.Sunum
         public void TohumCarpmasi(Vector3 yer)
         {
             Vector3 p = yer + Vector3.up * 0.55f;
-            Dikenler(p, Vector3.zero, 5, 0.5f, Yosun, YosunHale);
-            KivilcimSac(p, Vector3.zero, 9, Yosun, 3.2f, 0.030f);
-            Parla(p, new Color(0.55f, 1.3f, 0.35f, 0.40f), 0.6f, 0.12f);
+            Dikenler(p, Vector3.zero, 7, 0.72f, Yosun, YosunHale);
+            KivilcimSac(p, Vector3.zero, 13, Altin, 5.4f, 0.026f);
+            YaprakSac(p, Vector3.zero, 7, 2.6f);
+            Parla(p, new Color(1.5f, 1.8f, 1.0f, 0.75f), 0.42f, 0.07f);
+            Parla(p, new Color(0.45f, 1.25f, 0.28f, 0.34f), 0.95f, 0.14f);
         }
 
         /// <summary>Kritik/öldürücü vuruşta keskin çakma ve eflatun kan-ışık kıvılcımı.</summary>
@@ -256,7 +264,7 @@ namespace Glowbite.Sunum
             }
         }
 
-        public void KivilcimSac(Vector3 yer, Vector3 yon, int adet, Color renk, float hiz, float boy)
+        public void KivilcimSac(Vector3 yer, Vector3 yon, int adet, Color renk, float hiz, float boy, float gecikme = 0f)
         {
             if (OyuncuProfili.AzHareket) adet = (adet + 1) / 2;
             for (int i = 0; i < adet; i++)
@@ -268,15 +276,16 @@ namespace Glowbite.Sunum
                     Hiz = (d + yon * 0.45f) * (hiz * Random.Range(0.45f, 1f)),
                     Renk = renk,
                     Sure = Random.Range(0.16f, 0.34f),
+                    Gecen = -gecikme,
                     Boy = boy * Random.Range(0.75f, 1.35f)
                 };
                 _kSira = (_kSira + 1) % KivilcimTavan;
             }
         }
 
-        private void Parla(Vector3 yer, Color renk, float cap, float sure)
+        private void Parla(Vector3 yer, Color renk, float cap, float sure, float gecikme = 0f)
         {
-            _parlak[_pSira] = new Parlak { Yer = yer, Renk = renk, Cap = cap, Sure = sure };
+            _parlak[_pSira] = new Parlak { Yer = yer, Renk = renk, Cap = cap, Sure = sure, Gecen = -gecikme };
             _pSira = (_pSira + 1) % ParlakTavan;
         }
 
@@ -292,6 +301,7 @@ namespace Glowbite.Sunum
             s.Hale = hale; s.HaleRenk = haleRenk;
             s.Supurme = 0f;
             s.Bagli = null;
+            s.Acilis = 1f;
             return s;
         }
 
@@ -318,6 +328,7 @@ namespace Glowbite.Sunum
             for (int i = 0; i < SeritTavan; i++) if (_serit[i].Sure > 0f) SeritCiz(_serit[i], bakis, dt);
             for (int i = 0; i < KivilcimTavan; i++) if (_kivilcim[i].Sure > 0f) KivilcimCiz(ref _kivilcim[i], bakis, dt);
             for (int i = 0; i < ParlakTavan; i++) if (_parlak[i].Sure > 0f) ParlakCiz(ref _parlak[i], dt);
+            AnlikCiz(bakis);
 
             _cizer.enabled = _ucgen.Count > 0;
             if (_ucgen.Count == 0) return;
@@ -330,6 +341,7 @@ namespace Glowbite.Sunum
 
         private void SeritCiz(Serit s, Vector3 bakis, float dt)
         {
+            if (s.Gecen < 0f) { s.Gecen = Mathf.Min(s.Gecen + dt, 0f); return; }
             float t = s.Gecen / s.Sure;
             if (t >= 1f) { s.Sure = -1f; s.Bagli = null; return; }
             Vector3 fark = s.Bagli != null ? s.Bagli.position - s.BagliIlk : Vector3.zero;
@@ -344,12 +356,14 @@ namespace Glowbite.Sunum
         private void Bant(Serit s, Vector3 bakis, Vector3 fark, float alfa, float bas, float enCarpan, bool hale)
         {
             int kesit = hale ? 3 : 2, taban = _kose.Count, n = s.Adet;
+            float kalan = 1f - s.Gecen / s.Sure, buyume = s.Acilis < 1f ? Mathf.Lerp(1f, s.Acilis, kalan * kalan * kalan) : 1f;
             for (int i = 0; i < n; i++)
             {
                 float u = i / (float)(n - 1);
                 Vector3 yon = s.Yol[Mathf.Min(i + 1, n - 1)] - s.Yol[Mathf.Max(i - 1, 0)];
                 Vector3 yan = Vector3.Cross(yon, bakis).normalized;
                 Vector3 p = s.Yol[i] + fark * (s.TumuBagli ? 1f : u * u);
+                if (s.Acilis < 1f) p = ZeminYuksekligi.Oturt(s.Merkez + (p - s.Merkez) * buyume, s.Yukseklik);
                 float en = (u < 0.5f ? Mathf.Lerp(s.En0, s.EnOrta, u * 2f) : Mathf.Lerp(s.EnOrta, s.En1, u * 2f - 1f)) * enCarpan * (hale ? 1f : 0.5f);
                 // Süpürme: ışık başı ilerler, arkasında kuyruk söner.
                 float iz = bas > 2f ? 1f : u > bas ? 0f : 0.25f + 0.75f * Mathf.Clamp01(1f - (bas - u) * 1.1f);
@@ -372,10 +386,11 @@ namespace Glowbite.Sunum
 
         private void KivilcimCiz(ref Kivilcim k, Vector3 bakis, float dt)
         {
+            if (k.Gecen < 0f) { k.Gecen = Mathf.Min(k.Gecen + dt, 0f); return; }
             float t = k.Gecen / k.Sure;
             if (t >= 1f) { k.Sure = -1f; return; }
-            k.Hiz.y -= Yercekimi * dt;
-            k.Hiz *= Mathf.Exp(-3.2f * dt);
+            k.Hiz.y -= (k.Yaprak ? YaprakCekimi : Yercekimi) * dt;
+            k.Hiz *= Mathf.Exp((k.Yaprak ? -4.2f : -3.2f) * dt);
             k.Yer += k.Hiz * dt;
             float zemin = ZeminYuksekligi.Al(k.Yer.z) + 0.03f;
             if (k.Yer.y < zemin) { k.Yer.y = zemin; k.Hiz.y = Mathf.Abs(k.Hiz.y) * 0.35f; }
@@ -384,6 +399,14 @@ namespace Glowbite.Sunum
             Vector3 yon = k.Hiz.sqrMagnitude > 0.01f ? k.Hiz.normalized : Vector3.up;
             Vector3 yan = Vector3.Cross(yon, bakis).normalized;
             float en = k.Boy * (1f - 0.6f * t), boy = en * (1.6f + 0.35f * k.Hiz.magnitude);
+            if (k.Yaprak)
+            {
+                float a = k.Donus + k.Gecen * (k.Donus > Mathf.PI ? 7f : -7f);
+                yon = _kamera.right * Mathf.Cos(a) + _kamera.up * Mathf.Sin(a);
+                yan = Vector3.Cross(yon, bakis).normalized;
+                boy = k.Boy * 2.1f * (1f - t * t);
+                en = k.Boy * (0.25f + 0.75f * Mathf.Abs(Mathf.Cos(a * 1.7f))) * (1f - t * t);
+            }
             Color c = k.Renk;
             c.a = 1f - t * t;
             int v = _kose.Count;
@@ -394,15 +417,21 @@ namespace Glowbite.Sunum
 
         private void ParlakCiz(ref Parlak p, float dt)
         {
+            if (p.Gecen < 0f) { p.Gecen = Mathf.Min(p.Gecen + dt, 0f); return; }
             float t = p.Gecen / p.Sure;
             if (t >= 1f) { p.Sure = -1f; return; }
             p.Gecen += dt;
-            Vector3 x = _kamera.right, y = _kamera.up;
-            float r = p.Cap * 0.5f * (0.75f + 0.35f * t);
             Color c = p.Renk;
             c.a *= 1f - t;
+            IsikDairesi(p.Yer, c, p.Cap * 0.5f * (0.75f + 0.35f * t));
+        }
+
+        // Ortası parlak, kenarı saydam; kameraya bakar.
+        private void IsikDairesi(Vector3 yer, Color c, float r)
+        {
+            Vector3 x = _kamera.right, y = _kamera.up;
             int v = _kose.Count;
-            _kose.Add(p.Yer); _renk.Add(c);
+            _kose.Add(yer); _renk.Add(c);
             Color orta = c, dis = c;
             orta.a = c.a * 0.32f;
             dis.a = 0f;
@@ -410,8 +439,8 @@ namespace Glowbite.Sunum
             {
                 float a = i * Mathf.PI * 2f / ParlakDilim;
                 Vector3 d = x * Mathf.Cos(a) + y * Mathf.Sin(a);
-                _kose.Add(p.Yer + d * (r * 0.42f)); _renk.Add(orta);
-                _kose.Add(p.Yer + d * r); _renk.Add(dis);
+                _kose.Add(yer + d * (r * 0.42f)); _renk.Add(orta);
+                _kose.Add(yer + d * r); _renk.Add(dis);
                 int a0 = v + 1 + i * 2, b0 = v + 1 + (i + 1) % ParlakDilim * 2;
                 _ucgen.Add(v); _ucgen.Add(a0); _ucgen.Add(b0);
                 _ucgen.Add(a0); _ucgen.Add(a0 + 1); _ucgen.Add(b0 + 1);

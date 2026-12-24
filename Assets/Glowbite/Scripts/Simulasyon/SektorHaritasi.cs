@@ -31,6 +31,14 @@ namespace Glowbite.Simulasyon
 
         /// <summary>Böcekler yandan açılır ve temas yerine uyarılı kısa hamleyle vurur.</summary>
         public bool AkilliSuru;
+        /// <summary>Fener ve ana silah yürüyüşten bağımsız olarak en yakın tehdide kilitlenir (kiting).</summary>
+        public bool BagimsizNisan;
+        /// <summary>Çok kısa kalkış, anında duruş; joystick tam hıza yarı yolda çıkar.</summary>
+        public bool KeskinHareket;
+        /// <summary>Böcek türleri ayrı ritimle yürür, sekmesi ve hamlesi türe göre değişir.</summary>
+        public bool TurRitmi;
+        /// <summary>1. dalgadan başlayan özel akış; her dalga (saniye, tür, adet) üçlüleridir. Boş dalga ortak düzeni kullanır.</summary>
+        public float[][] DalgaPlani = Array.Empty<float[]>();
         /// <summary>Harita ekrana sığar: girişler görüş dışı aranmaz, sisin örttüğü uzaklıkta kullanılır.</summary>
         public bool GirislerOrtulu;
         /// <summary>Tokmak yalnız listenin başındaki bu kadar girişe sığar.</summary>

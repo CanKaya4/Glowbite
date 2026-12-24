@@ -127,6 +127,8 @@ namespace Glowbite.Simulasyon
         {
             DusmanVarligi oncelik = OncelikliDusman;
             if (oncelik != null && SimVektor2.Mesafe(oncelik.Konum, OyuncuKonum) <= menzil && Aydinlik(oncelik)) return IgneKilitle(oncelik);
+            // Bağımsız nişanda ateş, fenerin gösterdiği tehdide gider: ışık ile mermi ayrı hedef seçmez.
+            if (BagimsizNisan && NisanHedefi != null && SimVektor2.Mesafe(NisanHedefi.Konum, OyuncuKonum) <= menzil && Aydinlik(NisanHedefi)) return IgneKilitle(NisanHedefi);
 
             DusmanVarligi en = null, eski = null;
             int enDuzey = -1;

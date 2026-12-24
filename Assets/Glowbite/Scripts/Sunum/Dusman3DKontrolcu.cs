@@ -18,6 +18,10 @@ namespace Glowbite.Sunum
         [System.NonSerialized] public OzelDusmanGorunumu ozel;
         /// <summary>Koşucu'nun ayak tozu buradan çıkar; boşsa toz çizilmez.</summary>
         [System.NonSerialized] public SavasVfxYoneticisi efekt;
+        /// <summary>Tür ritimli harita: ölüm, toz ve boşta kalma işareti türe göre ayrışır.</summary>
+        [System.NonSerialized] public bool ritim;
+        [System.NonSerialized] public DusmanTuru tur;
+        private float _olumSuresi = OlumSuresi, _olumDevrilme = OlumDevrilme;
         [Tooltip("Gövdenin adım ritmi: 1 normal; Kazıcı daha sık ve kısa basar.")]
         public float adimSikligi = 1f;
 
@@ -245,7 +249,7 @@ namespace Glowbite.Sunum
             }
 
             if (_hamleHatti != null) _hamleHatti.Guncelle(d);
-            if (d.Tur != DusmanTuru.Tokmak) SersemGoster(d.SersemKalan > 0f);
+            if (d.Tur != DusmanTuru.Tokmak) SersemGoster(d.SersemKalan > 0f || ritim && d.Tur == DusmanTuru.Kosucu && d.ToparlanmaKalan > 0.15f && !d.HucumVurdu);
             if (d.Tur == DusmanTuru.Kabuk) KirikZirhGoster(d);
 
             if (temasGolgesi != null)
@@ -279,7 +283,7 @@ namespace Glowbite.Sunum
             _gomuluydu = d.Gomulu;
             GovdeEgimi(d, gercekHiz, dt);
             if (d.Tur == DusmanTuru.Kosucu || damarli) HucumParlamasi(d, dt);
-            if (d.Tur == DusmanTuru.Kosucu) AyakTozu(d, gercekHiz, dt);
+            if (d.Tur == DusmanTuru.Kosucu || ritim && d.Tur == DusmanTuru.Kabuk) AyakTozu(d, gercekHiz, dt);
 
             if (ozel != null)
             {
@@ -455,10 +459,18 @@ namespace Glowbite.Sunum
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             transform.DOKill();
             _uyari = 0f;
-            _olumItme = itmeYonu * 0.75f;
+            float savrulma = 0.75f;
+            if (ritim)
+            {
+                // Hafif gövde anında dağılır; Koşucu hızıyla savrulur; Kabuk ağır ağır devrilir.
+                if (tur == DusmanTuru.Bit || tur == DusmanTuru.Kazici) { _olumSuresi = 0.14f; _olumDevrilme = 55f; savrulma = 0.55f; }
+                else if (tur == DusmanTuru.Kosucu) { _olumSuresi = 0.26f; _olumDevrilme = 72f; savrulma = 1.25f; }
+                else if (tur == DusmanTuru.Kabuk) { _olumSuresi = 0.46f; _olumDevrilme = 64f; savrulma = 0.25f; }
+            }
+            _olumItme = itmeYonu * savrulma;
             _olumDonus = transform.rotation;
             _olumEksen = itmeYonu.sqrMagnitude > 0.001f ? Vector3.Cross(Vector3.up, itmeYonu) : transform.right;
-            _olumKalan = OlumSuresi;
+            _olumKalan = _olumSuresi;
             if (temasGolgesi != null) temasGolgesi.gameObject.SetActive(false);
             _parlamaKalan = ParlamaSuresi;
             Parlama(ParlamaGucu);
@@ -486,11 +498,11 @@ namespace Glowbite.Sunum
             if (_olumKalan <= 0f) return;
 
             _olumKalan -= dt;
-            float o = 1f - Mathf.Clamp01(_olumKalan / OlumSuresi);
+            float o = 1f - Mathf.Clamp01(_olumKalan / _olumSuresi);
             // İtme başta hızlı, sonda durgun; küçülme başta yavaş, sonda hızlıdır: gövde silinmez, çöker.
-            transform.position += _olumItme * ((1f - o) * 2f * dt / OlumSuresi);
+            transform.position += _olumItme * ((1f - o) * 2f * dt / _olumSuresi);
             if (!ZeminYuksekligi.Duz) transform.position = ZeminYuksekligi.Oturt(transform.position);
-            transform.rotation = Quaternion.AngleAxis(OlumDevrilme * o * (2f - o), _olumEksen) * _olumDonus;
+            transform.rotation = Quaternion.AngleAxis(_olumDevrilme * o * (2f - o), _olumEksen) * _olumDonus;
             float en = 1f + 0.10f * Mathf.Sin(Mathf.Min(o * 3f, 1f) * Mathf.PI) - o * o * o;
             float boy = Mathf.Max(0f, 1f - o * o);
             transform.localScale = Vector3.Scale(temelOlcek, new Vector3(Mathf.Max(en, 0.02f), Mathf.Max(boy, 0.02f), Mathf.Max(en, 0.02f)));

@@ -46,6 +46,10 @@ namespace Glowbite.Sunum
         [SerializeField] private SesGrubu kapan;
         [SerializeField] private SesGrubu hucum;
 
+        // Dosyasız iki tok ses: bir kez hesaplanır. Yalnız ince ark dilini kullanan harita ister.
+        private SesGrubu _darbe = new SesGrubu { ses = 0.95f, perde = 1f, perdeOynama = 0.05f, ara = 0.12f };
+        private SesGrubu _zirh = new SesGrubu { ses = 0.62f, perde = 1f, perdeOynama = 0.08f, ara = 0.07f };
+
         // Her ses kendi kaynağında çalar: perde değişimi süren diğer sesleri bükmez.
         private const int KanalSayisi = 8;
         private const float HafifIsabetArasi = 0.06f;
@@ -96,6 +100,50 @@ namespace Glowbite.Sunum
         }
 
         public void SavurmaCal() => Cal(ref savurma);
+
+        /// <summary>Mira darbe aldı: alçalan tok gövde ve kısa kumaş çatırtısı.</summary>
+        public void DarbeCal()
+        {
+            if (_darbe.klipler == null) _darbe.klipler = new[] { TokSes("MiraDarbesi", 0.26f, 150f, 46f, 15f, 0.45f, 0f) };
+            Cal(ref _darbe);
+        }
+
+        /// <summary>Kabuk'a isabet: diğer böceklerden ağır, metal tınılı tok vuruş.</summary>
+        public void ZirhCal()
+        {
+            if (_zirh.klipler == null) _zirh.klipler = new[] { TokSes("KabukVurusu1", 0.24f, 118f, 72f, 19f, 0.28f, 0.34f), TokSes("KabukVurusu2", 0.24f, 104f, 66f, 18f, 0.30f, 0.30f) };
+            Cal(ref _zirh);
+        }
+
+        // Alçalan sinüs gövde + ilk milisaniyelerde gürültü + isteğe bağlı uyumsuz metal tınısı.
+        private static AudioClip TokSes(string ad, float sure, float basHz, float sonHz, float sonum, float gurultu, float metal)
+        {
+            const int Hz = 44100;
+            int n = Mathf.RoundToInt(sure * Hz);
+            var v = new float[n];
+            var rnd = new System.Random(ad.GetHashCode());
+            float faz = 0f, alcak = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Hz;
+                faz += Mathf.Lerp(sonHz, basHz, Mathf.Exp(-t * 26f)) / Hz;
+                alcak += ((float)rnd.NextDouble() * 2f - 1f - alcak) * 0.22f;
+                float s = Mathf.Sin(faz * Mathf.PI * 2f) * Mathf.Exp(-t * sonum) + alcak * gurultu * 2.2f * Mathf.Exp(-t * 70f);
+                if (metal > 0f)
+                    s += metal * Mathf.Exp(-t * 30f) * (Mathf.Sin(t * 641f * 6.2832f) + 0.7f * Mathf.Sin(t * 1187f * 6.2832f) + 0.4f * Mathf.Sin(t * 1933f * 6.2832f)) * 0.5f;
+                // Baştaki 1 ms ve sondaki 10 ms yumuşar: tıkırtı kalmaz.
+                v[i] = (float)System.Math.Tanh(s * 1.5f) * 0.85f * Mathf.Min(1f, t * 1000f) * Mathf.Min(1f, (sure - t) * 100f);
+            }
+            AudioClip k = AudioClip.Create(ad, n, 1, Hz, false);
+            k.SetData(v, 0);
+            return k;
+        }
+
+        private void OnDestroy()
+        {
+            if (_darbe.klipler != null) foreach (AudioClip k in _darbe.klipler) Destroy(k);
+            if (_zirh.klipler != null) foreach (AudioClip k in _zirh.klipler) Destroy(k);
+        }
 
         public void TohumCal()
         {

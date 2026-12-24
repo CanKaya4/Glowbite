@@ -14,7 +14,10 @@ namespace Glowbite.Simulasyon
         /// </summary>
         public bool FenerKisiti { get; set; }
 
-        /// <summary>Koninin ekseni: yürüyüş yönünü sınırlı dönüş hızıyla izler, dururken son yönünü korur.</summary>
+        /// <summary>
+        /// Koninin ekseni: yürüyüş yönünü sınırlı dönüş hızıyla izler, dururken son yönünü korur.
+        /// <see cref="BagimsizNisan"/> haritasında önce menzildeki en yakın tehdide döner.
+        /// </summary>
         public SimVektor2 FenerYon { get; private set; } = SimVektor2.Ileri;
 
         /// <summary>Koninin anlık tam açısı (derece).</summary>
@@ -40,7 +43,11 @@ namespace Glowbite.Simulasyon
             _parlamaVurulan.Clear();
         }
 
-        private void FenerIlerlet(float dt) => FenerYon = YoneDon(FenerYon, OyuncuYon, Sabitler.FenerDonusDerece * dt);
+        private void FenerIlerlet(float dt)
+        {
+            if (BagimsizNisan) NisanIlerlet(dt);
+            else FenerYon = YoneDon(FenerYon, OyuncuYon, Sabitler.FenerDonusDerece * dt);
+        }
 
         /// <summary>Gövdesi ışığa değen hedef konide sayılır: ekranda aydınlık görünen vurulabilir.</summary>
         public bool KonideMi(SimVektor2 nokta, float yaricap = 0f) =>

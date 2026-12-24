@@ -65,16 +65,21 @@ namespace Glowbite.Sunum
         private void Tukuren(DusmanVarligi d, Vector3 yer, float oran)
         {
             bool hazir = d.SaldiriHazirliyor;
-            _etki.gameObject.SetActive(hazir);
+            VurusIsiklari isiklar = VurusIsiklari.Aktif;
+            _etki.gameObject.SetActive(hazir && isiklar == null);
+            if (hazir && isiklar != null) isiklar.AsitDolumu(yer + Vector3.up * 0.55f, oran);
             Sisir(hazir, 1f + 0.35f * oran + 0.05f * Mathf.Sin(Time.time * 30f) * oran);
             if (!hazir)
             {
                 _nokta.Gizle();
                 return;
             }
-            _etki.transform.position = yer + Vector3.up * 0.5f;
-            float r = Mathf.Lerp(0.5f, 1.05f, oran);
-            _etki.Ciz(0f, r, 360f, Saydam(Asit, 0.55f * oran), Saydam(Asit, 0.45f + 0.5f * oran), Saydam(Asit, 0f));
+            if (isiklar == null)
+            {
+                _etki.transform.position = yer + Vector3.up * 0.5f;
+                float r = Mathf.Lerp(0.5f, 1.05f, oran);
+                _etki.Ciz(0f, r, 360f, Saydam(Asit, 0.55f * oran), Saydam(Asit, 0.45f + 0.5f * oran), Saydam(Asit, 0f));
+            }
             _nokta.Goster(ZeminYuksekligi.Yer(d.HedefNokta), _s.TukurenDamlaYaricap, oran, yer);
         }
 

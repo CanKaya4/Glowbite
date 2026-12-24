@@ -33,7 +33,7 @@ namespace Glowbite.Sunum
         [SerializeField] private float kenarGuvenlikPayi = 0.65f;
 
         private Camera _cam;
-        private Vector3 _sarsintiOfset;
+        private Vector3 _sarsintiOfset, _darbe, _darbeHizi;
         private Vector3 _yumusakOdak;
         private float _golgeOnceki = -1f;
 
@@ -72,7 +72,25 @@ namespace Glowbite.Sunum
                 _yumusakOdak = Vector3.Lerp(_yumusakOdak, hedef, 1f - Mathf.Exp(-takipYumusaklik * Time.deltaTime));
             }
             _yumusakOdak = OdakKisitla(_yumusakOdak);
+            DarbeIlerlet(Mathf.Min(Time.deltaTime, 0.033f));
             KonumUygula();
+        }
+
+        // Sönümlü yay: vuruş yönünde sert itilir, bir kez geri sekip durur.
+        private void DarbeIlerlet(float dt)
+        {
+            if (_darbe == Vector3.zero && _darbeHizi == Vector3.zero) return;
+            _darbeHizi += (-900f * _darbe - 34f * _darbeHizi) * dt;
+            _darbe += _darbeHizi * dt;
+            if (_darbe.sqrMagnitude < 1e-6f && _darbeHizi.sqrMagnitude < 1e-4f) _darbe = _darbeHizi = Vector3.zero;
+        }
+
+        /// <summary>Yönlü darbe: kamera vuruşun geldiği yönden uzağa itilir. Az hareket ayarında kapalıdır.</summary>
+        public void Darbe(Vector3 yon, float siddet)
+        {
+            yon.y = 0f;
+            if (OyuncuProfili.AzHareket || yon.sqrMagnitude < 0.0001f) return;
+            _darbeHizi = yon.normalized * (siddet * 60f * sarsintiCarpani);
         }
 
         public void HedefeAnindaOdaklan()
@@ -163,7 +181,7 @@ namespace Glowbite.Sunum
 
             Quaternion donus = Quaternion.Euler(egimDerece, sapmaDerece, 0f);
             transform.rotation = donus;
-            transform.position = odak - donus * Vector3.forward * uzaklik + _sarsintiOfset;
+            transform.position = odak - donus * Vector3.forward * uzaklik + _sarsintiOfset + _darbe;
         }
 
         // Uzaklık ekran oranıyla değişir: kırpma düzlemleri, sis ve gölge menzili onu izler.

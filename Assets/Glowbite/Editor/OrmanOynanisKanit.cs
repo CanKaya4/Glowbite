@@ -23,7 +23,7 @@ namespace Glowbite.EditorAraclari
     public static class OrmanOynanisKanit
     {
         private const string Sahne = "Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity";
-        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
+        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
         private const string Rapor = "Temp/OrmanOynanis.txt";
 
         [MenuItem("Glowbite/OrmanGecidi/4 Oynanis Denemesi (Play Mode)")]
@@ -32,6 +32,14 @@ namespace Glowbite.EditorAraclari
         /// <summary>Hasarı kısar: hamle uyarısı ile ark aynı kareye düşer. Denge ölçümü için kullanılmaz.</summary>
         [MenuItem("Glowbite/OrmanGecidi/5 Kare Denemesi (Play Mode)")]
         public static void KareBaslat() => Calistir(true);
+
+        /// <summary>Kaçarken nişan ve darbe anı: ölçümle birlikte iki kare, GorselKanit/OyunHissi.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/7 Oyun Hissi Kareleri (Play Mode)")]
+        public static void HisBaslat()
+        {
+            SessionState.SetBool(HisKipi, true);
+            Calistir(false);
+        }
 
         private static void Calistir(bool kare)
         {
@@ -58,6 +66,7 @@ namespace Glowbite.EditorAraclari
             if (d == PlayModeStateChange.EnteredPlayMode) new GameObject("OrmanSurucu").AddComponent<Surucu>();
             if (d != PlayModeStateChange.EnteredEditMode) return;
             SessionState.SetBool(Bekliyor, false);
+            SessionState.SetBool(HisKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
             typeof(OyuncuProfili).GetField("_kayit", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
@@ -99,6 +108,15 @@ namespace Glowbite.EditorAraclari
                 foreach (MeshFilter f in GameObject.Find("Cevre").GetComponentsInChildren<MeshFilter>())
                     if (f.name.Contains("Patika") || f.name.Contains("Basamak")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
+
+                if (SessionState.GetBool(HisKipi, false))
+                {
+                    yield return HisKareleri();
+                    yield return SkilTuru_();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
 
                 var yol = new[] { new Vector2(-0.4f, -3.5f), new Vector2(0.2f, 1f), new Vector2(0f, 6.6f), new Vector2(1.6f, 8.2f), new Vector2(0f, 6f), new Vector2(0.2f, 0.5f), new Vector2(-1f, -5f), new Vector2(0.6f, -2f) };
                 foreach (SilahTuru silah in new[] { SilahTuru.IgneTufegi, SilahTuru.KokCekici, SilahTuru.TohumAsasi, SilahTuru.IsikEldiveni })
@@ -161,13 +179,108 @@ namespace Glowbite.EditorAraclari
                     _sayi.TryGetValue(o.Tur, out int n);
                     _sayi[o.Tur] = n + 1;
                     if (o.Tur == DalgaOlayTuru.AtesEdildi) _atesKaresi = true;
+                    if (o.Tur == DalgaOlayTuru.OyuncuHasarAldi) _hasarAni = Time.unscaledTime;
                 }
                 _enCokDusman = Mathf.Max(_enCokDusman, _oyun.SimulasyonErisim.Dusmanlar.Count(d => d.Hayatta));
                 Vector3 p = _mira.transform.position;
                 if (!Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out RaycastHit h, 4f)) return;
                 float fark = p.y - h.point.y;
+                if (Mathf.Abs(fark) > 0.2f && _sapma++ < 6) Yaz($"zemin sapmasi {fark:0.000} @ {p} carpilan {h.collider.name}");
                 if (p.z > 2.1f && p.z < 5.2f) { _merdivenKare++; _merdivenEn = Mathf.Max(_merdivenEn, fark); _merdivenAz = Mathf.Min(_merdivenAz, fark); }
                 else { _ustEn = Mathf.Max(_ustEn, fark); _ustAz = Mathf.Min(_ustAz, fark); }
+            }
+
+            private float _hasarAni = -1f;
+            private int _sapma;
+
+            // Dört skil birer kez basılır; asıl denetim Console hatası ve olay akışıdır. Sonda terasta kısa yürüyüş.
+            private IEnumerator SkilTuru_()
+            {
+                foreach (SilahTuru silah in new[] { SilahTuru.IgneTufegi, SilahTuru.KokCekici, SilahTuru.TohumAsasi, SilahTuru.IsikEldiveni })
+                {
+                    if (!OyuncuProfili.Kayit.SilahSec(silah)) OyuncuProfili.Kayit.SilahAl(silah);
+                    _sayi.Clear();
+                    _skilBasis = 0;
+                    _oyun.YenidenBaslat();
+                    float son = Time.time + 1f;
+                    while (Time.time < son) { Surukle(Vector2.up); yield return null; }
+                    yield return SkilBas();
+                    son = Time.time + 2.4f;
+                    while (Time.time < son) { Surukle(Vector2.right * Mathf.Sin(Time.time * 4f) + Vector2.up); yield return null; }
+                    Birak();
+                    Yaz($"skil {silah}: basildi {_skilBasis}, " + string.Join(", ", _sayi.OrderBy(p => (int)p.Key).Select(p => p.Key + "=" + p.Value)));
+                }
+                float bitis = Time.time + 9f;
+                var yol = new[] { new Vector2(0f, 1f), new Vector2(0f, 6.6f), new Vector2(1.6f, 8.2f), new Vector2(0f, 6f), new Vector2(0.2f, 0.5f) };
+                for (int n = 0; Time.time < bitis && n < yol.Length;)
+                {
+                    SimVektor2 p = _oyun.SimulasyonErisim.OyuncuKonum;
+                    Vector2 fark = yol[n] - new Vector2(p.X, p.Y);
+                    if (fark.magnitude < 0.45f) n++;
+                    else Surukle(fark.normalized);
+                    yield return null;
+                }
+                Birak();
+            }
+
+            // Mira kilitli tehditten geriye kaçar (patikada kalarak); mermi yoldayken ilk, darbe çerçevesi doluyken ikinci kare.
+            private IEnumerator HisKareleri()
+            {
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.TohumAsasi)) k.SilahAl(SilahTuru.TohumAsasi);
+                _oyun.YenidenBaslat();
+                HasarKis();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                float son = Time.time + 40f, enCokFark = 0f, enCokKopma = 0f, aciTop = 0f;
+                int aciAdet = 0, kare = 0;
+                while (Time.time < son && kare < 2)
+                {
+                    if (sim.Durum == SavasDurumu.KartSecimi)
+                    {
+                        Birak();
+                        typeof(Savas3DOyunKontrolcu).GetMethod("KartSecildi", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(_oyun, new object[] { 0 });
+                    }
+                    else if (sim.Durum != SavasDurumu.DevamEdiyor) break;
+                    DusmanVarligi h = sim.NisanHedefi;
+                    SimVektor2 p = sim.OyuncuKonum;
+                    if (h == null || kare == 1) Birak();
+                    else
+                    {
+                        SimVektor2 kac = (p - h.Konum).Normalize();
+                        var yon = new Vector2(kac.X + Mathf.Clamp(SektorHaritasi.OrmanOmurgaX(p.Y) - p.X, -1f, 1f) * 0.9f, kac.Y - Mathf.Clamp(p.Y / 11f, -1f, 1f) * 0.4f);
+                        Surukle(yon.normalized);
+                    }
+                    yield return new WaitForEndOfFrame();
+                    enCokKopma = Mathf.Max(enCokKopma, new Vector2(_mira.transform.position.x - sim.OyuncuKonum.X, _mira.transform.position.z - sim.OyuncuKonum.Y).magnitude);
+                    if (h != null && h.Hayatta && sim.OyuncuHiz.Uzunluk > 4f)
+                    {
+                        float kacis = Vector2.Angle(new Vector2(sim.OyuncuHiz.X, sim.OyuncuHiz.Y), new Vector2(sim.FenerYon.X, sim.FenerYon.Y));
+                        SimVektor2 ara = h.Konum - sim.OyuncuKonum;
+                        float sapma = Vector2.Angle(new Vector2(ara.X, ara.Y), new Vector2(sim.FenerYon.X, sim.FenerYon.Y));
+                        aciTop += sapma;
+                        aciAdet++;
+                        enCokFark = Mathf.Max(enCokFark, kacis);
+                        bool mermi = sim.Kureler.Any(m => SimVektor2.Mesafe(m.Konum, sim.OyuncuKonum) > 1.3f && SimVektor2.Mesafe(m.Konum, h.Konum) > 0.9f);
+                        if (kare == 0 && mermi && kacis > 110f && sapma < 12f && ara.Uzunluk < 5.5f)
+                        {
+                            GorselLabKurucu.OrmanKare("../OyunHissi/Kare1_Kiting");
+                            Yaz($"kare 1: kacis acisi {kacis:0}, nisan sapmasi {sapma:0.0}, uzaklik {ara.Uzunluk:0.0}, hedef {h.Tur}, dalga {sim.DalgaNo}");
+                            kare++;
+                            _hasarAni = -1f;
+                        }
+                    }
+                    float gecen = Time.unscaledTime - _hasarAni;
+                    if (kare == 1 && _hasarAni > 0f && gecen > 0.02f && gecen < 0.10f)
+                    {
+                        GorselLabKurucu.OrmanKare("../OyunHissi/Kare2_HasarDarbesi");
+                        Yaz($"kare 2: darbeden {gecen * 1000f:0} ms sonra, can {sim.OyuncuCan}/{sim.OyuncuMaxCan}, dalga {sim.DalgaNo}");
+                        kare++;
+                    }
+                    yield return null;
+                }
+                Birak();
+                Yaz($"his: kare {kare}/2, govde-kural kopmasi en cok {enCokKopma:0.000}, kacarken ortalama nisan sapmasi {(aciAdet > 0 ? aciTop / aciAdet : -1f):0.0}, en buyuk kacis acisi {enCokFark:0}");
             }
 
             // Aday: ark çizilirken yakında uyarı veren böcek var ve gövdeler kadrajda.

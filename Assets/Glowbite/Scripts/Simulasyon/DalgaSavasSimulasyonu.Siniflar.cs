@@ -285,6 +285,8 @@ namespace Glowbite.Simulasyon
 
         private void HucumaKalk()
         {
+            // Fener tehdide kilitliyken hücum yine parmağın yönüne gider: oyuncu kaçış yolunu kendi seçer.
+            if (BagimsizNisan && OyuncuHiz.UzunlukKare > 0.01f) FenerYon = OyuncuYon;
             // Uç önceden bulunur: Mira duvarın, saksının, jeneratörün veya kasanın içinden geçmez.
             float boy = HatBoyu(OyuncuKonum, FenerYon, Sabitler.OyuncuYaricap * 0.9f, Skiller.HucumMesafesi, out _);
             boy = DaireOnundeKes(boy, JeneratorKonum, Sabitler.JeneratorGovdeYaricap);

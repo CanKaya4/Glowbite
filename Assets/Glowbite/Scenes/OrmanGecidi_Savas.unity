@@ -27583,7 +27583,7 @@ MonoBehaviour:
   yuvaPrefab: {fileID: 0}
   kosucuPrefab: {fileID: 2902845940336799739, guid: 2698a0631f1f7e247871a96eaa639b06, type: 3}
   kabukPrefab: {fileID: 3982734913444919325, guid: 85765f695a743904d9f696792b9bc40e, type: 3}
-  tukurenPrefab: {fileID: 0}
+  tukurenPrefab: {fileID: 750203742165520773, guid: 9c8df7763f41bb0428a75031d6c71eec, type: 3}
   kaziciPrefab: {fileID: 5653382648294215243, guid: c212bc41122b2f642b45cd2b630986d0, type: 3}
   anacPrefab: {fileID: 4003327914961050178, guid: b73ff90f1b48622498f7528aea11c881, type: 3}
   tohumYayiPrefab: {fileID: 0}

@@ -65,6 +65,8 @@ namespace Glowbite.Simulasyon
             // Menzilli: atış mesafesinde durur, dibine gelinirse teması yine can yakar.
             if (mesafe > Sabitler.TukurenDurMesafe || itiliyor) return false;
             d.BakinisYon = yon;
+            // Yanına sokulan oyuncudan geri çekilir; yavaştır, kovalayan yakalar.
+            if (TurRitmi && mesafe < Sabitler.TukurenKacmaMesafe) d.Konum = EngellerdenCikar(d.Konum - yon * (d.Hiz * YavaslatmaCarpani(d) * dt), d.Yaricap);
             if (mesafe < Sabitler.OyuncuYaricap + d.Yaricap) OyuncuyaHasarVer(d.TemasHasari, d.Konum, olaylar);
             return true;
         }
@@ -126,7 +128,7 @@ namespace Glowbite.Simulasyon
             d.SaldiriHazirliyor = false;
             d.Gomulu = false;
             d.Konum = d.HedefNokta;
-            d.Hiz = Sabitler.KaziciHiz * AktifBolum.HizCarpani;
+            d.Hiz = (TurRitmi ? Sabitler.KaziciRitimHiz : Sabitler.KaziciHiz) * AktifBolum.HizCarpani;
             d.ToparlanmaKalan = Sabitler.KaziciBekleme;
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KaziciCikti, d.Id, d.Konum, d.HedefNokta, Sabitler.KaziciHasar, true));
             if (SimVektor2.Mesafe(OyuncuKonum, d.HedefNokta) <= Sabitler.KaziciHalkaYaricap)

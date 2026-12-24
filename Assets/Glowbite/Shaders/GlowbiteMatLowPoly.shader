@@ -14,6 +14,8 @@ Shader "Glowbite/MatLowPoly"
         _Saten ("Saten Sirt Parlamasi", Range(0, 2)) = 0
         [HDR] _EmissionColor ("Isima (palet rengiyle)", Color) = (0, 0, 0, 1)
         _SicakEsik ("Yalniz Sicak Renk Isisin", Range(0, 1)) = 0
+        _HitFlash ("Vurgu", Range(0, 1)) = 0
+        [HDR] _HitRenk ("Vurgu Rengi", Color) = (1.4, 1.1, 0.7, 1)
         [Toggle(_ALPHATEST_ON)] _AlphaClip ("Alfa Kesimi", Float) = 0
         _Cutoff ("Kesim Esigi", Range(0, 1)) = 0.4
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Yuz Eleme", Float) = 2
@@ -39,6 +41,8 @@ Shader "Glowbite/MatLowPoly"
             half _SicakEsik;
             half _Saten;
             half _Cutoff;
+            half _HitFlash;
+            half4 _HitRenk;
         CBUFFER_END
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
@@ -116,6 +120,8 @@ Shader "Glowbite/MatLowPoly"
                 // Saten metal: göğe ve kameraya dönük sırtta kesintisiz, yumuşak bir parlama çizgisi.
                 half3 sirt = normalize(GetWorldSpaceNormalizeViewDir(i.positionWS) + half3(0.0, 1.0, 0.0));
                 renk += (albedo * 0.7 + 0.3 * dot(albedo, half3(0.3, 0.5, 0.2))) * (g.ana + g.ek) * (_Saten * pow(max(saturate(dot(n, sirt)), 0.0001), 20.0));
+                // Vurgu gövdenin kendi ışık-gölgesini korur: düz beyaz silüet olmaz.
+                renk = lerp(renk, _HitRenk.rgb * (0.35 + 0.65 * saturate(isik * 3.0)), _HitFlash);
                 renk = MixFog(renk, i.fogCoord);
                 return half4(clamp(renk, half3(0.0, 0.0, 0.0), half3(2.0, 2.0, 2.0)), 1.0);
             }
