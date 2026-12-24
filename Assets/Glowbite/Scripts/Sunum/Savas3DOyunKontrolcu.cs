@@ -287,6 +287,9 @@ namespace Glowbite.Sunum
                 if (yuvalar != null) yuvalar.TemaSec(_sim.Bolum.Id);
                 _sim.AltinTohumu = (uint)UnityEngine.Random.Range(1, int.MaxValue);
                 _sim.IntikamHedefi = OyuncuProfili.Kayit.IntikamHedefi;
+                _sim.BaslangicYanSilahi = _sim.Harita != null && _sim.Harita.YanSilahSecimi
+                    ? OyuncuProfili.SeciliYanSilah
+                    : (YanSilahTuru?)null;
                 _sim.Baslat(OyuncuProfili.SeciliSilah, _olaylar);
                 _sim.IkizDarbeAyarla(ikizDarbeBaslangicAcik);
             }
@@ -862,6 +865,11 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.CanDalgasi:
                     kamera?.Sars(0.16f, 0.18f);
                     ses?.IsabetCal();
+                    break;
+
+                case DalgaOlayTuru.FenerCemberiFirladi:
+                    kamera?.Sars(0.08f, 0.12f);
+                    ses?.SavurmaCal();
                     break;
 
                 case DalgaOlayTuru.KivilcimCakti:
@@ -1765,6 +1773,10 @@ namespace Glowbite.Sunum
                 case 'Z':
                     isiklar?.ElementParlamasi(mira, kartId == "Z2" || kartId == "Z3");
                     break;
+                case 'F':
+                    _yetenek?.FenerKartTepkisi(_sim);
+                    ses?.SavurmaCal();
+                    break;
             }
         }
 
@@ -1805,6 +1817,11 @@ namespace Glowbite.Sunum
                     alt = "Kule her kurulumda enerji rayı çizer";
                     anaRenk = new Color(1.90f, 1.18f, 0.46f);
                     haleRenk = new Color(1.25f, 0.58f, 0.16f);
+                    break;
+                case "F":
+                    alt = "Fenerler 4,5 sn'de bir dışa fırlayıp sürüyü süpürür";
+                    anaRenk = new Color(2.0f, 1.52f, 0.52f);
+                    haleRenk = new Color(1.35f, 0.85f, 0.18f);
                     break;
                 default: // M: Hilal
                     alt = "Her 3. yay tam tur dönüp çevreyi biçer";

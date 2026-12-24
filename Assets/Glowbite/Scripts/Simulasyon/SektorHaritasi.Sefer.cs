@@ -111,6 +111,8 @@ namespace Glowbite.Simulasyon
         public bool IntikamVar;
         /// <summary>Jeneratör yakmadan karanlıkta oyalananı Gece Avcısı kovalar.</summary>
         public bool GeceAvcisi;
+        /// <summary>Koşu başında seçilen yan silah aktif başlar; diğer iki yan silahın kartları tekliften çıkar.</summary>
+        public bool YanSilahSecimi;
         /// <summary>Her sınıfın ana silahı ritmik bir güçlü vuruş yapar (3. ok, zincir, 3. savurma, 4. yumruk).</summary>
         public bool SinifPasifi;
         /// <summary>Uyanan jeneratör yakındaki uyuyanları hep birden kaldırır ve kendine çeker.</summary>
@@ -311,6 +313,7 @@ namespace Glowbite.Simulasyon
                 Intikam = V(2.2f, -0.2f),
                 IntikamVar = true,
                 GeceAvcisi = true,
+                YanSilahSecimi = true,
                 SinifPasifi = true,
                 KusatmaAkini = true,
                 AltinAraligi = new[] { -30f, -16f, 4f, 24f },

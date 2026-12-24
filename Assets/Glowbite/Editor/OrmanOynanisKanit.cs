@@ -109,6 +109,7 @@ namespace Glowbite.EditorAraclari
 
         private const string DengeKipi = "OrmanDengeKipi";
         private const string YukseltmeTur1Kipi = "OrmanYukseltmeTur1Kipi";
+        private const string YukseltmeTur2Kipi = "OrmanYukseltmeTur2Kipi";
 
         /// <summary>Atış ekseni ölçümü, kuşatma kalabalığı, Yumrukçu ve kart ekranı: iki kare, GorselKanit/DengeVeUi.</summary>
         [MenuItem("Glowbite/OrmanGecidi/25 Denge ve Kart Kareleri (Play Mode)")]
@@ -123,6 +124,14 @@ namespace Glowbite.EditorAraclari
         public static void YukseltmeTur1Baslat()
         {
             SessionState.SetBool(YukseltmeTur1Kipi, true);
+            Calistir(false);
+        }
+
+        /// <summary>Yükseltme Tur 2: 286/286 Unity testi, AnaMenu 3 yan silah seçimi ve OrmanGecidi Dönen Fenerler / Fener Çemberi: iki kare, GorselKanit/YukseltmeTur2.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/27 Yukseltme Tur 2 Kareleri (Play Mode)")]
+        public static void YukseltmeTur2Baslat()
+        {
+            SessionState.SetBool(YukseltmeTur2Kipi, true);
             Calistir(false);
         }
 
@@ -161,6 +170,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(HudKipi, false);
             SessionState.SetBool(DengeKipi, false);
             SessionState.SetBool(YukseltmeTur1Kipi, false);
+            SessionState.SetBool(YukseltmeTur2Kipi, false);
             SessionState.SetBool(CevreKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
@@ -204,6 +214,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("AileTas")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(YukseltmeTur2Kipi, false))
+                {
+                    yield return YukseltmeTur2Kareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(YukseltmeTur1Kipi, false))
                 {
                     yield return YukseltmeTur1Kareleri();
@@ -848,6 +865,63 @@ namespace Glowbite.EditorAraclari
                 Cagir(_oyun, "OlayIsle", new DalgaOlayi(DalgaOlayTuru.DusmanOldu, 9999, sim.OyuncuKonum, sim.OyuncuKonum + new SimVektor2(1.2f, 1.4f), 20, true));
                 yield return Bekle(0.75f);
                 Yaz($"bossSandik={GameObject.Find("BossOdulSandigi") != null}");
+                GorselLabKurucu.OrmanButce();
+            }
+
+            // Tur 2: 286/286 test, Fener Çemberi aksiyon karesi ve bütçe kontrolü.
+            // Kare 1 (AnaMenu) ayrı olarak yakalanır; burada Dönen Fenerler/Fener Çemberi aksiyon karesi çekilir.
+            private IEnumerator YukseltmeTur2Kareleri()
+            {
+                string simSonuc = Glowbite.Tests.SimulasyonDogrulama.TumunuCalistir(Path.Combine(Directory.GetCurrentDirectory(), "TasarimVerisi", "kurallar.json"));
+                Yaz("UNITY_SIM: " + simSonuc);
+                string metinKontrol = KartMetni.Uyusmayan();
+                Yaz("KART_METNI: " + (metinKontrol ?? "OK (32/32 uyumlu)"));
+
+                var kamera = FindAnyObjectByType<AksiyonKamerasi3D>();
+                var son = new WaitForEndOfFrame();
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                if (!k.SilahSec(SilahTuru.IgneTufegi)) k.SilahAl(SilahTuru.IgneTufegi);
+                k.YanSilahSec(YanSilahTuru.DonenFenerler);
+                _oyun.YenidenBaslat();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                sim.SaldiriKapali = true;
+                typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, sim.Harita.Jeneratorler[0].Konum + new SimVektor2(0.8f, -4.4f));
+                yield return null;
+                kamera.HedefeAnindaOdaklan();
+
+                // Başlangıç kontrolü: F1 hazır, evrime 2 kart kaldı, M*/E* teklifte yok.
+                Yaz($"BASLANGIC: yanSilah={sim.BaslangicYanSilahi}, F1={sim.KartSecildiMi("F1")}, F_seviye={sim.DalSeviyesi("F")}, donenAdet={sim.DonenFenerAdedi}");
+                sim.ZorlaKartTeklifiAc();
+                bool yabanciYan = sim.SunulanKartlar.Any(c => c.Dal == "M" || c.Dal == "E");
+                Yaz($"TEKLIF: {string.Join(",", sim.SunulanKartlar.Select(c => c.Id))}, yabanciYanSilah={yabanciYan}");
+
+                // F2 ve F3 seçilir -> Fener Çemberi evrimi + 1 sn tören + dışa fırlayan 3 altın-amber fener.
+                sim.SunulanKartlar.Clear();
+                Cagir(sim, "TeklifeEkle", "F2");
+                Cagir(_oyun, "KartSecildi", 0);
+                yield return Bekle(0.15f);
+
+                sim.ZorlaKartTeklifiAc();
+                sim.SunulanKartlar.Clear();
+                Cagir(sim, "TeklifeEkle", "F3");
+                Cagir(_oyun, "KartSecildi", 0);
+
+                // Fırlama sırasında çevrede gerçekçi sayıda sürü olsun (uzaktakiler temizlenir).
+                SimVektor2 o = sim.OyuncuKonum;
+                sim.Dusmanlar.Clear();
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 5f;
+                    DusmanVarligi d = Dogur(sim, DusmanTuru.Bit, o + new SimVektor2(Mathf.Cos(a) * 3.1f, Mathf.Sin(a) * 3.1f));
+                    d.Can = d.MaxCan = 200;
+                    d.TemasHasari = 0;
+                }
+                yield return Bekle(0.55f);
+                yield return son;
+                GorselLabKurucu.OrmanKare("../YukseltmeTur2/Kare2_DonenFenerAksiyon");
+                var evrimSeridi = FindAnyObjectByType<EvrimSeridi>();
+                Yaz($"KARE2: AnaDal={sim.AnaDal}, FenerCemberi={sim.FenerCemberiAktif}, adet={sim.DonenFenerAdedi}, firlama={sim.FenerFirlamaSuruyor}, anlikR={sim.DonenFenerAnlikYaricap:0.00}, evrimSeridi={evrimSeridi != null && evrimSeridi.gameObject.activeInHierarchy}, timeScale={Time.timeScale:0.00}");
                 GorselLabKurucu.OrmanButce();
             }
 

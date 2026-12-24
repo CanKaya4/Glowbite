@@ -256,5 +256,39 @@
     "requires": [
       "K1"
     ]
+  },
+  {
+    "id": "F1",
+    "name": "Dönen fenerler",
+    "effect": "Çevrende 2 pirinç fener döner; değdiği böceğe 16 hasar verip hafifçe iter.",
+    "branch": "F",
+    "requires": []
+  },
+  {
+    "id": "F2",
+    "name": "Üçüncü fener",
+    "effect": "Yörüngeye 1 fener daha eklenir, toplam 3 fener 20 hasarla döner.",
+    "branch": "F",
+    "requires": [
+      "F1"
+    ]
+  },
+  {
+    "id": "F3",
+    "name": "Geniş yörünge",
+    "effect": "Yörünge yarıçapı +0,7 m genişler, dönüş hızı %35 artar.",
+    "branch": "F",
+    "requires": [
+      "F1"
+    ]
+  },
+  {
+    "id": "F4",
+    "name": "İten ışık",
+    "effect": "Fenerler değdiği böceği 1,4 m geri savurur; asit birikintisine düşeni sıçratır.",
+    "branch": "F",
+    "requires": [
+      "F1"
+    ]
   }
 ]

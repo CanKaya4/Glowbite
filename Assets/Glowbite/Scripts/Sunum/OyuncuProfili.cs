@@ -11,6 +11,12 @@ namespace Glowbite.Sunum
             get => Kayit.SeciliSilah;
             set { if (Kayit.SilahSec(value)) Kaydet(); }
         }
+
+        public static YanSilahTuru SeciliYanSilah
+        {
+            get => Kayit.SeciliYanSilah;
+            set { if (Kayit.YanSilahSec(value)) Kaydet(); }
+        }
         private const string KayitAnahtari = "glowbite.kalici";
         private static KaliciKayit _kayit;
 

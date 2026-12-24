@@ -360,7 +360,7 @@ namespace Glowbite.Simulasyon
 
             for (int i = 0; i < k.Kartlar.Length; i++)
             {
-                _secilenKartlar.Add(k.Kartlar[i]);
+                if (!_secilenKartlar.Add(k.Kartlar[i])) continue;
                 _secimSirasi.Add(k.Kartlar[i]);
                 KartEtkisiUygula(k.Kartlar[i]);
             }

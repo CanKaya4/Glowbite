@@ -65,6 +65,15 @@ namespace Glowbite.Sunum
             public TMP_Text alt;
         }
 
+        [Serializable]
+        public struct YanSilahKarti
+        {
+            public Button buton;
+            public Image zemin;
+            public TMP_Text ad;
+            public TMP_Text alt;
+        }
+
         [Header("Atölye Sınıf Seçimi (menü 13)")]
         [Tooltip("Sıra Siniflar.Tumu ile aynıdır.")]
         [SerializeField] private SinifKarti[] sinifKartlari;
@@ -73,6 +82,12 @@ namespace Glowbite.Sunum
         [SerializeField] private TMP_Text skilOzet;
         [Tooltip("Sıra SkilTuru ile aynıdır; paket yoksa boş kalır.")]
         [SerializeField] private Sprite[] skilIkonlari;
+
+        [Header("Atölye Yan Silah Seçimi (Tur 2)")]
+        [Tooltip("Sıra YanSilahlar.Tumu ile aynıdır.")]
+        [SerializeField] private YanSilahKarti[] yanSilahKartlari;
+        [SerializeField] private Sprite yanKartNormal;
+        [SerializeField] private Sprite yanKartSecili;
 
         // Sıra SkilTuru ile aynıdır.
         private static readonly string[] SkilOzetleri =
@@ -644,6 +659,17 @@ namespace Glowbite.Sunum
             return null;
         }
 
+        private void YanSilahSec(YanSilahTuru tur)
+        {
+            SesCal();
+            OyuncuProfili.SeciliYanSilah = tur;
+            for (int i = 0; yanSilahKartlari != null && i < yanSilahKartlari.Length && i < YanSilahlar.Tumu.Length; i++)
+            {
+                if (YanSilahlar.Tumu[i].Tur == tur) KartiSars(yanSilahKartlari[i].zemin, 0.06f);
+            }
+            AtolyeDurumunuYenile();
+        }
+
         private static void TabanOlculer(SilahTuru silah, out int hasar, out float menzil, out float periyot)
         {
             SavasSabitleri s = SavasSabitleri.Varsayilan();
@@ -703,6 +729,28 @@ namespace Glowbite.Sunum
                 Sprite sp = skilIkonlari != null && (int)skil.Tur < skilIkonlari.Length ? skilIkonlari[(int)skil.Tur] : null;
                 skilIkon.sprite = sp;
                 skilIkon.enabled = sp != null;
+            }
+            YanSilahTuru seciliYan = OyuncuProfili.SeciliYanSilah;
+            for (int i = 0; yanSilahKartlari != null && i < yanSilahKartlari.Length && i < YanSilahlar.Tumu.Length; i++)
+            {
+                YanSilahTanimi yan = YanSilahlar.Tumu[i];
+                YanSilahKarti kart = yanSilahKartlari[i];
+                bool secildi = yan.Tur == seciliYan;
+                if (kart.zemin != null)
+                {
+                    if (yanKartSecili != null && yanKartNormal != null)
+                    {
+                        kart.zemin.sprite = secildi ? yanKartSecili : yanKartNormal;
+                        kart.zemin.color = Color.white;
+                    }
+                    else
+                    {
+                        kart.zemin.color = secildi ? SeciliCerceve : PasifCerceve;
+                    }
+                }
+                SecimIsareti(kart.zemin, secildi);
+                if (kart.ad != null) kart.ad.color = secildi ? new Color32(0xFF, 0xC4, 0x5C, 0xFF) : new Color32(0xFC, 0xE7, 0xBE, 0xFF);
+                if (kart.alt != null) kart.alt.text = yan.KisaAciklama;
             }
         }
 
@@ -764,6 +812,13 @@ namespace Glowbite.Sunum
                 sinifKartlari[i].buton.onClick.RemoveAllListeners();
                 sinifKartlari[i].buton.onClick.AddListener(() => SilahSec(silah));
             }
+            for (int i = 0; yanSilahKartlari != null && i < yanSilahKartlari.Length && i < YanSilahlar.Tumu.Length; i++)
+            {
+                if (yanSilahKartlari[i].buton == null) continue;
+                YanSilahTuru tur = YanSilahlar.Tumu[i].Tur;
+                yanSilahKartlari[i].buton.onClick.RemoveAllListeners();
+                yanSilahKartlari[i].buton.onClick.AddListener(() => YanSilahSec(tur));
+            }
         }
 
         private void OlaylariCoz()
@@ -799,6 +854,8 @@ namespace Glowbite.Sunum
             }
             for (int i = 0; sinifKartlari != null && i < sinifKartlari.Length; i++)
                 if (sinifKartlari[i].buton != null) sinifKartlari[i].buton.onClick.RemoveAllListeners();
+            for (int i = 0; yanSilahKartlari != null && i < yanSilahKartlari.Length; i++)
+                if (yanSilahKartlari[i].buton != null) yanSilahKartlari[i].buton.onClick.RemoveAllListeners();
         }
     }
 }

@@ -125,45 +125,74 @@ namespace Glowbite.Editor
             }
 
             // Seçili sınıfın aktif skili: ikon savaştaki butonla aynıdır.
-            Image serit = Cerceveli("SkilSeridi", panel, Pirinc, KartIc, 0f, 338f, 876f, 76f);
-            Image skilIkon = Resim("Ikon", serit.transform, null, Color.white, 10f, 8f, 60f, 60f);
+            Image serit = Cerceveli("SkilSeridi", panel, Pirinc, KartIc, 0f, 332f, 876f, 64f);
+            Image skilIkon = Resim("Ikon", serit.transform, null, Color.white, 10f, 6f, 52f, 52f);
             skilIkon.preserveAspect = true;
             so.FindProperty("skilIkon").objectReferenceValue = skilIkon;
-            so.FindProperty("skilAd").objectReferenceValue = Yazi("Ad", serit.transform, "Fener Parlaması · 9 sn", EkKalin, 28f, Safran, TextAlignmentOptions.MidlineLeft, 84f, 8f, 330f, 60f);
-            so.FindProperty("skilOzet").objectReferenceValue = Yazi("Ozet", serit.transform, "", Kalin, 23f, Krem, TextAlignmentOptions.MidlineLeft, 424f, 8f, 438f, 60f);
+            so.FindProperty("skilAd").objectReferenceValue = Yazi("Ad", serit.transform, "Fener Parlaması · 9 sn", EkKalin, 26f, Safran, TextAlignmentOptions.MidlineLeft, 76f, 6f, 330f, 52f);
+            so.FindProperty("skilOzet").objectReferenceValue = Yazi("Ozet", serit.transform, "", Kalin, 22f, Krem, TextAlignmentOptions.MidlineLeft, 416f, 6f, 446f, 52f);
             SerializedProperty ikonlari = so.FindProperty("skilIkonlari");
             ikonlari.arraySize = Skiller.Tumu.Length;
             for (int i = 0; i < Skiller.Tumu.Length; i++)
                 ikonlari.GetArrayElementAtIndex(i).objectReferenceValue = Savas06SinifKurucu.SkilIkonu(Skiller.Tumu[i].Tur);
 
+            // ---- YAN SİLAH (Koşu Başı Seçimi — obsidyen + antika pirinç) ----
+            BolumBasligi("YanSilahBaslik", panel, "YAN SİLAH", 406f);
+            so.FindProperty("yanKartNormal").objectReferenceValue = sp["YanKart"];
+            so.FindProperty("yanKartSecili").objectReferenceValue = sp["YanKartSecili"];
+            SerializedProperty yanKartlar = so.FindProperty("yanSilahKartlari");
+            yanKartlar.arraySize = YanSilahlar.Tumu.Length;
+            Sprite[] yanIkonlar = { sp["YanYay"], sp["YanKule"], sp["YanFener"] };
+            for (int i = 0; i < YanSilahlar.Tumu.Length; i++)
+            {
+                YanSilahTanimi yan = YanSilahlar.Tumu[i];
+                Image kart = Resim("YanSilah_" + yan.Id, panel, sp["YanKart"], Color.white, i * 297f, 452f, 282f, 122f);
+                kart.raycastTarget = true;
+                var buton = kart.gameObject.AddComponent<Button>();
+                buton.transition = Selectable.Transition.None;
+
+                Resim("Ikon", kart.transform, yanIkonlar[i], Color.white, 14f, 23f, 76f, 76f).preserveAspect = true;
+                TMP_Text adYazi = Yazi("Ad", kart.transform, yan.Ad, EkKalin, 22f, Krem, TextAlignmentOptions.MidlineLeft, 98f, 18f, 142f, 38f);
+                TMP_Text altYazi = Yazi("Alt", kart.transform, yan.KisaAciklama, Kalin, 18.5f, KremSoluk, TextAlignmentOptions.TopLeft, 98f, 58f, 170f, 52f);
+                altYazi.textWrappingMode = TextWrappingModes.Normal;
+                altYazi.fontSizeMin = 16.5f;
+                Resim("SecimIsareti", kart.transform, sp["Onay"], Color.white, 240f, 8f, 34f, 34f).gameObject.SetActive(false);
+
+                SerializedProperty yk = yanKartlar.GetArrayElementAtIndex(i);
+                yk.FindPropertyRelative("buton").objectReferenceValue = buton;
+                yk.FindPropertyRelative("zemin").objectReferenceValue = kart;
+                yk.FindPropertyRelative("ad").objectReferenceValue = adYazi;
+                yk.FindPropertyRelative("alt").objectReferenceValue = altYazi;
+            }
+
             string[] olculer = { "Hasar", "Menzil", "Vuruş aralığı" };
             for (int i = 0; i < 3; i++)
             {
-                Image kutu = Cerceveli("Olcu" + i, panel, Tas, KartIc, i * 300f, 426f, 276f, 84f);
-                Yazi("Ad", kutu.transform, olculer[i], Kalin, 22f, KremSoluk, TextAlignmentOptions.Center, 12f, 6f, 252f, 30f);
-                Yazi("Deger", kutu.transform, "0", EkKalin, 38f, Safran, TextAlignmentOptions.Center, 12f, 34f, 252f, 46f);
+                Image kutu = Cerceveli("Olcu" + i, panel, Tas, KartIc, i * 300f, 588f, 276f, 70f);
+                Yazi("Ad", kutu.transform, olculer[i], Kalin, 20f, KremSoluk, TextAlignmentOptions.Center, 12f, 4f, 252f, 24f);
+                Yazi("Deger", kutu.transform, "0", EkKalin, 34f, Safran, TextAlignmentOptions.Center, 12f, 28f, 252f, 38f);
             }
 
-            BolumBasligi("YukseltmeBaslik", panel, "YÜKSELTMELER", 520f);
+            BolumBasligi("YukseltmeBaslik", panel, "YÜKSELTMELER", 666f);
 
             string[] adlar = { "Hasar", "Menzil ve hız", "Can" };
             string[] etkiler = { "Seviye başına +%8 hasar", "Seviye başına +%4 menzil, %4 hız", "Seviye başına +10 can" };
             Sprite[] ikonlar = { sp["Hasar"], sp["Menzil"], SecimSprite("IkonKalp") };
             for (int i = 0; i < 3; i++)
             {
-                Image satir = Cerceveli("Yukseltme" + i, panel, Tas, KartIc, 0f, 576f + i * 170f, 876f, 154f);
+                Image satir = Cerceveli("Yukseltme" + i, panel, Tas, KartIc, 0f, 712f + i * 124f, 876f, 114f);
                 Transform s = satir.transform;
-                Resim("Ikon", s, ikonlar[i], Color.white, 26f, 31f, 92f, 92f).preserveAspect = true;
-                Yazi("Ad", s, adlar[i], EkKalin, 36f, Krem, TextAlignmentOptions.MidlineLeft, 142f, 14f, 460f, 48f);
-                Yazi("Etki", s, etkiler[i], Kalin, 24f, Nane, TextAlignmentOptions.MidlineLeft, 142f, 62f, 460f, 34f);
+                Resim("Ikon", s, ikonlar[i], Color.white, 22f, 17f, 80f, 80f).preserveAspect = true;
+                Yazi("Ad", s, adlar[i], EkKalin, 32f, Krem, TextAlignmentOptions.MidlineLeft, 124f, 10f, 470f, 40f);
+                Yazi("Etki", s, etkiler[i], Kalin, 22f, Nane, TextAlignmentOptions.MidlineLeft, 124f, 50f, 470f, 28f);
                 for (int p = 0; p < KaliciKurallar.AzamiSeviye; p++)
-                    Resim("Pip" + p, s, sp["Pip"], Tas, 142f + p * 80f, 112f, 68f, 20f);
-                Yazi("Seviye", s, "0/5", Kalin, 26f, KremSoluk, TextAlignmentOptions.MidlineLeft, 548f, 104f, 80f, 36f);
+                    Resim("Pip" + p, s, sp["Pip"], Tas, 124f + p * 80f, 84f, 68f, 18f);
+                Yazi("Seviye", s, "0/5", Kalin, 24f, KremSoluk, TextAlignmentOptions.MidlineLeft, 530f, 76f, 80f, 32f);
 
-                Image bilet = Resim("SatinAl", s, sp["BiletKucuk"], Safran, 634f, 25f, 220f, 104f);
+                Image bilet = Resim("SatinAl", s, sp["BiletKucuk"], Safran, 634f, 11f, 220f, 92f);
                 bilet.raycastTarget = true;
                 bilet.gameObject.AddComponent<ModernButonEfekti>();
-                Yazi("Etiket", bilet.transform, "60 Polen", EkKalin, 30f, Murekkep, TextAlignmentOptions.Center, 28f, 14f, 164f, 76f);
+                Yazi("Etiket", bilet.transform, "60 Polen", EkKalin, 28f, Murekkep, TextAlignmentOptions.Center, 28f, 10f, 164f, 72f);
             }
         }
 

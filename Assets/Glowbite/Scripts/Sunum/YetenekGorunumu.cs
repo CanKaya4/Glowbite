@@ -91,6 +91,7 @@ namespace Glowbite.Sunum
             _isaretler.Clear();
             _kisIzleri.Clear();
             SinifTemizle();
+            DonenFenerTemizle();
             _kalkanZemin = null;
             _kalkanBel = null;
             _ray = null;
@@ -106,6 +107,7 @@ namespace Glowbite.Sunum
             Vector3 bas = Yer(o.Baslangic);
             Vector3 hedef = Yer(o.Hedef);
             SinifOlayi(o, namlu, bas, hedef);
+            DonenFenerOlayi(o, mira);
             switch (o.Tur)
             {
                 case DalgaOlayTuru.TohumOkuAtildi:
@@ -214,6 +216,7 @@ namespace Glowbite.Sunum
             KisIziEsitle(sim);
             KalkanEsitle(sim, mira);
             SinifEsitle(sim);
+            DonenFenerEsitle(sim);
         }
 
         private void KuleEsitle(DalgaSavasSimulasyonu sim)

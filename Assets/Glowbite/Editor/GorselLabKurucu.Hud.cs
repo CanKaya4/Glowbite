@@ -215,8 +215,18 @@ namespace Glowbite.EditorAraclari
             so.FindProperty("kartMaskesi").objectReferenceValue = maske;
             so.FindProperty("pinSimgesi").objectReferenceValue = raptiye;
             SerializedProperty dal = so.FindProperty("dalIkonlari"), oyma = so.FindProperty("oymaIkonlari");
+            Sprite fenerIkon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Glowbite/Art/UI/ArayuzV3/UI_V3_YanFener.png");
+            if (fenerIkon != null)
+            {
+                if (dal.arraySize < 7) dal.arraySize = 7;
+                dal.GetArrayElementAtIndex(6).objectReferenceValue = fenerIkon;
+            }
             oyma.arraySize = dal.arraySize;
-            for (int i = 0; i < dal.arraySize; i++) oyma.GetArrayElementAtIndex(i).objectReferenceValue = Oyma((Sprite)dal.GetArrayElementAtIndex(i).objectReferenceValue);
+            for (int i = 0; i < dal.arraySize; i++)
+            {
+                Sprite kaynak = (Sprite)dal.GetArrayElementAtIndex(i).objectReferenceValue;
+                oyma.GetArrayElementAtIndex(i).objectReferenceValue = kaynak != null ? Oyma(kaynak) : null;
+            }
             SerializedProperty ekler = so.FindProperty("ekler");
             ekler.arraySize = 3;
             const float Sol = 296f, En = 648f, OrtaX = Sol + En * 0.5f;

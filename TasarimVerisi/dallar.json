@@ -46,5 +46,13 @@
     "effect": "Kalkan biterken veya 6 sn dolunca en yakına 32 güçte bir çan dalgası yayılır.",
     "pure": "Katedral",
     "end": "Dalga 0,5 sn sonra %60 güçte döner, her ikinci dönüş 6 kalkan verir."
+  },
+  {
+    "id": "F",
+    "name": "Dönen Fenerler",
+    "evo": "Fener Çemberi",
+    "effect": "Fenerler 4,5 sn'de bir dışa fırlayıp çevredeki sürüyü süpürür.",
+    "pure": "Güneş Çemberi",
+    "end": "Dönen fenerler iki dalga halinde genişler."
   }
 ]

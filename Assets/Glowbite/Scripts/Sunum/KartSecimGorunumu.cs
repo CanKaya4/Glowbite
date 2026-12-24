@@ -57,19 +57,20 @@ namespace Glowbite.Sunum
         [Tooltip("dalIkonlari ile aynı sıra, pirinç kabartma (menü 23)")]
         [SerializeField] private Sprite[] oymaIkonlari = Array.Empty<Sprite>();
 
-        private static readonly string[] DalKodlari = { "K", "N", "P", "M", "E", "Z" };
-        private static readonly string[] DalAdlari = { "KORUYUCU", "NİŞANCI", "YOLDAŞ", "YAKIN DÖVÜŞ", "MÜHENDİS", "ELEMENT" };
+        private static readonly string[] DalKodlari = { "K", "N", "P", "M", "E", "Z", "F" };
+        private static readonly string[] DalAdlari = { "KORUYUCU", "NİŞANCI", "YOLDAŞ", "YAKIN DÖVÜŞ", "MÜHENDİS", "ELEMENT", "FENERLER" };
         private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
         // Dalın koyu cam üstünde okunan açık yazı tonu; ikon rozeti bütün dallarda aynı gece camıdır.
         private static readonly Color32[] DalYaziRengi =
         {
             new Color32(0x8F, 0xE3, 0xC6, 0xFF), new Color32(0x9F, 0xD4, 0xEA, 0xFF),
             new Color32(0xCD, 0xB8, 0xE8, 0xFF), new Color32(0xF0, 0xB2, 0x7A, 0xFF),
-            new Color32(0xE8, 0xD7, 0x74, 0xFF), new Color32(0x8E, 0xC5, 0xFF, 0xFF)
+            new Color32(0xE8, 0xD7, 0x74, 0xFF), new Color32(0x8E, 0xC5, 0xFF, 0xFF),
+            new Color32(0xFF, 0xD0, 0x72, 0xFF)
         };
 
         // Yalın kart tek dildir: obsidyen, antika pirinç ve sıcak altın. Türü renk değil yazı ayırır. Sıra DalKodlari.
-        private static readonly int[] DalTuru = { 1, 0, 2, 0, 2, 0 };
+        private static readonly int[] DalTuru = { 1, 0, 2, 0, 2, 0, 0 };
         private static readonly string[] TurAdlari = { "SALDIRI", "SAVUNMA", "YOLDAŞ", "EVRİM" };
         private static readonly Color32 PirincYazi = new Color32(0xC9, 0xA2, 0x62, 0xFF);
         private static readonly Color32 SicakAltin = new Color32(0xFF, 0xC4, 0x5C, 0xFF);
@@ -127,10 +128,13 @@ namespace Glowbite.Sunum
             };
         }
 
-        private Sprite DalIkonu(int dal, Sprite eski) => Yalin && dal < oymaIkonlari.Length ? oymaIkonlari[dal] : eski;
+        private Sprite DalIkonu(int dal, Sprite eski) => Yalin && dal < oymaIkonlari.Length && oymaIkonlari[dal] != null ? oymaIkonlari[dal] : eski;
 
-        private Sprite YolIkonu(int dal) =>
-            yolIkonlari != null && dal < yolIkonlari.Length && yolIkonlari[dal] != null ? yolIkonlari[dal] : dalIkonlari[dal];
+        private Sprite YolIkonu(int dal)
+        {
+            if (yolIkonlari != null && dal < yolIkonlari.Length && yolIkonlari[dal] != null) return yolIkonlari[dal];
+            return dalIkonlari != null && dal < dalIkonlari.Length ? dalIkonlari[dal] : null;
+        }
 
         private bool Hazir => !_seciliyor && Time.unscaledTime - _acilisZamani >= SecimKorumaSn;
 
@@ -184,7 +188,7 @@ namespace Glowbite.Sunum
                     k.birlesimEtiketi.GetComponentInChildren<TMP_Text>(true).text = ipucu;
                     // Etiketin simgesi açan kartın yolunu gösterir.
                     Transform simge = k.birlesimEtiketi.transform.Find("Cekic");
-                    if (simge != null) simge.GetComponent<Image>().sprite = DalIkonu(dal, dalIkonlari[dal]);
+                    if (simge != null && dalIkonlari != null && dal < dalIkonlari.Length) simge.GetComponent<Image>().sprite = DalIkonu(dal, dalIkonlari[dal]);
                 }
 
                 k.baslik.text = veri.Ad;
@@ -268,6 +272,10 @@ namespace Glowbite.Sunum
                 case 'Z':
                     koyu = new Color32(0x10, 0x24, 0x36, 0xFF);
                     vurgu = new Color32(0x7C, 0xD4, 0xFF, 0xFF);
+                    break;
+                case 'F':
+                    koyu = new Color32(0x2B, 0x1E, 0x0A, 0xFF);
+                    vurgu = new Color32(0xFF, 0xC4, 0x5C, 0xFF);
                     break;
                 default: // M, E yan silahlar: bakır-altın
                     koyu = new Color32(0x2E, 0x1A, 0x0E, 0xFF);

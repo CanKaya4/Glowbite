@@ -38,6 +38,7 @@ namespace Glowbite.Simulasyon
         public bool RayUstasiAktif => AnaDal == "E";
         public bool KiragiAktif => AnaDal == "Z";
         public bool CanKabuguAktif => AnaDal == "K";
+        public bool FenerCemberiAktif => AnaDal == "F";
 
         /// <summary>Dalın ana evrimi (dallar.json "evo").</summary>
         public static string EvrimAdi(string dal)
@@ -50,6 +51,7 @@ namespace Glowbite.Simulasyon
                 case "E": return "Ray Ustası";
                 case "Z": return "Kırağı";
                 case "K": return "Çan Kabuğu";
+                case "F": return "Fener Çemberi";
                 default: return null;
             }
         }

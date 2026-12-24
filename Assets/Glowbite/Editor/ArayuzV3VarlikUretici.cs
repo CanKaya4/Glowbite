@@ -139,7 +139,69 @@ namespace Glowbite.Editor
             Kaydet(s, "Menzil", Ciz(128, 128, MenzilIkonu), Vector4.zero);
             Kaydet(s, "Asa", Ciz(128, 128, AsaIkonu), Vector4.zero);
             Kaydet(s, "Eldiven", Ciz(128, 128, EldivenIkonu), Vector4.zero);
+            Kaydet(s, "YanYay", Ciz(128, 128, YanYayIkonu), Vector4.zero);
+            Kaydet(s, "YanKule", Ciz(128, 128, YanKuleIkonu), Vector4.zero);
+            Kaydet(s, "YanFener", Ciz(128, 128, YanFenerIkonu), Vector4.zero);
+            Kaydet(s, "YanKart", Ciz(128, 128, p => YanKartZemini(p, 128f, false)), new Vector4(36f, 36f, 36f, 36f));
+            Kaydet(s, "YanKartSecili", Ciz(128, 128, p => YanKartZemini(p, 128f, true)), new Vector4(36f, 36f, 36f, 36f));
             return s;
+        }
+
+        // Obsidyen + antika pirinç yan silah kart zemini.
+        private static Color YanKartZemini(Vector2 p, float boy, bool secili)
+        {
+            float d = Kutucuk(p, new Vector2(boy * 0.5f, boy * 0.5f), new Vector2(boy * 0.5f - 1.5f, boy * 0.5f - 1.5f), 16f);
+            float u = p.y / boy;
+            Color govde = secili
+                ? Color.Lerp(Hex("#141210"), Hex("#2D2212"), u)
+                : Color.Lerp(Hex("#0C1016"), Hex("#1B212A"), u);
+            float isik = Mathf.Clamp01(0.4f + (p.y - p.x) / boy * 0.7f);
+            Color pirinc = secili
+                ? Color.Lerp(Hex("#B88838"), Hex("#FFD578"), isik)
+                : Color.Lerp(Hex("#5C4625"), Hex("#A8844A"), isik);
+            Color c = Katman(Color.clear, govde, d);
+            c = Katman(c, pirinc, Mathf.Abs(d + (secili ? 3.5f : 2.5f)) - (secili ? 3.5f : 2.2f));
+            c = Katman(c, new Color(pirinc.r, pirinc.g, pirinc.b, secili ? 0.55f : 0.25f), Mathf.Abs(d + 10f) - 1.2f);
+            return c;
+        }
+
+        // Kıvrık pirinç-altın yay bıçağı.
+        private static Color YanYayIkonu(Vector2 p)
+        {
+            Vector2 m = p - new Vector2(58f, 64f);
+            float r = m.magnitude;
+            float aci = Mathf.Atan2(m.y, m.x);
+            float yay = Mathf.Max(Mathf.Abs(r - 39f) - 10f, Mathf.Abs(aci) - 1.38f);
+            Color c = Parca(Color.clear, Hex("#D9A44E"), yay);
+            float keskin = Mathf.Max(Mathf.Abs(r - 45f) - 3.6f, Mathf.Abs(aci) - 1.25f);
+            c = Katman(c, Hex("#FFE49A"), keskin);
+            c = Parca(c, Hex("#6F4D2A"), Cizgi(p, new Vector2(44f, 64f), new Vector2(72f, 64f), 6f));
+            return Katman(c, Hex("#FFF4D6"), Daire(p, 96f, 64f, 5f));
+        }
+
+        // Pirinç cep kulesi ve altın namlu.
+        private static Color YanKuleIkonu(Vector2 p)
+        {
+            Color c = Parca(Color.clear, Hex("#6E5434"), Kutucuk(p, new Vector2(64f, 34f), new Vector2(30f, 12f), 6f));
+            c = Parca(c, Hex("#B8924E"), Kutucuk(p, new Vector2(64f, 64f), new Vector2(20f, 22f), 8f));
+            c = Parca(c, Hex("#D9A44E"), Cizgi(p, new Vector2(64f, 76f), new Vector2(96f, 92f), 7f));
+            c = Parca(c, Hex("#D9A44E"), Daire(p, 64f, 78f, 15f));
+            return Katman(c, Hex("#FFE6A0"), Daire(p, 96f, 92f, 7f));
+        }
+
+        // Koyu pirinç kafesli sıcak altın-amber fener ve ince yörünge halkası.
+        private static Color YanFenerIkonu(Vector2 p)
+        {
+            float halka = Mathf.Abs(Daire(p, 64f, 64f, 47f)) - 3.2f;
+            Color c = Katman(Color.clear, new Color(1f, 0.78f, 0.36f, 0.85f), halka);
+            c = Parca(c, Hex("#8C6A34"), Kutucuk(p, new Vector2(64f, 64f), new Vector2(20f, 26f), 6f));
+            c = Parca(c, Hex("#5A4120"), Kutucuk(p, new Vector2(64f, 92f), new Vector2(26f, 8f), 4f));
+            c = Parca(c, Hex("#5A4120"), Kutucuk(p, new Vector2(64f, 36f), new Vector2(24f, 7f), 4f));
+            c = Katman(c, Hex("#FFC45C"), Daire(p, 64f, 64f, 14f));
+            c = Katman(c, Hex("#FFF2C2"), Daire(p, 64f, 66f, 7.5f));
+            c = Katman(c, Hex("#FFE08C"), Daire(p, 111f, 64f, 7f));
+            c = Katman(c, Hex("#FFE08C"), Daire(p, 17f, 64f, 7f));
+            return c;
         }
 
         // Eğik kök sap, iki pençe, tepede ışıyan tohum.

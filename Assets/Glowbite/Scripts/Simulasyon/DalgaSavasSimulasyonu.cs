@@ -356,7 +356,13 @@ namespace Glowbite.Simulasyon
         DikenliGomuldu = 102,
         /// <summary>Dalış hattı kilitlendi. Baslangic → Hedef: hat, Deger: uyarı (ms).</summary>
         GuveGerildi = 103,
-        GuveDaldi = 104
+        GuveDaldi = 104,
+
+        // Yükseltme Ağacı Adım 2: Dönen Fenerler yan silahı ve Fener Çemberi evrimi.
+        /// <summary>Dönen fener bir böceğe çarptı. HedefId: düşman, Baslangic: fener, Hedef: düşman, Deger: hasar, Kritik: güçlü itme veya fırlama.</summary>
+        DonenFenerVurdu = 105,
+        /// <summary>Fener Çemberi dışa doğru fırladı. HedefId: fener adedi, Baslangic/Hedef: oyuncu, Deger: hedef yarıçap (cm).</summary>
+        FenerCemberiFirladi = 106
     }
 
     public readonly struct DalgaOlayi
@@ -420,7 +426,11 @@ namespace Glowbite.Simulasyon
             new KartVerisi("K2", "Yaprak Zırh", "8 sn'de bir 10 kalkan; ilk yük hemen gelir.", "K1"),
             new KartVerisi("K3", "Diken", "Hasar alınca yakındaki düşmanlara 18 hasar.", "K1"),
             new KartVerisi("K4", "Emniyet", "Kalkan varken ana silah %15 daha güçlü.", "K2"),
-            new KartVerisi("K5", "Uğultu", "6 sn'de bir küçükleri 1 m iter ve 10 hasar verir.", "K1")
+            new KartVerisi("K5", "Uğultu", "6 sn'de bir küçükleri 1 m iter ve 10 hasar verir.", "K1"),
+            new KartVerisi("F1", "Dönen Fenerler", "Çevrende 2 pirinç fener döner; değdiği böceğe 16 hasar verip hafifçe iter."),
+            new KartVerisi("F2", "Üçüncü Fener", "Yörüngeye 1 fener daha eklenir, toplam 3 fener 20 hasarla döner.", "F1"),
+            new KartVerisi("F3", "Geniş Yörünge", "Yörünge yarıçapı +0,7 m genişler, dönüş hızı %35 artar.", "F1"),
+            new KartVerisi("F4", "İten Işık", "Fenerler değdiği böceği 1,4 m geri savurur; asit birikintisine düşeni sıçratır.", "F1")
         };
 
         public const float XpCekimHizi = 10.5f;
@@ -467,6 +477,10 @@ namespace Glowbite.Simulasyon
         public bool YayBicagiAktif { get; private set; }
         public bool CifteIgneAktif { get; private set; }
         public float PetHasarCarpani { get; private set; } = 1f;
+
+        /// <summary>Koşu başında seçilen yan silah; yalnız Harita.YanSilahSecimi açıkken uygulanır.</summary>
+        public YanSilahTuru? BaslangicYanSilahi { get; set; }
+        public bool YanSilahSecimiAktif => Harita != null && Harita.YanSilahSecimi && BaslangicYanSilahi.HasValue;
 
         public bool IkizDarbeAktif { get; private set; }
         public int CekicYaySayaci { get; private set; }
@@ -625,6 +639,7 @@ namespace Glowbite.Simulasyon
             KuleSifirla();
             ElementSifirla();
             KoruyucuSifirla();
+            DonenFenerSifirla();
             SabitKartId = null;
             _kurtarmaKartId = null;
             CekicYaySayaci = 0;
@@ -649,6 +664,14 @@ namespace Glowbite.Simulasyon
             Kristaller.Clear();
             SunulanKartlar.Clear();
             _secilenKartlar.Clear();
+
+            if (YanSilahSecimiAktif)
+            {
+                string kok = YanSilahlar.KokKart(BaslangicYanSilahi.Value);
+                _secilenKartlar.Add(kok);
+                _secimSirasi.Add(kok);
+                KartEtkisiUygula(kok);
+            }
 
             KaynaklariKur();
             KasalariKur();
@@ -705,10 +728,15 @@ namespace Glowbite.Simulasyon
                 case "K5":
                     _ugultuSoguma = 0f;
                     break;
+                case "F1":
+                    DonenFenerAktif = true;
+                    DonenFenerAnlikYaricap = FenerTemelYaricap;
+                    break;
             }
             // Her Mühendis kartında kule hemen yeniden kurulur; Yakın dövüş kartında yay hemen savrulur.
             if (kartId[0] == 'E') _kuleYenileme = 0f;
             if (kartId[0] == 'M') _yaySoguma = 0f;
+            if (kartId[0] == 'F') DonenFenerKartUygulandi();
         }
 
         public bool KartSecildiMi(string kartId) => _secilenKartlar.Contains(kartId);
@@ -736,6 +764,10 @@ namespace Glowbite.Simulasyon
         {
             KartVerisi? k = KartBul(kartId);
             if (k == null || _secilenKartlar.Contains(kartId)) return false;
+            if (YanSilahSecimiAktif && YanSilahlar.YanSilahDaliMi(k.Value.Dal) && k.Value.Dal != YanSilahlar.Dal(BaslangicYanSilahi.Value))
+                return false;
+            if (!YanSilahSecimiAktif && Harita != null && !Harita.YanSilahSecimi && k.Value.Dal == "F")
+                return false;
             return k.Value.Gerekli == null || _secilenKartlar.Contains(k.Value.Gerekli);
         }
 
@@ -1093,6 +1125,7 @@ namespace Glowbite.Simulasyon
             }
 
             if (!Gizli) YayBicagiIlerlet(canliSayisi, olaylar);
+            if (!Gizli) DonenFenerIlerlet(dt, olaylar);
 
             // Seviye atlandıysa sahne kart seçiminde durur; dalga ilerlemesi seçimden sonraya kalır.
             OdulKontrol(olaylar);

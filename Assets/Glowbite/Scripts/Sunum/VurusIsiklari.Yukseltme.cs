@@ -211,5 +211,49 @@ namespace Glowbite.Sunum
             KivilcimSac(p, Vector3.up * 1.2f, 14, Altin, 4.6f, 0.028f);
             Parla(p, new Color(1.9f, 1.45f, 0.60f, 0.58f), 1.6f, 0.30f);
         }
+
+        // ---- Dönen Fenerler (sıfır Point Light, sıfır ek çizici; yalnız sıcak altın-amber) ----
+
+        private static readonly Color FenerAmber = new Color(1.95f, 1.48f, 0.48f);
+        private static readonly Color FenerAmberHale = new Color(1.22f, 0.84f, 0.16f);
+
+        public void DonenFenerIzi(Vector3 simdi, Vector3 onceki, int seviye, bool firlama)
+        {
+            float sev = Mathf.Clamp(seviye, 1, 3);
+            float haleCap = (firlama ? 0.92f : 0.62f) + (sev - 1f) * 0.09f;
+            AnlikEkle(new Anlik { Yer = simdi, Hale = new Color(FenerAmber.r, FenerAmber.g, FenerAmber.b, firlama ? 0.36f : 0.24f), Cap = haleCap });
+            AnlikEkle(new Anlik { Yer = simdi, Hale = new Color(1.0f, 0.92f, 0.65f, 0.62f), Cap = 0.20f + sev * 0.025f });
+            if (OyuncuProfili.AzHareket) return;
+            float distKare = (simdi - onceki).sqrMagnitude;
+            if (distKare > 0.0004f && distKare < 6f)
+            {
+                float en = (firlama ? 0.068f : 0.042f) + (sev - 1f) * 0.008f;
+                float sure = firlama ? 0.18f : 0.12f;
+                DuzIz(onceki, simdi, sure, en * 0.2f, en, en * 0.6f, FenerAmberHale, FenerAmber, 1.9f, FenerAmberHale);
+            }
+        }
+
+        public void DonenFenerVurusu(Vector3 fenerYer, Vector3 hedefYer, bool guclu)
+        {
+            Vector3 p = hedefYer + Vector3.up * 0.55f;
+            Yildiz(p, guclu ? 0.82f : 0.54f, 0.20f, FenerAmber, FenerAmberHale);
+            KivilcimSac(p, (hedefYer - fenerYer).normalized, guclu ? 10 : 6, FenerAmber, guclu ? 4.8f : 3.4f, 0.026f);
+            if (guclu) InceDalga(hedefYer, 1.25f, 0.28f, 0.036f, FenerAmber, FenerAmberHale);
+            Parla(fenerYer, new Color(1.9f, 1.45f, 0.52f, guclu ? 0.56f : 0.38f), guclu ? 1.1f : 0.72f, 0.12f);
+        }
+
+        public void DonenFenerFirlamaHalkasi(Vector3 mira, float hedefYaricap)
+        {
+            ZeminHalkasi(mira, hedefYaricap, 0.58f, 0.062f, FenerAmber, FenerAmberHale, 0f);
+            ZeminHalkasi(mira, hedefYaricap * 0.62f, 0.42f, 0.036f, Altin, FenerAmberHale, 0.05f);
+            KivilcimSac(mira + Vector3.up * 0.75f, Vector3.up * 0.9f, 14, FenerAmber, 4.6f, 0.028f);
+        }
+
+        public void DonenFenerYukseltme(Vector3 mira, float yaricap, int adet)
+        {
+            ZeminHalkasi(mira, yaricap, 0.45f, 0.044f, FenerAmber, FenerAmberHale, 0f);
+            Yildiz(mira + Vector3.up * 0.9f, 0.88f, 0.24f, FenerAmber, FenerAmberHale);
+            KivilcimSac(mira + Vector3.up * 0.8f, Vector3.up * 0.8f, 6 + adet * 3, FenerAmber, 3.8f, 0.026f);
+        }
     }
 }

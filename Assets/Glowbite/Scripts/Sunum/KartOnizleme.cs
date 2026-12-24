@@ -361,6 +361,37 @@ namespace Glowbite.Sunum
                     Halka(3, new Vector2(-8f, -34f), Mathf.Lerp(26f, 84f, Mathf.Repeat(t * 1.1f, 1f)), ana, 0.55f, 0f);
                     break;
 
+                case "F1":
+                case "F2":
+                case "F3":
+                case "F4":
+                    {
+                        int adet = _kartId == "F2" || _evrim ? 3 : 2;
+                        float hiz = _kartId == "F3" ? 3.2f : 2.15f;
+                        float temelR = _kartId == "F3" ? 60f : 48f;
+                        float firlama = _evrim ? Mathf.Max(0f, Mathf.Sin(Mathf.Repeat(t * 0.72f, 1f) * Mathf.PI) * 20f) : 0f;
+                        float r = Mathf.Min(68f, temelR + firlama);
+                        Halka(0, Vector2.zero, r * 2f, ana, _evrim ? 0.55f : 0.34f, t * 18f);
+                        for (int i = 0; i < adet; i++)
+                        {
+                            float a = t * hiz + i * (Mathf.PI * 2f / adet);
+                            Vector2 p = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                            float boy = _kartId == "F2" ? 26f : 22f;
+                            Nokta(1 + i, p, boy, altin, 0.96f);
+                        }
+                        if (_kartId == "F4")
+                        {
+                            float u = Mathf.Repeat(t * 0.9f, 1f);
+                            Halka(4, Vector2.zero, Mathf.Lerp(46f, 146f, u), altin, (1f - u) * 0.65f, 0f);
+                        }
+                        else
+                        {
+                            float aIz = t * hiz - 0.38f;
+                            Nokta(4, new Vector2(Mathf.Cos(aIz), Mathf.Sin(aIz)) * r, 12f, ana, 0.52f);
+                        }
+                        break;
+                    }
+
                 default:
                     Halka(0, Vector2.zero, 124f, ana, 0.36f + 0.15f * Mathf.Sin(t * 2.5f), 0f);
                     break;

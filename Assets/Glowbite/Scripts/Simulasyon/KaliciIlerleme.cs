@@ -141,6 +141,7 @@ namespace Glowbite.Simulasyon
         /// <summary>Bit i = (SilahTuru)i Polenle açıldı. Ücretsiz silahlar bit gerektirmez.</summary>
         private int _acikSilahlar;
         private int _seciliSilah = (int)SilahTuru.KokCekici;
+        private int _seciliYanSilah = (int)YanSilahTuru.YayBicagi;
 
         /// <summary>Oyuncuyu son deviren böcek; sonraki seferde İntikam Böceği olur. Yoksa null.</summary>
         public DusmanTuru? IntikamHedefi { get; private set; }
@@ -163,6 +164,16 @@ namespace Glowbite.Simulasyon
         {
             if (!SilahAcikMi(silah)) return false;
             _seciliSilah = (int)silah;
+            return true;
+        }
+
+        public YanSilahTuru SeciliYanSilah => (YanSilahTuru)_seciliYanSilah;
+
+        public bool YanSilahSec(YanSilahTuru yanSilah)
+        {
+            int idx = (int)yanSilah;
+            if (idx < 0 || idx >= YanSilahlar.Tumu.Length) return false;
+            _seciliYanSilah = idx;
             return true;
         }
 
@@ -321,7 +332,7 @@ namespace Glowbite.Simulasyon
 
         public string Yaz()
         {
-            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2], _kazanilanBolumler, _seciliBolum, _acikSilahlar, _seciliSilah, IntikamHedefi.HasValue ? (int)IntikamHedefi.Value + 1 : 0 });
+            return string.Join(";", new[] { Polen, Seviye, EnIyiDalga, ZaferSayisi, AktifSeraYuvasi, _seviyeler[0], _seviyeler[1], _seviyeler[2], _kazanilanBolumler, _seciliBolum, _acikSilahlar, _seciliSilah, IntikamHedefi.HasValue ? (int)IntikamHedefi.Value + 1 : 0, _seciliYanSilah });
         }
 
         /// <summary>Boş veya bozuk alanlar varsayılana döner; değerler geçerli aralığa kırpılır.</summary>
@@ -347,6 +358,11 @@ namespace Glowbite.Simulasyon
             // 0 = hedef yok; eski kayıtlarda alan bulunmaz.
             int intikam = Al(12) - 1;
             if (intikam >= 0 && DalgaSavasSimulasyonu.IntikamOlabilir((DusmanTuru)intikam)) kayit.IntikamHedefi = (DusmanTuru)intikam;
+            if (p.Length > 13)
+            {
+                int ys = Al(13);
+                if (ys < YanSilahlar.Tumu.Length) kayit._seciliYanSilah = ys;
+            }
             return kayit;
         }
     }
