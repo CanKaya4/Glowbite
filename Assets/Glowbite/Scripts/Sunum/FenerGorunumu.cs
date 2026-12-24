@@ -4,15 +4,16 @@ using UnityEngine;
 namespace Glowbite.Sunum
 {
     /// <summary>
-    /// Mira'nın fener konisi: bir Spot Light ve tek çizimlik hava huzmesi ve içinde
-    /// yüzen altın toz. Yerdeki temiz kama KaroZemin shader'ında çizilir; değerlerini buradan alır.
-    /// Yön, açı ve menzil simülasyondan okunur; ışık vurulabilen alanın kenarına doğru yumuşakça söner.
+    /// Mira'nın iki katmanlı feneri: el hizasından çıkan hacimli hava hüzmesi ve yerdeki ışık havuzu (KaroZemin
+    /// shader'ında çizilir; değerlerini buradan alır), bir Spot Light ve içinde yüzen altın toz.
+    /// Açı ve menzil simülasyondan okunur. Yön yumuşak izlenir; gecikme en çok <see cref="EnCokGecikme"/> derecedir,
+    /// böylece görülen koni vurulan koniden kopmaz.
     /// </summary>
     public sealed class FenerGorunumu : MonoBehaviour
     {
         [SerializeField] private Light spot;
         [SerializeField] private Material koniMat;
-        [Tooltip("Koninin içinde 8–12 altın toz tanesi")]
+        [Tooltip("Koninin içinde en çok 12 altın toz tanesi")]
         [SerializeField] private ParticleSystem toz;
 
         // Spot, Mira'nın arkasından ve üstünden bakar: yakın zemin yanmaz, ışık lekesi koninin içine oturur.
@@ -20,7 +21,10 @@ namespace Glowbite.Sunum
         private const float SpotDar = 42f, SpotGenis = 80f;
         // Geniş yarı gölge: spotun kendi kenarı zeminde çizgi bırakmaz.
         private const float SpotIcOran = 0.22f;
-        private const int Dilim = 28, Boy = 8, Katman = 3;
+        // İlk şerit yerdeki yelpaze, ikincisi kapalı hacim konisidir.
+        private const int Dilim = 32, Boy = 10, Katman = 2;
+        private const float DonusSuresi = 0.075f, EnCokGecikme = 24f;
+        private const float Nefes = 0.05f;
         private const float AcilmaHizi = 900f, KapanmaHizi = 260f;
 
         private static readonly int YariAciId = Shader.PropertyToID("_YariAci");
@@ -36,7 +40,7 @@ namespace Glowbite.Sunum
         private float _kapanGuc;
         // Yeşil alan altın konidan ayrılır; mercan uyarı renginden uzak durur.
         private static readonly Color KapanRenk = new Color(0.22f, 1f, 0.36f);
-        private float _aci = -1f, _spotSiddet, _parlama, _titreme;
+        private float _aci = -1f, _spotSiddet, _parlama, _nefes, _yon, _yonHizi;
 
         /// <summary>Ekranda çizilen anlık tam açı (derece).</summary>
         public float CizilenAci => _aci;
@@ -106,17 +110,18 @@ namespace Glowbite.Sunum
 
         public void Guncelle(DalgaSavasSimulasyonu sim, float dt)
         {
+            bool ilk = _aci < 0f;
             float hedef = sim.FenerAcisi;
             _aci = _aci < 0f ? hedef : Mathf.MoveTowards(_aci, hedef, (hedef > _aci ? AcilmaHizi : KapanmaHizi) * dt);
             _parlama = Mathf.MoveTowards(_parlama, 0f, dt / Mathf.Max(0.1f, sim.AktifSkil.Sure));
-            _titreme += dt;
+            _nefes += dt;
 
             transform.SetPositionAndRotation(new Vector3(sim.OyuncuKonum.X, 0f, sim.OyuncuKonum.Y),
-                Quaternion.LookRotation(new Vector3(sim.FenerYon.X, 0f, sim.FenerYon.Y), Vector3.up));
+                Quaternion.Euler(0f, YonIzle(Mathf.Atan2(sim.FenerYon.X, sim.FenerYon.Y) * Mathf.Rad2Deg, ilk, dt), 0f));
 
-            // Az hareket ayarında parlama yumuşar, titreşim kapanır.
+            // Az hareket ayarında parlama yumuşar, nefes kapanır.
             bool sakin = OyuncuProfili.AzHareket;
-            float alev = sakin ? 1f : 1f + 0.03f * Mathf.Sin(_titreme * 7.3f) * Mathf.Sin(_titreme * 3.1f);
+            float alev = sakin ? 1f : 1f + Nefes * AtmosferAkisi.Nefes(_nefes, 0f);
             float parlama = _parlama * _parlama * (sakin ? 0.35f : 1f);
             _mat.SetFloat(YariAciId, _aci * 0.5f * Mathf.Deg2Rad);
             _mat.SetFloat(MenzilId, sim.FenerMenzili);
@@ -134,6 +139,17 @@ namespace Glowbite.Sunum
             spot.spotAngle = Mathf.Lerp(SpotDar, SpotGenis, genislik);
             spot.innerSpotAngle = spot.spotAngle * SpotIcOran;
             spot.intensity = _spotSiddet * alev * (1f + 0.7f * parlama);
+        }
+
+        // Sönümlü takip: sert yön kırılmaz. Ani dönüşte gecikme tavana takılır, ışık vurulan yönü hemen yakalar.
+        private float YonIzle(float hedef, bool aninda, float dt)
+        {
+            if (aninda) { _yonHizi = 0f; return _yon = hedef; }
+            if (dt <= 0f) return _yon;
+            _yon = Mathf.SmoothDampAngle(_yon, hedef, ref _yonHizi, DonusSuresi, Mathf.Infinity, dt);
+            float fark = Mathf.DeltaAngle(hedef, _yon);
+            if (Mathf.Abs(fark) > EnCokGecikme) _yon = hedef + Mathf.Sign(fark) * EnCokGecikme;
+            return _yon;
         }
 
         private void TozAyarla(bool acik)

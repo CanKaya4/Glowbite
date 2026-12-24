@@ -463,6 +463,7 @@ MonoBehaviour:
   temelOlcek: {x: 0.92, y: 0.92, z: 0.92}
   temasGolgesi: {fileID: 2777361617912089806}
   yuruyusHizi: 0
+  adimSikligi: 1
 --- !u!1 &7452282927652791588
 GameObject:
   m_ObjectHideFlags: 0

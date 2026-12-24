@@ -85,6 +85,8 @@ half GB_FenerKonisi(float2 xz)
     float uc = 1.0 - smoothstep(0.55, 1.14, u);
     float gobek = 1.0 - saturate(yan);
     float yakin = 1.0 - saturate(u);
-    return kenar * uc * smoothstep(0.15, 0.9, r) * (0.78 + 0.22 * gobek) * (0.40 + 1.45 * yakin * yakin) * _GBFenerYer.w;
+    // Işık havuzu: demetin yere oturduğu orta bölge hafifçe dolgundur, oradan her yöne pürüzsüz söner.
+    float havuz = (u - 0.42) / 0.27;
+    return kenar * uc * smoothstep(0.15, 0.9, r) * (0.72 + 0.28 * gobek) * (0.40 + 1.15 * yakin * yakin + 0.34 * exp(-havuz * havuz) * gobek) * _GBFenerYer.w;
 }
 #endif

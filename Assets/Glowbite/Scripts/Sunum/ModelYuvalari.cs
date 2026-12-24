@@ -71,6 +71,13 @@ namespace Glowbite.Sunum
         private static GameObject Dolu(GameObject prefab)
         {
             if (prefab == null) return null;
+            // Menü 23 prefab'a gölge ve kabuk çizgisi ekler; bunlar tek başına model sayılmaz.
+            if (prefab.TryGetComponent(out Dusman3DKontrolcu k) && k.rendererlar != null && k.rendererlar.Length > 0)
+            {
+                foreach (Renderer r in k.rendererlar)
+                    if (r is SkinnedMeshRenderer g ? g.sharedMesh != null : r != null) return prefab;
+                return null;
+            }
             foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true))
             {
                 if (r is SkinnedMeshRenderer s ? s.sharedMesh != null : r is MeshRenderer) return prefab;

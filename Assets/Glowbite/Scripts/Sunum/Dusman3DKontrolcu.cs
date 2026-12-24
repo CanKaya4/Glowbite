@@ -16,6 +16,10 @@ namespace Glowbite.Sunum
         [System.NonSerialized] public BossBocekGorunumu boss;
         /// <summary>Tüküren, Kazıcı ve Anaç kendi uyarılarını çizer.</summary>
         [System.NonSerialized] public OzelDusmanGorunumu ozel;
+        /// <summary>Koşucu'nun ayak tozu buradan çıkar; boşsa toz çizilmez.</summary>
+        [System.NonSerialized] public SavasVfxYoneticisi efekt;
+        [Tooltip("Gövdenin adım ritmi: 1 normal; Kazıcı daha sık ve kısa basar.")]
+        public float adimSikligi = 1f;
 
         private UyariHatti _hamleHatti;
         private VfxHalka _sersemHalkasi;
@@ -39,17 +43,25 @@ namespace Glowbite.Sunum
         // Sıcak tonla karışım tavanı: böcek kendi kitinini korur, beyaz silüete dönmez.
         private const float ParlamaGucu = 0.33f;
         private static readonly int HitFlashId = Shader.PropertyToID("_HitFlash");
+        private static readonly int UyariId = Shader.PropertyToID("_Uyari");
         // Mira'nın saldırı pozundaki tutmayla aynı süre (DECISIONS.md madde 6).
         private const float TutmaSuresi = 0.035f;
         private const float YetismeHizi = 26f;
         private const float GeriEgim = 17f, HucumEgim = 11f;
-        private const float OlumSuresi = 0.18f;
+        // Ölüm: gövde kısa an dikleşir, vuruş yönünde devrilirken çöker; kıymıkları SavasVfxYoneticisi saçar.
+        private const float OlumSuresi = 0.30f, OlumDevrilme = 38f;
+        private const float DonusEgim = 9f, YuruyusEgim = 4f, AdimYalpa = 2.6f, AdimZiplama = 0.028f;
+        private const float TozAraligi = 0.42f, HucumTozAraligi = 0.26f, TozHizi = 1.1f;
         private static MaterialPropertyBlock _parlamaBlok;
         private Renderer[] _parlayan;
         private float _parlamaKalan;
         private float _tutmaKalan;
         private float _olumKalan;
-        private Vector3 _olumItme;
+        private Vector3 _olumItme, _olumEksen;
+        private Quaternion _olumDonus;
+        private float _guc, _uyari;
+        private Vector3 _modelKonum;
+        private float _adimFazi, _egimHiz, _donusEgim, _oncekiAci, _tozYolu;
 
         // Kenar girişinde gövde ekranın dışından yürüyerek gelir; fark kısa sürede kapanır ve kural konumuna oturur.
         private const float GirisHizi = 2.4f;
@@ -77,6 +89,7 @@ namespace Glowbite.Sunum
             {
                 _model = animator.transform;
                 _modelDonus = _model.localRotation;
+                _modelKonum = _model.localPosition;
             }
         }
 
@@ -163,6 +176,7 @@ namespace Glowbite.Sunum
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             _parlamaKalan = 0f;
             _tutmaKalan = 0f;
+            _uyari = 0f;
             Parlama(0f);
             if (animator != null) animator.speed = 1f;
             if (animator != null && animator.isActiveAndEnabled && _hizVar)
@@ -246,7 +260,12 @@ namespace Glowbite.Sunum
                 SaldiriOyna();
             }
             _gomuluydu = d.Gomulu;
-            GovdeEgimi(d, dt);
+            GovdeEgimi(d, gercekHiz, dt);
+            if (d.Tur == DusmanTuru.Kosucu)
+            {
+                HucumParlamasi(d, dt);
+                AyakTozu(d, gercekHiz, dt);
+            }
 
             if (ozel != null)
             {
@@ -281,7 +300,8 @@ namespace Glowbite.Sunum
         }
 
         // İtilen gövde vuruş yönünde geriye yatar ve yaylanarak doğrulur; hücumda başını öne eğer.
-        private void GovdeEgimi(DusmanVarligi d, float dt)
+        // Yürürken hafifçe öne eğilir, dönüşe yatar ve adımla birlikte salınır; temas gölgesi yerde sabit kalır.
+        private void GovdeEgimi(DusmanVarligi d, float hiz, float dt)
         {
             if (_model == null || boss != null) return;
             bool itiliyor = d.ItmeKalan > 0f && d.ItmeHizi.UzunlukKare > 0.01f;
@@ -293,7 +313,49 @@ namespace Glowbite.Sunum
             _hucum = Mathf.MoveTowards(_hucum, d.Hucumda ? 1f : 0f, dt * 9f);
 
             Quaternion yatma = Quaternion.AngleAxis(_geri * GeriEgim, Vector3.Cross(Vector3.up, _itmeYon));
-            _model.rotation = yatma * transform.rotation * Quaternion.Euler(_hucum * HucumEgim, 0f, 0f) * _modelDonus;
+
+            float az = OyuncuProfili.AzHareket ? 0.35f : 1f;
+            float yumusak = 1f - Mathf.Exp(-9f * dt);
+            // Hazırlıkta ve sersemken gövde kendi pozunu oynar, adım ritmi söner.
+            float hedefHiz = d.SaldiriHazirliyor || d.SersemKalan > 0f || itiliyor ? 0f : Mathf.Clamp01(hiz / 2.2f);
+            _egimHiz = Mathf.Lerp(_egimHiz, hedefHiz, yumusak);
+            float aci = transform.eulerAngles.y;
+            float donusHizi = dt > 0.0001f ? Mathf.DeltaAngle(_oncekiAci, aci) / dt : 0f;
+            _oncekiAci = aci;
+            _donusEgim = Mathf.Lerp(_donusEgim, Mathf.Clamp(donusHizi / 240f, -1f, 1f) * DonusEgim * az, yumusak);
+            _adimFazi = Mathf.Repeat(_adimFazi + (5.5f + 5f * _egimHiz) * adimSikligi * dt, Mathf.PI * 2f);
+            float adimSalinim = Mathf.Sin(_adimFazi + _faz * Mathf.PI * 2f);
+            float yalpa = adimSalinim * AdimYalpa * _egimHiz * az;
+            // Her adımda bir yükselme: yalpanın iki katı sıklıkta, hep yukarı doğru.
+            float zipla = adimSalinim * adimSalinim * AdimZiplama * _egimHiz * az;
+
+            _model.rotation = yatma * transform.rotation * Quaternion.Euler(_hucum * HucumEgim + _egimHiz * YuruyusEgim * az, 0f, yalpa - _donusEgim) * _modelDonus;
+            _model.localPosition = _modelKonum + Vector3.up * zipla;
+        }
+
+        // Hücum hazırlığı: sırt ve boynuz kenarı mercan-amber ısınır, hamle başlayınca hızla söner.
+        private void HucumParlamasi(DusmanVarligi d, float dt)
+        {
+            float hedef = 0f;
+            if (d.SaldiriHazirliyor)
+            {
+                float oran = 1f - Mathf.Clamp01(d.UyariKalan / Mathf.Max(0.1f, d.UyariSuresi));
+                hedef = 0.55f + 0.45f * oran;
+            }
+            float yeni = Mathf.MoveTowards(_uyari, hedef, dt * (hedef > _uyari ? 6f : 4f));
+            if (Mathf.Approximately(yeni, _uyari)) return;
+            _uyari = yeni;
+            BlokYaz();
+        }
+
+        private void AyakTozu(DusmanVarligi d, float hiz, float dt)
+        {
+            if (efekt == null || hiz < TozHizi || d.SersemKalan > 0f) return;
+            _tozYolu += Mathf.Min(hiz * dt, 0.6f);
+            if (_tozYolu < (d.Hucumda ? HucumTozAraligi : TozAraligi)) return;
+            _tozYolu = 0f;
+            Vector3 yer = transform.position - transform.forward * 0.45f;
+            efekt.AyakTozu(new Vector3(yer.x, 0.06f, yer.z), d.Hucumda);
         }
 
         /// <summary>Tepki anlık ve kısadır; ağır (çekiç/yay) isabet daha çok ezer.</summary>
@@ -348,8 +410,12 @@ namespace Glowbite.Sunum
             HatlariGizle();
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             transform.DOKill();
-            _olumItme = itmeYonu * 0.6f;
+            _uyari = 0f;
+            _olumItme = itmeYonu * 0.75f;
+            _olumDonus = transform.rotation;
+            _olumEksen = itmeYonu.sqrMagnitude > 0.001f ? Vector3.Cross(Vector3.up, itmeYonu) : transform.right;
             _olumKalan = OlumSuresi;
+            if (temasGolgesi != null) temasGolgesi.gameObject.SetActive(false);
             _parlamaKalan = ParlamaSuresi;
             Parlama(ParlamaGucu);
         }
@@ -376,26 +442,40 @@ namespace Glowbite.Sunum
             if (_olumKalan <= 0f) return;
 
             _olumKalan -= dt;
-            transform.position += _olumItme * (dt / OlumSuresi);
-            transform.localScale = temelOlcek * Mathf.Clamp01(_olumKalan / OlumSuresi + 0.15f);
+            float o = 1f - Mathf.Clamp01(_olumKalan / OlumSuresi);
+            // İtme başta hızlı, sonda durgun; küçülme başta yavaş, sonda hızlıdır: gövde silinmez, çöker.
+            transform.position += _olumItme * ((1f - o) * 2f * dt / OlumSuresi);
+            transform.rotation = Quaternion.AngleAxis(OlumDevrilme * o * (2f - o), _olumEksen) * _olumDonus;
+            float en = 1f + 0.10f * Mathf.Sin(Mathf.Min(o * 3f, 1f) * Mathf.PI) - o * o * o;
+            float boy = Mathf.Max(0f, 1f - o * o);
+            transform.localScale = Vector3.Scale(temelOlcek, new Vector3(Mathf.Max(en, 0.02f), Mathf.Max(boy, 0.02f), Mathf.Max(en, 0.02f)));
             if (_olumKalan <= 0f) Destroy(gameObject);
         }
 
         // Materyal değişmez: kitin shader'ının _HitFlash değeri kısa süre yükselip söner.
         private void Parlama(float guc)
         {
+            _guc = Mathf.Max(0f, guc);
+            BlokYaz();
+        }
+
+        // İsabet parlaması ile hücum ısınması aynı blokta taşınır; biri ötekini silmez.
+        private void BlokYaz()
+        {
+            bool dolu = _guc > 0f || _uyari > 0f;
             if (_parlayan == null)
             {
-                if (guc <= 0f) return;
+                if (!dolu) return;
                 _parlayan = rendererlar != null && rendererlar.Length > 0 ? rendererlar : GetComponentsInChildren<Renderer>();
             }
             if (_parlamaBlok == null) _parlamaBlok = new MaterialPropertyBlock();
-            _parlamaBlok.SetFloat(HitFlashId, guc);
+            _parlamaBlok.SetFloat(HitFlashId, _guc);
+            _parlamaBlok.SetFloat(UyariId, _uyari);
             for (int i = 0; i < _parlayan.Length; i++)
             {
                 if (_parlayan[i] == null || !(_parlayan[i] is MeshRenderer || _parlayan[i] is SkinnedMeshRenderer)) continue;
                 // Blok kalkınca SRP Batcher yeniden devreye girer.
-                _parlayan[i].SetPropertyBlock(guc > 0f ? _parlamaBlok : null);
+                _parlayan[i].SetPropertyBlock(dolu ? _parlamaBlok : null);
             }
         }
 

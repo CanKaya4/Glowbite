@@ -18,7 +18,9 @@ namespace Glowbite.Sunum
 
         /// <summary>Yalnız görünüm: çarpışma ve dolum yarıçapı simülasyondadır.</summary>
         private const float GovdeOlcek = 1.4f;
-        private const float EtiketYukseklik = 2.35f;
+        // Kapağın tepesi 1,86 birimdedir; yazı kuşatma nabzında ve kenara kayınca da ona değmez.
+        private const float EtiketYukseklik = 3.0f;
+        private const float IsikNefes = 0.055f;
         /// <summary>Gövdeyi çevreleyen zemindeki pirinç boru (menü 22); dolum çemberi tam üstünde yanar.</summary>
         public const float TabanHalkaYaricap = 1.28f;
         private const float DolumYukseklik = 0.052f;
@@ -228,7 +230,7 @@ namespace Glowbite.Sunum
             float oran = sim.JeneratorSarjOrani;
             float nabiz = 1f + Mathf.Sin(Time.time * (sim.JeneratorUyandi ? 8f : 2.5f)) * 0.08f;
             _cekirdek.localScale = Vector3.one * (0.30f + 0.24f * oran) * nabiz;
-            IsikGuncelle(sim.JeneratorTamamlandi ? 1f : oran, 1f + (nabiz - 1f) * 0.6f);
+            IsikGuncelle(sim.JeneratorTamamlandi ? 1f : oran, OyuncuProfili.AzHareket ? 1f : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f));
             bool suruyor = sim.JeneratorUyandi && !sim.JeneratorTamamlandi;
             DolumGuncelle(suruyor, oran, nabiz);
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Glowbite.Sunum;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -9,7 +10,7 @@ namespace Glowbite.Editor
 {
     /// <summary>
     /// Masalsı gece atmosferi: jeneratör çevresinde birkaç altın toz, sıcak-soğuk ışık karşıtlığı ve nane XP ışıltısı.
-    /// Yağmur yoktur. Havadaki toz fener konisindekilerle (menü 19, 8 tane) birlikte en çok 14'tür.
+    /// Yağmur yoktur. Fener konisinde 12 (menü 19), jeneratörde 6 altın toz, bütün ekranda en çok 24 soluk spor süzülür.
     /// Bloom clamp 2 kalır (DECISIONS 2); parlaklık renk ve ışık havuzundan gelir.
     /// </summary>
     public static class Savas06AtmosferKurucu
@@ -68,7 +69,7 @@ namespace Glowbite.Editor
             Debug.Log("ATMOSFER_KURULDU");
         }
 
-        /// <summary>Atmosfer katmanını yeniden kurar: yalnız jeneratörün çevresinde süzülen minik altın toz.</summary>
+        /// <summary>Atmosfer katmanını yeniden kurar: jeneratör tozu, ekranı dolaşan sporlar, lamba ve gölge nefesi.</summary>
         public static void TozKur()
         {
             GameObject eski = GameObject.Find(KokAd);
@@ -76,12 +77,81 @@ namespace Glowbite.Editor
             GameObject isik = GameObject.Find("JeneratorIsik");
             if (isik == null) { Debug.LogError("ATMOSFER_HATA: JeneratorIsik yok"); return; }
             var kok = new GameObject(KokAd);
-            ParticleSystem toz = Polen(kok.transform, "Toz_Jenerator", isik.transform.position, Disk("MatSavas06_Polen", new Color(1.7f, 1.7f, 1.7f, 0.95f), 0.02f, 3060));
+            Material mat = Disk("MatSavas06_Polen", new Color(1.7f, 1.7f, 1.7f, 0.95f), 0.02f, 3060);
+            ParticleSystem toz = Polen(kok.transform, "Toz_Jenerator", isik.transform.position, mat);
+            ParticleSystem spor = Spor(kok.transform, mat);
             var p = new SerializedObject(kok.AddComponent<AtmosferParcaciklari>());
             SerializedProperty dizi = p.FindProperty("polenler");
-            dizi.arraySize = 1;
+            dizi.arraySize = 2;
             dizi.GetArrayElementAtIndex(0).objectReferenceValue = toz;
+            dizi.GetArrayElementAtIndex(1).objectReferenceValue = spor;
             p.ApplyModifiedPropertiesWithoutUndo();
+            AkisKur(kok, spor);
+        }
+
+        private static void AkisKur(GameObject kok, ParticleSystem spor)
+        {
+            var lambalar = new List<Light>();
+            Light ana = null;
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            {
+                if (l.name.StartsWith("LambaIsik_")) lambalar.Add(l);
+                else if (l.name == "SeraAnaIsik") ana = l;
+            }
+            lambalar.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            if (ana == null || lambalar.Count == 0 || Camera.main == null) Debug.LogError("ATMOSFER_HATA: ana ışık, lamba veya kamera yok");
+
+            var so = new SerializedObject(kok.AddComponent<AtmosferAkisi>());
+            SerializedProperty d = so.FindProperty("lambalar");
+            d.arraySize = lambalar.Count;
+            for (int i = 0; i < lambalar.Count; i++) d.GetArrayElementAtIndex(i).objectReferenceValue = lambalar[i];
+            so.FindProperty("anaIsik").objectReferenceValue = ana;
+            so.FindProperty("sporlar").objectReferenceValue = spor;
+            so.FindProperty("kamera").objectReferenceValue = Camera.main != null ? Camera.main.transform : null;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Ekranın her yerinde ağır ağır yükselen soluk nane ve amber zerreler. XP kristalinden küçük, soluk ve ışıltısızdır.
+        private static ParticleSystem Spor(Transform kok, Material mat)
+        {
+            ParticleSystem ps = Sistem(kok, "Sporlar", Vector3.up * AtmosferAkisi.SporOrtaYukseklik, mat, AtmosferAkisi.SporTavan, 8f, 11f);
+            ParticleSystem.MainModule m = ps.main;
+            m.startSpeed = 0f;
+            m.startSize = new ParticleSystem.MinMaxCurve(0.09f, 0.17f);
+            m.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+            var renk = new Gradient { mode = GradientMode.Fixed };
+            Color nane = new Color(0.56f, 0.86f, 0.74f), amber = new Color(1f, 0.74f, 0.40f);
+            renk.SetKeys(new[] { new GradientColorKey(nane, 0.6f), new GradientColorKey(amber, 1f) },
+                new[] { new GradientAlphaKey(0.62f, 0f), new GradientAlphaKey(0.62f, 1f) });
+            m.startColor = new ParticleSystem.MinMaxGradient(renk) { mode = ParticleSystemGradientMode.RandomColor };
+
+            ParticleSystem.ShapeModule s = ps.shape;
+            s.shapeType = ParticleSystemShapeType.Box;
+            s.scale = AtmosferAkisi.SporKutusu;
+
+            ParticleSystem.VelocityOverLifetimeModule v = ps.velocityOverLifetime;
+            v.enabled = true;
+            v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(-0.05f, 0.22f);
+            v.y = new ParticleSystem.MinMaxCurve(0.07f, 0.20f);
+            v.z = new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
+
+            ParticleSystem.NoiseModule n = ps.noise;
+            n.enabled = true;
+            n.quality = ParticleSystemNoiseQuality.Low;
+            n.octaveCount = 1;
+            n.strength = 0.18f;
+            n.frequency = 0.22f;
+
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[]
+            {
+                new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0.6f, 0.5f), new GradientAlphaKey(1f, 0.75f), new GradientAlphaKey(0f, 1f)
+            });
+            ParticleSystem.ColorOverLifetimeModule c = ps.colorOverLifetime;
+            c.enabled = true;
+            c.color = g;
+            return ps;
         }
 
         // Işığın çevresinde ağır ağır yükselip savrulan altın tanecikler.
@@ -124,7 +194,7 @@ namespace Glowbite.Editor
             return ps;
         }
 
-        private static ParticleSystem Sistem(Transform kok, string ad, Vector3 yer, Material mat, int tavan, float omurAz, float omurCok)
+        public static ParticleSystem Sistem(Transform kok, string ad, Vector3 yer, Material mat, int tavan, float omurAz, float omurCok)
         {
             var go = new GameObject(ad);
             go.transform.SetParent(kok, false);
@@ -159,7 +229,7 @@ namespace Glowbite.Editor
             return m;
         }
 
-        private static Material Disk(string ad, Color renk, float ic, int sira)
+        public static Material Disk(string ad, Color renk, float ic, int sira)
         {
             Material m = Al(ad, "Glowbite/SoftDisc");
             m.SetColor("_BaseColor", renk);

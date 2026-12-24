@@ -14,7 +14,7 @@ namespace Glowbite.Editor
     /// Paketlerde yalnız bekleme ve yürüme klibi vardır; uyarı, saldırı ve darbe klipleri burada üretilir.
     /// Paket dosyalarına dokunmaz.
     /// </summary>
-    public static class Savas06DusmanKurucu
+    public static partial class Savas06DusmanKurucu
     {
         private const string Paket = "Assets/AlienBugProjectFree_PixeliusVita/";
         private const string Mat = "Assets/Glowbite/Materials/Dusman/";
@@ -25,6 +25,10 @@ namespace Glowbite.Editor
         {
             public string Ad, Klasor, No, Yuva;
             public float Olcek, YuruyusHizi;
+            /// <summary>Ölçeğin eksen oranı (en, boy, uzunluk) ve adım ritmi: siluet ayrımı boyasız kurulur.</summary>
+            public Vector3 Oran = Vector3.one;
+            public float AdimSikligi = 1f;
+            public Vector3 KokOlcek => Oran * Olcek;
             /// <summary>Uyarıda geriye çekilme derecesi; eksi değer başı yere indirir (koçbaşı).</summary>
             public float Kalkma, BasEgim, KolEgim;
             /// <summary>Gövdenin açık indigo tonu; koyu ton ve mat yüzey bütün böceklerde ortaktır (Glowbite/BocekKitin).</summary>
@@ -36,10 +40,10 @@ namespace Glowbite.Editor
         // Yürüyüş hızı paketin README değeridir (ölçek 1, klip 1x).
         private static readonly Tanim[] Tanimlar =
         {
-            new Tanim { Ad = "Kosucu", Klasor = "Bug39_SlateRamhead", No = "Bug39", Yuva = "kosucuPrefab", Olcek = 2.10f, YuruyusHizi = 0.74f, Kalkma = -7f, BasEgim = 20f, Renk = new Color(0.205f, 0.265f, 0.405f), DokuOrta = 0.046f },
-            new Tanim { Ad = "Kabuk", Klasor = "Bug01_StoneplateBeetle", No = "Bug01", Yuva = "kabukPrefab", Olcek = 2.00f, YuruyusHizi = 0.81f, Kalkma = 9f, BasEgim = -10f, Renk = new Color(0.190f, 0.270f, 0.395f), DokuOrta = 0.099f },
-            new Tanim { Ad = "Kazici", Klasor = "Bug17_StoneclawBurrower", No = "Bug17", Yuva = "kaziciPrefab", Olcek = 1.85f, YuruyusHizi = 0.78f, Kalkma = 12f, BasEgim = -8f, KolEgim = -34f, Renk = new Color(0.200f, 0.250f, 0.385f), DokuOrta = 0.065f },
-            new Tanim { Ad = "Anac", Klasor = "Bug24_ThornplateRoller", No = "Bug24", Yuva = "anacPrefab", Olcek = 2.30f, YuruyusHizi = 0.68f, Kalkma = 8f, BasEgim = -12f, Renk = new Color(0.235f, 0.260f, 0.410f), DokuOrta = 0.048f }
+            new Tanim { Ad = "Kosucu", Klasor = "Bug39_SlateRamhead", No = "Bug39", Yuva = "kosucuPrefab", Olcek = 2.10f, YuruyusHizi = 0.74f, AdimSikligi = 1.15f, Kalkma = -7f, BasEgim = 20f, Renk = new Color(0.205f, 0.265f, 0.405f), DokuOrta = 0.046f },
+            new Tanim { Ad = "Kabuk", Klasor = "Bug01_StoneplateBeetle", No = "Bug01", Yuva = "kabukPrefab", Olcek = 2.00f, YuruyusHizi = 0.81f, AdimSikligi = 0.8f, Kalkma = 9f, BasEgim = -10f, Renk = new Color(0.190f, 0.270f, 0.395f), DokuOrta = 0.099f },
+            new Tanim { Ad = "Kazici", Klasor = "Bug17_StoneclawBurrower", No = "Bug17", Yuva = "kaziciPrefab", Olcek = 1.85f, YuruyusHizi = 0.78f, Oran = new Vector3(1.06f, 1.06f, 0.92f), AdimSikligi = 1.7f, Kalkma = 12f, BasEgim = -8f, KolEgim = -34f, Renk = new Color(0.175f, 0.205f, 0.375f), DokuOrta = 0.065f },
+            new Tanim { Ad = "Anac", Klasor = "Bug24_ThornplateRoller", No = "Bug24", Yuva = "anacPrefab", Olcek = 2.45f, YuruyusHizi = 0.68f, Oran = new Vector3(1f, 1.08f, 1f), AdimSikligi = 0.65f, Kalkma = 8f, BasEgim = -12f, Renk = new Color(0.235f, 0.260f, 0.410f), DokuOrta = 0.048f }
         };
 
         [MenuItem("Glowbite/GorselV2/15 Animasyonlu Dusmanlar ve Mira Katmani")]
@@ -95,8 +99,12 @@ namespace Glowbite.Editor
             m.SetFloat("_Yumusat", 2f);
             m.SetFloat("_Smoothness", 0.24f);
             m.SetFloat("_LosTaban", 0.30f);
-            m.SetColor("_KenarRenk", new Color(0.34f, 0.50f, 0.74f));
-            m.SetFloat("_KenarGuc", 0.35f);
+            // Soluk arduvaz-lavanta kenar: karanlıkta bacak ve kabuk çizgisi okunur, gövde koyu kalır.
+            m.SetColor("_KenarRenk", new Color(0.40f, 0.52f, 0.72f));
+            m.SetFloat("_KenarGuc", 0.62f);
+            m.SetColor("_UyariRenk", new Color(1.85f, 0.56f, 0.20f));
+            m.SetFloat("_UyariBoy", 0.80f);
+            m.SetFloat("_Uyari", 0f);
             m.SetTexture("_EmissionMap", null);
             m.SetColor("_EmissionColor", Color.black);
             m.SetColor("_GozRenk", GozTuruncu);
@@ -116,7 +124,7 @@ namespace Glowbite.Editor
             if (fbx == null) { Debug.LogError("Savas06: paket eksik " + t.Klasor); return null; }
 
             var kok = new GameObject("PF_" + t.Ad + "_Bocek");
-            kok.transform.localScale = Vector3.one * t.Olcek;
+            kok.transform.localScale = t.KokOlcek;
             var model = (GameObject)PrefabUtility.InstantiatePrefab(fbx, kok.transform);
             model.name = "Model";
             // Kural ve çarpışma simülasyondadır; paketin fizik gövdesi kullanılmaz.
@@ -140,12 +148,14 @@ namespace Glowbite.Editor
             var k = kok.AddComponent<Dusman3DKontrolcu>();
             k.animator = a;
             k.rendererlar = rs;
-            k.temelOlcek = Vector3.one * t.Olcek;
+            k.temelOlcek = t.KokOlcek;
             k.yuruyusHizi = t.YuruyusHizi;
+            k.adimSikligi = t.AdimSikligi;
 
-            GameObject p = PrefabUtility.SaveAsPrefabAsset(kok, Prefab + kok.name + ".prefab");
+            PrefabUtility.SaveAsPrefabAsset(kok, Prefab + kok.name + ".prefab");
             Object.DestroyImmediate(kok);
-            return p;
+            AyrimKur(t);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(Prefab + "PF_" + t.Ad + "_Bocek.prefab");
         }
 
         // ---------------------------------------------------------------- Materyal

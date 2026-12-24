@@ -243,6 +243,7 @@ namespace Glowbite.Sunum
             _igneKalan = 0f;
             _petKalan = 0f;
             _havuz.Temizle();
+            KabukTemizle();
             if (igneIzi != null) igneIzi.enabled = false;
             if (petIzi != null) petIzi.enabled = false;
             foreach (Transform m in _mermiler)

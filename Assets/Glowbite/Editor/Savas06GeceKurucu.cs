@@ -93,7 +93,7 @@ namespace Glowbite.Editor
 
         // ---- Böcekler ----
 
-        private static void BocekKur()
+        public static void BocekKur()
         {
             Savas06DusmanKurucu.MateryalleriYenile();
             Texture palet = AssetDatabase.LoadAssetAtPath<Material>(Mat + "Savas06/MatSavas06_BitPalet.mat").GetTexture("_BaseMap");
@@ -142,7 +142,7 @@ namespace Glowbite.Editor
 
         // ---- Fener ----
 
-        private static FenerGorunumu FenerKur()
+        public static FenerGorunumu FenerKur()
         {
             GameObject eski = GameObject.Find(FenerAd);
             if (eski != null) Object.DestroyImmediate(eski);
@@ -164,7 +164,7 @@ namespace Glowbite.Editor
             Material koni = Al("Savas06/MatSavas06_FenerKonisi", "Glowbite/FenerKonisi");
             koni.SetColor("_BaseColor", new Color(1f, 0.70f, 0.28f));
             koni.SetFloat("_Zemin", 0.03f);
-            koni.SetFloat("_Hava", 0.13f);
+            koni.SetFloat("_Hava", 0.17f);
             koni.SetFloat("_Ortu", 0f);
 
             var f = kok.AddComponent<FenerGorunumu>();
@@ -176,7 +176,7 @@ namespace Glowbite.Editor
             return f;
         }
 
-        // Koninin içinde ağır ağır yükselen 8 minik altın tane. Yerel uzaydadır: ışık döndükçe yeni tozları gösterir.
+        // Koninin içinde ağır ağır yükselen en çok 12 minik altın tane. Yerel uzaydadır: ışık döndükçe yeni tozları gösterir.
         private static ParticleSystem TozKur(Transform kok)
         {
             var go = new GameObject("AltinToz");
@@ -185,14 +185,14 @@ namespace Glowbite.Editor
             ParticleSystem.MainModule m = ps.main;
             m.loop = true;
             m.prewarm = true;
-            m.maxParticles = 8;
+            m.maxParticles = 12;
             m.startLifetime = new ParticleSystem.MinMaxCurve(2.2f, 3.2f);
             m.startSpeed = 0f;
             m.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.10f);
             m.startColor = new Color(1f, 0.80f, 0.38f);
             m.simulationSpace = ParticleSystemSimulationSpace.Local;
             ParticleSystem.EmissionModule e = ps.emission;
-            e.rateOverTime = 4f;
+            e.rateOverTime = 4.4f;
 
             ParticleSystem.ShapeModule s = ps.shape;
             s.shapeType = ParticleSystemShapeType.Circle;

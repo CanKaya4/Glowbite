@@ -53,6 +53,7 @@ namespace Glowbite.Editor
 
             Savas06GeceKurucu.Uygula();
             Savas06KartPaneliKurucu.PaneliYenile();
+            Savas09CanlilikKurucu.Kur(vfx, kamera);
             Savas06VfxKurucu.IkonBagla(new SerializedObject(Object.FindAnyObjectByType<KartSecimGorunumu>(FindObjectsInactive.Include)));
 
             AssetDatabase.SaveAssets();

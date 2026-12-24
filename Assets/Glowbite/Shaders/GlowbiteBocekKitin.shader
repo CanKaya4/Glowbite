@@ -1,7 +1,8 @@
 Shader "Glowbite/BocekKitin"
 {
     // Bütün böceklerin ortak dili: koyu, mat lacivert-indigo gövde; doku yalnız hafif açık-koyu verir, normal map yoktur.
-    // Sıcak turuncu yalnız gözde yanar (maske veya palet). Karanlıkta loş taban ve ince indigo kenar silueti korur.
+    // Sıcak turuncu gözde yanar (maske veya palet). Karanlıkta loş taban ve soluk arduvaz-lavanta kenar silueti korur;
+    // fenerin altında kenar geri çekilir, gövdeyi ışığın kendisi okutur. _Uyari yalnız Koşucu'nun hücum hazırlığında açılır.
     Properties
     {
         [MainTexture] _BaseMap ("Doku", 2D) = "gray" {}
@@ -12,8 +13,11 @@ Shader "Glowbite/BocekKitin"
         _Yumusat ("Doku Yumusatma (mip)", Range(0, 4)) = 2
         _Smoothness ("Puruzsuzluk", Range(0, 0.6)) = 0.24
         _LosTaban ("Karanlikta Taban", Range(0, 1)) = 0.30
-        _KenarRenk ("Kenar Isigi", Color) = (0.36, 0.46, 0.85, 1)
-        _KenarGuc ("Kenar Gucu", Range(0, 2)) = 0.35
+        _KenarRenk ("Kenar Isigi", Color) = (0.40, 0.52, 0.72, 1)
+        _KenarGuc ("Kenar Gucu", Range(0, 2)) = 0.62
+        [HDR] _UyariRenk ("Hucum Hazirligi Sirt Kenari", Color) = (1.75, 0.62, 0.26, 1)
+        _UyariBoy ("Sirt Yuksekligi (birim)", Range(0.1, 3)) = 0.75
+        _Uyari ("Hucum Hazirligi", Range(0, 1)) = 0
         _EmissionMap ("Goz Maskesi", 2D) = "black" {}
         [HDR] _EmissionColor ("Maskedeki Goz", Color) = (0, 0, 0, 1)
         [HDR] _GozRenk ("Paletteki Goz", Color) = (1.9, 0.72, 0.16, 1)
@@ -34,6 +38,9 @@ Shader "Glowbite/BocekKitin"
             half4 _KenarRenk;
             half4 _EmissionColor;
             half4 _GozRenk;
+            half4 _UyariRenk;
+            half _UyariBoy;
+            half _Uyari;
             half _DokuOrta;
             half _DokuPay;
             half _Yumusat;
@@ -101,8 +108,16 @@ Shader "Glowbite/BocekKitin"
 
                 half3 n = normalize(i.normalWS + half3(0.0, 0.0001, 0.0));
                 GBIsik g = GB_Topla(i.positionWS, i.positionHCS, n, _Smoothness, _LosTaban, 0.3, false);
-                half kenar = pow(max(1.0 - saturate(dot(n, GetWorldSpaceNormalizeViewDir(i.positionWS))), 0.0001), 3.0) * _KenarGuc;
-                half3 renk = albedo * (g.ana + g.ek) + g.parlak * half3(0.75, 0.82, 1.0) + _KenarRenk.rgb * kenar;
+                half ters = max(1.0 - saturate(dot(n, GetWorldSpaceNormalizeViewDir(i.positionWS))), 0.0001);
+                // Yere bakan yüz kenar almaz: çizgi karnı değil sırtı ve bacakları çizer.
+                half kenar = pow(ters, 3.0) * smoothstep(-0.55, 0.25, n.y) * _KenarGuc;
+                // Hüzmenin dışında gövde kısılır, içinde sıcak ışığı alır: vurulabilen böcek ilk bakışta ayrılır.
+                half aydin = saturate(GB_FenerKonisi(i.positionWS.xz) * 1.5);
+                half3 renk = albedo * (g.ana * lerp(0.70, 1.05, aydin) + g.ek) + g.parlak * half3(0.75, 0.82, 1.0) + _KenarRenk.rgb * (kenar * (1.0 - 0.55 * aydin));
+                renk += (albedo * 0.6 + 0.05) * half3(1.0, 0.68, 0.34) * (aydin * saturate(n.y * 0.5 + 0.6));
+
+                half sirt = smoothstep(0.40, 0.95, i.positionWS.y / max(_UyariBoy, 0.1));
+                renk = lerp(renk, _UyariRenk.rgb, smoothstep(0.36, 0.72, ters) * sirt * _Uyari);
 
                 half goz = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).r;
                 renk = lerp(renk, _EmissionColor.rgb, smoothstep(0.35, 0.75, goz));

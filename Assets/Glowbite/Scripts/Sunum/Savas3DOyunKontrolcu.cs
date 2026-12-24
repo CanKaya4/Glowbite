@@ -545,6 +545,7 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.DusmanCekildi:
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu cekilen) && cekilen != null)
                     {
+                        vfx?.KabukDagilmasi(cekilen.transform.position, Vector3.zero, false);
                         cekilen.Ol(new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y).normalized);
                         _dusmanObjeleri.Remove(o.HedefId);
                     }
@@ -661,6 +662,7 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.DusmanOldu:
                     vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), o.Kritik);
+                    vfx?.KabukDagilmasi(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik);
                     if (o.Kritik) kamera?.Sars(0.35f, 0.25f);
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu olu) && olu != null)
                     {
@@ -814,6 +816,7 @@ namespace Glowbite.Sunum
                     if (d.Tur == DusmanTuru.Tokmak && !bossModeli) go.transform.localScale *= BossBocekGorunumu.OlcekCarpani;
                     go.transform.localScale *= olcek;
                     k.temelOlcek = go.transform.localScale;
+                    k.efekt = vfx;
                     k.FazAyarla(d.Id);
                     if (kamera != null && KenardanDogdu(d)) k.KenardanGir(kamera.GorusDisiFarki(go.transform.position, GovdeYariCapi(go, d), GovdeBoyu));
                     if (d.Tur == DusmanTuru.Tokmak)

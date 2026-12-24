@@ -13,7 +13,7 @@ Yalnız kalıcı mimari kararlar. Değiştirmek için kullanıcı onayı gerekir
 9. **Minimalist Low-Poly sanat yönü (Tunic / Monument Valley çizgisi):** Eski "parlak mor/erik kabuk", "parşömen kart" ve "ıslak/tapınak taşı" ifadeleri geçersizdir; eski belge ve becerilerle çelişkide bu madde geçerlidir.
    - **Kamera:** perspektif, dikey FOV `24–28°` (şu an 24), uzakta durur; 48° eğim, 40° sapma ve oynanabilir alan (13 birim en) korunur. Adil doğuş sabitleri kameraya göre değiştirilmez.
    - **Yüzey:** fotoğraf dokusu, kir ve normal-map yok. Zemin prosedürel petrol-arduvaz karo, düşük kontrast ince derz (`Glowbite/KaroZemin`). Mira, böcek, bitki, kasa ve sera tek ışık dilini paylaşır (`GlowbiteMatIsik.hlsl`), pürüzsüzlük `0,15–0,28`.
-   - **Renk:** böcek koyu mat lacivert-indigo, sıcak turuncu yalnız gözde. Kasa koyu kiremit-bakır. En doygun yüzey Mira'nın sarı yağmurluğu ve lacivert atkısı.
+   - **Renk:** böcek koyu mat lacivert-indigo, sıcak turuncu yalnız gözde; istisna: Kabuk'un arkasındaki küçük kor ve Koşucu'nun hücum hazırlığındaki sırt kenarı. Karanlıkta soluk arduvaz-lavanta kenar ışığı silueti korur. Kasa koyu kiremit-bakır. En doygun yüzey Mira'nın sarı yağmurluğu ve lacivert atkısı.
    - **Işık:** eğik tek Directional Light, petrol ortam; amber yalnız fener ve jeneratörde. Yere bulanık turuncu leke/disk konmaz. Fener konisi altın, kenarı temiz ve yumuşak söner, içinde 8–12 toz.
    - **Seviye kartı:** yarı saydam koyu petrol-lacivert cam, ince turkuaz kenarlık (evrim açan kartta altın), krem yazı; başlıkta yıldız yok.
-   - **Kurulum:** menü `Glowbite/GorselV2/22` (`Editor/Savas08LowPolyKurucu.cs`); `09–20` arası bir menüden sonra yeniden ve en son çalıştırılır.
+   - **Kurulum:** menü `Glowbite/GorselV2/22` (`Editor/Savas08LowPolyKurucu.cs`); `09–20` arası bir menüden sonra yeniden ve en son çalıştırılır. `23` (böcek ayrımı, fener hacmi, atmosfer) onun içindedir, tek başına da çalışır.

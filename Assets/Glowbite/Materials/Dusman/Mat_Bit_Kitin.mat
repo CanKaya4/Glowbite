@@ -41,18 +41,21 @@ Material:
     - _DokuPay: 0.35
     - _DokudaGoz: 1
     - _HitFlash: 0
-    - _KenarGuc: 0.35
+    - _KenarGuc: 0.62
     - _LosTaban: 0.3
     - _PaletGozu: 1
     - _Parlaklik: 46
     - _Smoothness: 0.24
+    - _Uyari: 0
+    - _UyariBoy: 0.8
     - _Yumusat: 2
     m_Colors:
     - _BaseColor: {r: 0.205, g: 0.265, b: 0.405, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _GozRenk: {r: 1.9, g: 0.72, b: 0.16, a: 1}
-    - _KenarRenk: {r: 0.34, g: 0.5, b: 0.74, a: 1}
+    - _KenarRenk: {r: 0.4, g: 0.52, b: 0.72, a: 1}
     - _KoyuRenk: {r: 0.09, g: 0.13, b: 0.205, a: 1}
     - _ParlakRenk: {r: 0.78, g: 0.7, b: 1, a: 1}
+    - _UyariRenk: {r: 1.85, g: 0.56, b: 0.2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -1,6 +1,7 @@
 Shader "Glowbite/FenerKonisi"
 {
-    // Fener ışığı: tek mesh, tek çizim. uv.x -1..1 koninin kenarları, uv.y 0..1 uzaklık, köşe y'si katman (0 zemin, 1 ve 2 hava).
+    // Fener ışığı: tek mesh, tek çizim. uv.y 0..1 uzaklık, köşe y'si katman: 0 yerdeki yelpaze (uv.x -1..1 kenardan kenara),
+    // 1 el hizasından açılan hacim konisi (uv.x -1..1 kesitin çevresi). Koninin alt yüzü yere değmez: zeminde kesik çizgi olmaz.
     // Açı ve menzil simülasyondan gelir. Işık merkezden kenara ve uca yumuşakça söner; vurulabilen sınırda (yan = 1, u = 1)
     // altıda biri kalır, gerisi mesh'in taşan tüyünde biter: sert çizgi yok ama nereye vurulduğu okunur. Derinlik dokusu istemez.
     // Mira'nın konisinde zemin payı küçüktür: yerdeki temiz kama KaroZemin'de çizilir. Işık Kapanı bütün katmanları kullanır.
@@ -8,7 +9,7 @@ Shader "Glowbite/FenerKonisi"
     {
         [HDR] _BaseColor ("Isik Rengi", Color) = (1, 0.72, 0.28, 1)
         _Zemin ("Zemin Yogunlugu", Range(0, 1)) = 0.34
-        _Hava ("Hava Yogunlugu", Range(0, 1)) = 0.13
+        _Hava ("Hava Yogunlugu", Range(0, 1)) = 0.16
         _Ortu ("Gece Mavisini Cekme", Range(0, 0.9)) = 0.5
         _YariAci ("Yari Aci (radyan)", Float) = 0.61
         _Menzil ("Menzil", Float) = 7.5
@@ -58,21 +59,35 @@ Shader "Glowbite/FenerKonisi"
                 float4 positionHCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 half katman : TEXCOORD1;
+                float3 positionWS : TEXCOORD2;
+                half3 normalWS : TEXCOORD3;
             };
+
+            // El hizasındaki kaynak ve hacmin uçtaki yarı yüksekliği.
+            #define KAYNAK_Y 0.98
+            #define UC_Y 0.80
+            #define UC_YARI 0.62
 
             Varyings Vert(Attributes i)
             {
                 Varyings o;
                 float katman = i.positionOS.y;
                 float hava = saturate(katman);
-                float aci = i.uv.x * _YariAci * lerp(YAN_TASMA, 0.92, hava);
-                float r = lerp(0.35, _Menzil * lerp(UC_TASMA, 0.86, hava), i.uv.y);
-                float y = 0.035;
-                if (katman > 1.5) y = lerp(1.05, 1.55, i.uv.y);
-                else if (katman > 0.5) y = lerp(1.0, 0.4, i.uv.y);
+                float cs, cc;
+                sincos(i.uv.x * PI, cs, cc);
+                float yariAci = _YariAci * 0.94;
+                float aci = hava > 0.5 ? cs * yariAci : i.uv.x * _YariAci * YAN_TASMA;
+                float r = lerp(0.35, _Menzil * lerp(UC_TASMA, 0.92, hava), i.uv.y);
+                float yari = lerp(0.05, UC_YARI, i.uv.y);
+                float y = hava > 0.5 ? lerp(KAYNAK_Y, UC_Y, i.uv.y) + cc * yari : 0.035;
                 float s, c;
                 sincos(aci, s, c);
-                o.positionHCS = TransformObjectToHClip(float3(s * r, y, c * r));
+                float3 yer = float3(s * r, y, c * r);
+                // Basık kesitin normali: yanlarda yatay, sırtta yukarı.
+                float3 n = float3(c * cs * yari, cc * r * min(yariAci, 1.0), -s * cs * yari) + float3(0.0, 0.0001, 0.0);
+                o.positionWS = TransformObjectToWorld(yer);
+                o.normalWS = TransformObjectToWorldDir(n);
+                o.positionHCS = TransformWorldToHClip(o.positionWS);
                 o.uv = i.uv;
                 o.katman = hava;
                 return o;
@@ -87,9 +102,12 @@ Shader "Glowbite/FenerKonisi"
                 sonum *= smoothstep(0.0, 0.09, u);
                 half gobek = 1.0 - saturate(yan * 1.5);
                 half zemin = sonum * lerp(1.0, 0.55, u) * (0.82 + 0.34 * gobek * gobek) * _Zemin;
-                half demet = 0.86 + 0.14 * sin(i.uv.x * 11.0 + _Time.y * 0.7) * sin(i.uv.x * 5.0 - _Time.y * 0.43);
-                half dolgun = 1.0 - yan * yan;
-                half hava = dolgun * dolgun * dolgun * (1.0 - u) * (1.0 - u * 0.5) * (1.0 + 0.6 * (1.0 - u) * (1.0 - u)) * smoothstep(0.0, 0.12, u) * demet * _Hava;
+                // Hacim: gövdenin yanına doğru (cos²) ve bakışa teğet yüzde söner; üst ve alt yüz üst üste binince ortası dolgun okunur.
+                half cevre = cos(i.uv.x * PI);
+                half bakis = abs(dot(normalize(i.normalWS), GetWorldSpaceNormalizeViewDir(i.positionWS)));
+                half demet = 0.90 + 0.10 * sin(sin(i.uv.x * PI) * 7.0 + _Time.y * 0.5) * sin(u * 5.0 - _Time.y * 0.35);
+                half boyuna = (1.0 - smoothstep(0.25, 1.0, u)) * (0.45 + 0.95 * (1.0 - u) * (1.0 - u)) * smoothstep(0.0, 0.10, u);
+                half hava = cevre * cevre * smoothstep(0.0, 0.65, bakis) * boyuna * demet * _Hava;
                 half guc = lerp(zemin, hava, i.katman) * _Guc;
                 half ortu = (1.0 - i.katman) * _Ortu * sonum * lerp(1.0, 0.7, u);
                 return half4(min(_BaseColor.rgb * guc, half3(0.7, 0.7, 0.7)), 1.0 - ortu);
