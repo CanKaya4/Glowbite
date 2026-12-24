@@ -105,9 +105,24 @@ namespace Glowbite.Sunum
                 _renk[v + 1] = Saydam(_ortaRenk, a);
                 _renk[v + 2] = Saydam(_disRenk, a);
             }
+            ZemineSer();
             _mesh.vertices = _kose;
             _mesh.colors = _renk;
             _mesh.RecalculateBounds();
+        }
+
+        // Kademeli haritada halka merdivene gömülmez: her köşe kendi altındaki zemine göre yükselir.
+        private void ZemineSer()
+        {
+            if (ZeminYuksekligi.Duz) return;
+            Matrix4x4 m = transform.localToWorldMatrix;
+            Vector3 merkez = transform.position;
+            float taban = ZeminYuksekligi.Al(merkez.z), olcek = Mathf.Max(0.01f, transform.lossyScale.y);
+            for (int i = 0; i < _kose.Length; i++)
+            {
+                float z = m.MultiplyPoint3x4(new Vector3(_kose[i].x, 0f, _kose[i].z)).z;
+                _kose[i].y = (ZeminYuksekligi.Al(z) - taban) / olcek;
+            }
         }
 
         private static Color Saydam(Color c, float carpan)

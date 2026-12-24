@@ -23,6 +23,9 @@ namespace Glowbite.Simulasyon
 
         public bool SektorAkisiVar => Harita != null && Harita.KusatmaDalgasi > 0;
 
+        /// <summary>Kuşatmayı başlatan uzaklık; geniş kaideli haritada harita verir.</summary>
+        public float JeneratorErisimi => Harita != null && Harita.JeneratorErisim > 0f ? Harita.JeneratorErisim : Sabitler.JeneratorYaricap;
+
         /// <summary>Bakır eşik geçilebilir: kuşatma dalgası geldi ve jeneratör henüz uyanmadı.</summary>
         public bool JeneratorHazir => SektorAkisiVar && DalgaNo == Harita.KusatmaDalgasi && !JeneratorUyandi;
         public bool KusatmaSuruyor => SektorAkisiVar && JeneratorUyandi && !JeneratorTamamlandi;
@@ -58,7 +61,7 @@ namespace Glowbite.Simulasyon
             if (!JeneratorUyandi)
             {
                 _kusatmaBekleme += dt;
-                if (SimVektor2.Mesafe(OyuncuKonum, JeneratorKonum) > Sabitler.JeneratorYaricap) return false;
+                if (SimVektor2.Mesafe(OyuncuKonum, JeneratorKonum) > JeneratorErisimi) return false;
                 JeneratorUyandi = true;
                 KusatmaDalgasiKur();
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.JeneratorSarjBasladi, 0, OyuncuKonum, JeneratorKonum, (int)(Sabitler.KusatmaSuresi * 1000f)));

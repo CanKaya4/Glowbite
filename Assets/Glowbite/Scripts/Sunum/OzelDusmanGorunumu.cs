@@ -41,7 +41,7 @@ namespace Glowbite.Sunum
         public void Guncelle(DusmanVarligi d)
         {
             if (_kok == null) return;
-            Vector3 yer = new Vector3(d.Konum.X, 0f, d.Konum.Y);
+            Vector3 yer = ZeminYuksekligi.Yer(d.Konum);
             float oran = d.SaldiriHazirliyor ? 1f - Mathf.Clamp01(d.UyariKalan / Mathf.Max(0.1f, d.UyariSuresi)) : 0f;
 
             Color renk = d.Tur == DusmanTuru.Tukuren ? Asit : d.Tur == DusmanTuru.Kazici ? Toprak : Murdum;
@@ -75,7 +75,7 @@ namespace Glowbite.Sunum
             _etki.transform.position = yer + Vector3.up * 0.5f;
             float r = Mathf.Lerp(0.5f, 1.05f, oran);
             _etki.Ciz(0f, r, 360f, Saydam(Asit, 0.55f * oran), Saydam(Asit, 0.45f + 0.5f * oran), Saydam(Asit, 0f));
-            _nokta.Goster(new Vector3(d.HedefNokta.X, 0f, d.HedefNokta.Y), _s.TukurenDamlaYaricap, oran, yer);
+            _nokta.Goster(ZeminYuksekligi.Yer(d.HedefNokta), _s.TukurenDamlaYaricap, oran, yer);
         }
 
         // Gömülüyken model görünmez: yerde kabaran, titreyen toprak. Kilitte mercan halka.
@@ -89,7 +89,7 @@ namespace Glowbite.Sunum
                 _nokta.Gizle();
                 return;
             }
-            Vector3 tumsek = d.SaldiriHazirliyor ? new Vector3(d.HedefNokta.X, 0f, d.HedefNokta.Y) : yer;
+            Vector3 tumsek = d.SaldiriHazirliyor ? ZeminYuksekligi.Yer(d.HedefNokta) : yer;
             float t = Time.time;
             Vector3 titre = new Vector3(Mathf.Sin(t * 41f), 0f, Mathf.Cos(t * 37f)) * (0.03f + 0.07f * oran);
             float r = 0.6f + 0.45f * oran;

@@ -55,6 +55,7 @@ namespace Glowbite.Sunum
 
         public void Guncelle(Vector3 yer, bool akiyor, float dt)
         {
+            if (akiyor && _akis <= 0f) _iz.widthMultiplier = ZeminYuksekligi.Duz ? 0.24f : 0.08f;
             transform.position = yer;
             _akis = Mathf.MoveTowards(_akis, akiyor ? 1f : 0f, dt * 8f);
             float t = Time.time + _faz;

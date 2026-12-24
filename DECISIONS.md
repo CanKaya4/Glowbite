@@ -17,3 +17,4 @@ Yalnız kalıcı mimari kararlar. Değiştirmek için kullanıcı onayı gerekir
    - **Işık:** eğik tek Directional Light, petrol ortam; amber yalnız fener ve jeneratörde. Yere bulanık turuncu leke/disk konmaz. Fener konisi altın, kenarı temiz ve yumuşak söner, içinde 8–12 toz.
    - **Seviye kartı:** yarı saydam koyu petrol-lacivert cam, ince turkuaz kenarlık (evrim açan kartta altın), krem yazı; başlıkta yıldız yok.
    - **Kurulum:** menü `Glowbite/GorselV2/22` (`Editor/Savas08LowPolyKurucu.cs`); `09–20` arası bir menüden sonra yeniden ve en son çalıştırılır. `23` (böcek ayrımı, fener hacmi, atmosfer) onun içindedir, tek başına da çalışır.
+10. **Yakın hamle (yalnız Orman Geçidi):** Sürü böcekleri temas hasarı yerine `0,35 sn` gerilme uyarısı + kısa hamle kullanır. `≥ 0,85 sn` uyarı kuralı Koşucu, boss ve alan saldırılarında aynen geçerlidir.

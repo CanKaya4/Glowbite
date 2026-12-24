@@ -219,7 +219,7 @@ namespace Glowbite.Sunum
                     r.receiveShadows = false;
                     tepe = Mathf.Max(tepe, r.bounds.max.y);
                 }
-                _namluY = tepe * 0.85f;
+                _namluY = Mathf.Max(1f, tepe - konum.y) * 0.85f;
 
                 // Taban halkası kuleyi sahne dekorundaki fenerlerden ayırır.
                 VfxHalka taban = Halka("KuleTabani", _kule, 0.95f, 0.22f, Safran, 0.25f);
@@ -367,7 +367,7 @@ namespace Glowbite.Sunum
 
         private void OkIzi(Vector3 namlu, Vector3 ucYer, bool ark)
         {
-            Vector3 uc = new Vector3(ucYer.x, namlu.y * 0.8f, ucYer.z);
+            Vector3 uc = new Vector3(ucYer.x, ucYer.y + (ZeminYuksekligi.Duz ? namlu.y * 0.8f : 0.75f), ucYer.z);
             if (ark)
             {
                 IzEkle(namlu, uc, Saydam(Safran, 0.85f), 0.46f, 0.34f, 0.11f, OkEgrisi);
@@ -440,9 +440,11 @@ namespace Glowbite.Sunum
 
         private void Dalga(Vector3 konum, float yaricap, float kalinlik, Color renk, float sure, float buyumeBas, float dolgu = 0f)
         {
+            // Yalın efekt dilinde dalga ince ve soluk bir izdir; dolgu yoktur.
+            if (VurusIsiklari.Aktif != null) { kalinlik = Mathf.Min(kalinlik * 0.4f, 0.09f); dolgu = 0f; renk = Color.Lerp(renk, Color.black, 0.35f); }
             // Dış kenar saydama söner: alan etkisi sert çizgi yerine yumuşak dalga gibi açılır.
             VfxHalka h = Halka("Dalga", transform, yaricap, kalinlik, renk, dolgu, 0f);
-            h.transform.position = new Vector3(konum.x, ZeminY, konum.z);
+            h.transform.position = ZeminYuksekligi.Oturt(konum, ZeminY);
             h.Oynat(sure, buyumeBas);
         }
 
@@ -499,8 +501,7 @@ namespace Glowbite.Sunum
         {
             lr.enabled = true;
             lr.widthMultiplier = genislik;
-            lr.SetPosition(0, bas);
-            lr.SetPosition(1, son);
+            UyariHatti.ZeminiIzle(lr, bas, son);
             Boya(lr, renk);
         }
 
@@ -516,6 +517,6 @@ namespace Glowbite.Sunum
             return c;
         }
 
-        private static Vector3 Yer(SimVektor2 v) => new Vector3(v.X, 0f, v.Y);
+        private static Vector3 Yer(SimVektor2 v) => ZeminYuksekligi.Yer(v);
     }
 }

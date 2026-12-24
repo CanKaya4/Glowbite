@@ -15,11 +15,17 @@ namespace Glowbite.Sunum
         [Tooltip("Çekirdeğin çevresindeki sıcak hale (SoftDisc).")]
         [SerializeField] private Material haleMat;
         [SerializeField] private Light isik;
+        [Header("Gövdesi sahnede duran jeneratör (kademeli harita)")]
+        [SerializeField] private bool govdeSahnede;
+        [Tooltip("Sahnedeki sıcak hale: dolumla büyür")]
+        [SerializeField] private Transform sahneHalesi;
+        [Tooltip("0: taban borusunun yarıçapı")]
+        [SerializeField] private float dolumYaricap;
+        [SerializeField] private float etiketYukseklik = 3.0f;
 
         /// <summary>Yalnız görünüm: çarpışma ve dolum yarıçapı simülasyondadır.</summary>
         private const float GovdeOlcek = 1.4f;
         // Kapağın tepesi 1,86 birimdedir; yazı kuşatma nabzında ve kenara kayınca da ona değmez.
-        private const float EtiketYukseklik = 3.0f;
         private const float IsikNefes = 0.055f;
         /// <summary>Gövdeyi çevreleyen zemindeki pirinç boru (menü 22); dolum çemberi tam üstünde yanar.</summary>
         public const float TabanHalkaYaricap = 1.28f;
@@ -41,6 +47,7 @@ namespace Glowbite.Sunum
         private Transform _jenerator;
         private Transform _cekirdek;
         private Transform _hale;
+        private Vector3 _haleOlcek;
         private LineRenderer _dolumYatak, _dolum;
         private Camera _kamera;
         private float _isikSiddet = -1f;
@@ -64,16 +71,17 @@ namespace Glowbite.Sunum
             Temizle();
             _acik = false;
             _sonYuzde = -1;
-            _yaricap = sim.Sabitler.JeneratorYaricap;
+            _yaricap = sim.JeneratorErisimi;
             if (_cizgiMat == null) _cizgiMat = new Material(Shader.Find("Sprites/Default"));
 
             _kok = new GameObject("BolgeJenerator");
 
             _jenerator = new GameObject("FenerJeneratoru").transform;
             _jenerator.SetParent(_kok.transform, false);
-            _jenerator.position = new Vector3(sim.JeneratorKonum.X, 0f, sim.JeneratorKonum.Y);
+            _jenerator.position = ZeminYuksekligi.Yer(sim.JeneratorKonum);
 
-            if (govdePrefab != null)
+            if (govdeSahnede) _cekirdek = Grup("Cekirdek", _jenerator, Vector3.zero);
+            else if (govdePrefab != null)
             {
                 Instantiate(govdePrefab, _jenerator, false);
                 _cekirdek = Grup("Cekirdek", _jenerator, Vector3.zero);
@@ -93,7 +101,7 @@ namespace Glowbite.Sunum
 
             var yazi = new GameObject("Etiket");
             yazi.transform.SetParent(_jenerator, false);
-            yazi.transform.localPosition = new Vector3(0f, EtiketYukseklik, 0f);
+            yazi.transform.localPosition = new Vector3(0f, etiketYukseklik, 0f);
             if (_kamera != null) yazi.transform.rotation = _kamera.transform.rotation;
             _etiket = yazi.AddComponent<TextMeshPro>();
             if (font != null) _etiket.font = font;
@@ -110,13 +118,18 @@ namespace Glowbite.Sunum
 
             if (sim.KapiVar) KapiKur(sim.Sabitler.BolgeSinirY, sim.ArenaYariGenislik);
             else _kapi = null;
-            OdulKur(new Vector3(sim.OdulKonum.X, 0f, sim.OdulKonum.Y), sim.Sabitler.OdulYaricap);
+            OdulKur(ZeminYuksekligi.Yer(sim.OdulKonum), sim.Sabitler.OdulYaricap);
         }
 
         // Kameraya dönük sıcak hale: gerçek ışığın mobildeki ucuz hacmi.
         private void HaleKur()
         {
-            _hale = null;
+            _hale = sahneHalesi;
+            if (_hale != null)
+            {
+                if (_haleOlcek == Vector3.zero) _haleOlcek = _hale.localScale;
+                return;
+            }
             if (haleMat == null) return;
             GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(q.GetComponent<Collider>());
@@ -149,11 +162,12 @@ namespace Glowbite.Sunum
         {
             int parca = Mathf.Max(1, Mathf.CeilToInt(HalkaParca * oran));
             Vector3 merkez = _jenerator.position;
+            float r = dolumYaricap > 0f ? dolumYaricap : TabanHalkaYaricap;
             lr.positionCount = parca + 1;
             for (int i = 0; i <= parca; i++)
             {
                 float a = (DolumBaslangic + 360f * oran * i / parca) * Mathf.Deg2Rad;
-                lr.SetPosition(i, new Vector3(merkez.x + Mathf.Sin(a) * TabanHalkaYaricap, DolumYukseklik, merkez.z + Mathf.Cos(a) * TabanHalkaYaricap));
+                lr.SetPosition(i, new Vector3(merkez.x + Mathf.Sin(a) * r, merkez.y + DolumYukseklik, merkez.z + Mathf.Cos(a) * r));
             }
         }
 
@@ -176,7 +190,7 @@ namespace Glowbite.Sunum
             bool dolu = _etiket.text.Length > 0;
             if (_kamera == null || !dolu) { _etiket.enabled = dolu; return; }
             Transform k = _kamera.transform;
-            Vector3 yer = _jenerator.position + Vector3.up * EtiketYukseklik;
+            Vector3 yer = _jenerator.position + Vector3.up * etiketYukseklik;
             Vector3 v = _kamera.WorldToViewportPoint(yer);
             float yariBoy = v.z * Mathf.Tan(_kamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float yari = _etiket.preferredWidth * 0.5f / (2f * yariBoy * Mathf.Max(_kamera.aspect, 0.2f)) + EtiketKenarPayi;
@@ -188,7 +202,7 @@ namespace Glowbite.Sunum
 
         private void IsikGuncelle(float oran, float nabiz)
         {
-            if (_hale != null) _hale.localScale = Vector3.one * ((2.5f + 1.3f * oran) * nabiz);
+            if (_hale != null) _hale.localScale = sahneHalesi != null ? _haleOlcek * ((0.92f + 0.28f * oran) * nabiz) : Vector3.one * ((2.5f + 1.3f * oran) * nabiz);
             if (isik == null) return;
             if (_isikSiddet < 0f) _isikSiddet = isik.intensity;
             isik.intensity = _isikSiddet * (0.85f + 0.45f * oran) * nabiz;
@@ -277,7 +291,7 @@ namespace Glowbite.Sunum
             _etiket.text = string.Empty;
             Renklendir(_alanHalkasi, Pirinc, 0.25f);
             _jenerator.DOPunchScale(Vector3.one * 0.22f, 0.45f, 6, 0.6f);
-            SokHalkasi(_jenerator.position, sokYaricap, Safran);
+            if (VurusIsiklari.Aktif == null) SokHalkasi(_jenerator.position, sokYaricap, Safran);
             if (_kapi != null)
             {
                 _kapiIsigi.enabled = false;
@@ -303,7 +317,7 @@ namespace Glowbite.Sunum
         private void SokHalkasi(Vector3 merkez, float yaricap, Color renk)
         {
             VfxHalka h = VfxHalka.Olustur("SokDalgasi", _kok.transform);
-            h.transform.position = new Vector3(merkez.x, 0.15f, merkez.z);
+            h.transform.position = ZeminYuksekligi.Oturt(merkez, 0.15f);
             Color ic = renk; ic.a = 0f;
             Color dis = renk; dis.a = 0.7f;
             h.Ciz(yaricap * 0.55f, yaricap, 360f, ic, new Color(1f, 0.97f, 0.85f, 0.95f), dis);

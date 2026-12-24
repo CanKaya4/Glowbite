@@ -40,8 +40,8 @@ namespace Glowbite.Sunum
             if (savurmaFx == null) return false;
             yon.y = 0f;
             if (yon.sqrMagnitude < 0.0001f) yon = Vector3.forward;
-            return _havuz.Oynat(savurmaFx, EfektEbeveyni(), new Vector3(merkez.x, yukseklik, merkez.z),
-                Quaternion.LookRotation(yon.normalized), yaricap, 0.5f, renk, SavurmaMesh(aci));
+            return _havuz.Oynat(savurmaFx, EfektEbeveyni(), ZeminYuksekligi.Oturt(merkez, yukseklik),
+                ZeminYuksekligi.Egim(merkez.z) * Quaternion.LookRotation(yon.normalized), yaricap, 0.5f, renk, SavurmaMesh(aci));
         }
 
         public void IsabetEfekti(Vector3 konum, bool agir)

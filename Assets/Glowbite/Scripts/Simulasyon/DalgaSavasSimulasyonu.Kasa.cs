@@ -96,12 +96,13 @@ namespace Glowbite.Simulasyon
             }
         }
 
-        private static void HamleyiBoz(DusmanVarligi d)
+        private void HamleyiBoz(DusmanVarligi d)
         {
             if (!d.SaldiriHazirliyor && !d.Hucumda) return;
             d.SaldiriHazirliyor = false;
             d.HucumHazirligi = false;
             d.Hucumda = false;
+            if (d.YakinHamle) { d.YakinHamle = false; d.YakinSoguma = Sabitler.YakinHamleSoguma; }
             d.SaldiriSoguma = 1.2f;
         }
 

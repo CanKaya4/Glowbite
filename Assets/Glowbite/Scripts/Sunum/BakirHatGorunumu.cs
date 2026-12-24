@@ -25,6 +25,8 @@ namespace Glowbite.Sunum
         private static readonly Color Kor = new Color32(0xFF, 0xD9, 0x9A, 0xFF);
         private static Material _yumusakMat;
 
+        // Kademeli haritada parlama, borunun gerçek 3B yolunu izler (jeneratörden uca).
+        private Vector3[] _boruYolu;
         private Vector3[][] _hatlar;
         private float[] _boylar;
         private LineRenderer[] _tel, _uc;
@@ -35,11 +37,12 @@ namespace Glowbite.Sunum
         private int _kivilcimSira;
         private static readonly float[] KivilcimYerleri = { 0.12f, 0.45f, 0.8f };
 
-        public static BakirHatGorunumu Olustur(DalgaSavasSimulasyonu sim, Transform ebeveyn)
+        public static BakirHatGorunumu Olustur(DalgaSavasSimulasyonu sim, Transform ebeveyn, Vector3[] boruYolu = null)
         {
             var go = new GameObject("BakirHatlar");
             go.transform.SetParent(ebeveyn, false);
             var g = go.AddComponent<BakirHatGorunumu>();
+            g._boruYolu = boruYolu != null && boruYolu.Length > 1 ? boruYolu : null;
             g.Kur(sim);
             return g;
         }
@@ -54,10 +57,11 @@ namespace Glowbite.Sunum
             _uc = new LineRenderer[n];
             for (int i = 0; i < n; i++)
             {
-                _hatlar[i] = new Vector3[kaynak[i].Length];
-                for (int k = 0; k < kaynak[i].Length; k++)
+                bool boru = i == 0 && _boruYolu != null;
+                _hatlar[i] = new Vector3[boru ? _boruYolu.Length : kaynak[i].Length];
+                for (int k = 0; k < _hatlar[i].Length; k++)
                 {
-                    _hatlar[i][k] = new Vector3(kaynak[i][k].X, Yukseklik, kaynak[i][k].Y);
+                    _hatlar[i][k] = boru ? _boruYolu[k] : ZeminYuksekligi.Yer(kaynak[i][k], Yukseklik);
                     if (k > 0) _boylar[i] += Vector3.Distance(_hatlar[i][k - 1], _hatlar[i][k]);
                 }
                 _tel[i] = TamHat("Tel" + i, i, 1);
@@ -65,6 +69,7 @@ namespace Glowbite.Sunum
                 _uc[i].positionCount = UcNokta;
                 _uc[i].sharedMaterial = YumusakMat();
                 _uc[i].widthMultiplier = HatGenislik;
+                if (_boruYolu != null) _uc[i].alignment = LineAlignment.View;
                 _uc[i].enabled = false;
             }
 
@@ -86,6 +91,7 @@ namespace Glowbite.Sunum
             lr.numCornerVertices = 6;
             lr.sharedMaterial = YumusakMat();
             lr.widthMultiplier = HatGenislik;
+            if (_boruYolu != null) lr.alignment = LineAlignment.View;
             lr.positionCount = _hatlar[hat].Length;
             lr.SetPositions(_hatlar[hat]);
             return lr;
@@ -190,8 +196,8 @@ namespace Glowbite.Sunum
         // Mira'nın ayak ucunda jeneratöre bakan üç kısa ok ucu.
         private void OkCiz(DalgaSavasSimulasyonu sim)
         {
-            Vector3 bas = new Vector3(sim.OyuncuKonum.X, 0.09f, sim.OyuncuKonum.Y);
-            Vector3 fark = new Vector3(sim.JeneratorKonum.X, 0.09f, sim.JeneratorKonum.Y) - bas;
+            Vector3 bas = ZeminYuksekligi.Yer(sim.OyuncuKonum, 0.09f);
+            Vector3 fark = ZeminYuksekligi.Yer(sim.JeneratorKonum, 0.09f) - bas;
             float mesafe = fark.magnitude;
             bool acik = sim.YonOkuGerekli && mesafe > 3.4f;
             Vector3 yon = acik ? fark / mesafe : Vector3.forward;

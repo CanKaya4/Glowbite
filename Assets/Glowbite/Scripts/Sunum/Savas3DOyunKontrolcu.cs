@@ -11,6 +11,13 @@ namespace Glowbite.Sunum
 {
     public sealed class Savas3DOyunKontrolcu : MonoBehaviour
     {
+        private enum HaritaSecimi { FideTezgahi, OrmanGecidi }
+
+        [Header("Harita ve efekt dili")]
+        [SerializeField] private HaritaSecimi harita;
+        [Tooltip("Doluysa vuruşlar ince ark/hilal/kıvılcım diliyle çizilir, yere büyük halka konmaz")]
+        [SerializeField] private VurusIsiklari isiklar;
+
         [Header("Oynanış")]
         [SerializeField] private TekParmakGirisKontrolcu girisKontrolcu;
         [SerializeField] private Mira3DKontrolcu mira3D;
@@ -93,7 +100,7 @@ namespace Glowbite.Sunum
         {
             _sim = new DalgaSavasSimulasyonu(SavasSabitleri.Varsayilan());
             // Sahne dekoru da aynı veriden kurulur (Savas06DekorKurucu).
-            _sim.Harita = SektorHaritasi.FideTezgahi();
+            _sim.Harita = harita == HaritaSecimi.OrmanGecidi ? SektorHaritasi.OrmanGecidi() : SektorHaritasi.FideTezgahi();
             // Oyunun kuralı: Mira yalnız fenerinin gösterdiğine saldırır. Görünüm yoksa oyuncu göremeyeceği kurala uymaz.
             _sim.FenerKisiti = fener != null;
             if (skilButonu != null) skilButonu.Basildi += SkilBasildi;
@@ -180,6 +187,7 @@ namespace Glowbite.Sunum
             foreach (var kv in _dusmanObjeleri) if (kv.Value != null) Destroy(kv.Value.gameObject);
             _dusmanObjeleri.Clear();
             vfx?.Temizle();
+            if (isiklar != null) isiklar.Temizle();
             _damlalar.Temizle();
             _yetenek.Temizle();
             _yetenek.KuleModeli(yuvalar != null ? yuvalar.CepKulesiPrefab : null, geciciKule, geciciKuleMat);
@@ -370,7 +378,7 @@ namespace Glowbite.Sunum
             if (pirpir3D != null)
             {
                 pirpir3D.SahadaAyarla(_sim.PirpirAktif);
-                pirpir3D.DolanmaAyarla(_sim.PetDolaniyor, new Vector3(_sim.PetKonum.X, 1.15f, _sim.PetKonum.Y));
+                pirpir3D.DolanmaAyarla(_sim.PetDolaniyor, ZeminYuksekligi.Yer(_sim.PetKonum, 1.15f));
             }
             if (mimari != null) mimari.Guncelle(_sim, dt);
             HudGuncelle();
@@ -396,6 +404,8 @@ namespace Glowbite.Sunum
             Ray isin = _kameraBileseni.ScreenPointToRay(new Vector3(ekranPx.X, ekranPx.Y, 0f));
             if (isin.direction.y > -0.01f) return;
             Vector3 p = isin.GetPoint((0.5f - isin.origin.y) / isin.direction.y);
+            // Kademeli zeminde ışın, düştüğü yerin yüksekliğine göre birkaç adımda oturur.
+            for (int i = 0; i < 4 && !ZeminYuksekligi.Duz; i++) p = isin.GetPoint((ZeminYuksekligi.Al(p.z) + 0.5f - isin.origin.y) / isin.direction.y);
             if (!_sim.OncelikVer(new SimVektor2(p.x, p.z))) return;
             ses?.UiTikCal();
             Ayarlar.Titret(15);
@@ -403,14 +413,20 @@ namespace Glowbite.Sunum
 
         private void KureCarpti(Vector3 yer)
         {
-            vfx?.YesilKivilcim(yer, 0.6f);
+            if (isiklar != null) isiklar.TohumCarpmasi(yer);
+            else vfx?.YesilKivilcim(yer, 0.6f);
             ses?.TohumIsabetCal();
         }
 
         /// <summary>Dört sınıfın aktif skili: ışık, sarsıntı, ses ve Mira'nın pozu. Alan boyları simülasyondandır.</summary>
         private void SkilGoster(in DalgaOlayi o)
         {
-            Vector3 mira = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
+            Vector3 mira = ZeminYuksekligi.Yer(o.Baslangic);
+            if (isiklar != null)
+            {
+                mira3D?.Tut(YerelTutma);
+                YakinlariTut(o.Baslangic, Skiller.SarsintiYaricapi);
+            }
             switch ((SkilTuru)o.HedefId)
             {
                 case SkilTuru.FenerParlamasi:
@@ -421,7 +437,8 @@ namespace Glowbite.Sunum
 
                 case SkilTuru.KokSarsintisi:
                     mira3D?.SarsintiTepkisi();
-                    vfx?.SokDalgasi(mira, Skiller.SarsintiYaricapi);
+                    if (isiklar != null) isiklar.Catlak(mira, Skiller.SarsintiYaricapi, true);
+                    else vfx?.SokDalgasi(mira, Skiller.SarsintiYaricapi);
                     kamera?.Sars(0.30f, 0.28f);
                     ses?.SarsintiCal();
                     Ayarlar.Titret(45);
@@ -437,23 +454,48 @@ namespace Glowbite.Sunum
                     mira3D?.HucumTepkisi();
                     vfx?.KalkanParlamasi(mira);
                     vfx?.BuzKivilcim(mira);
-                    vfx?.BuzKivilcim(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    vfx?.BuzKivilcim(ZeminYuksekligi.Yer(o.Hedef));
                     kamera?.Sars(0.14f, 0.18f);
                     ses?.HucumCal();
                     break;
             }
         }
 
+        // Yerel tutma: Time.timeScale'a dokunulmaz (DECISIONS.md madde 6).
+        private const float YerelTutma = 0.032f;
+
+        private void YakinlariTut(SimVektor2 merkez, float yaricap)
+        {
+            for (int i = 0; i < _sim.Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = _sim.Dusmanlar[i];
+                if (d.Hayatta && SimVektor2.Mesafe(d.Konum, merkez) <= yaricap && _dusmanObjeleri.TryGetValue(d.Id, out Dusman3DKontrolcu k) && k != null) k.Tut();
+            }
+        }
+
+        private void Namlu(Vector3 namlu, Vector3 hedef, bool yesil)
+        {
+            if (isiklar != null) isiklar.NamluCakmasi(namlu, hedef - namlu, yesil);
+            else vfx?.NamluParlamasi(namlu, hedef);
+        }
+
+        // Alan patlaması: yalın dilde halka yerine alanın ucuna yürüyen çatlaklar.
+        private void AlanPatlamasi(Vector3 yer, float yaricap)
+        {
+            if (isiklar != null) isiklar.Catlak(yer, yaricap, true);
+            else vfx?.Patlama(yer, yaricap);
+        }
+
         private void OlayIsle(DalgaOlayi o)
         {
-            Vector3 namlu = mira3D != null ? mira3D.NamluKonumu() : new Vector3(o.Baslangic.X, 0.9f, o.Baslangic.Y);
-            _yetenek.OlayIsle(o, namlu, new Vector3(_sim.OyuncuKonum.X, 0f, _sim.OyuncuKonum.Y));
+            Vector3 namlu = mira3D != null ? mira3D.NamluKonumu() : ZeminYuksekligi.Yer(o.Baslangic, 0.9f);
+            _yetenek.OlayIsle(o, namlu, ZeminYuksekligi.Yer(_sim.OyuncuKonum));
 
             switch (o.Tur)
             {
                 case DalgaOlayTuru.TohumOkuAtildi:
                     mira3D?.AtesTepkisi();
-                    vfx?.NamluParlamasi(namlu, new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    Namlu(namlu, ZeminYuksekligi.Yer(o.Hedef), true);
                     ses?.YayCal();
                     break;
 
@@ -463,22 +505,25 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.KureFirlatildi:
                     mira3D?.AtesTepkisi();
-                    vfx?.NamluParlamasi(namlu, new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    Namlu(namlu, ZeminYuksekligi.Yer(o.Hedef), true);
                     ses?.TohumCal();
                     break;
 
                 case DalgaOlayTuru.KureSekti:
-                    KureCarpti(new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y));
+                    KureCarpti(ZeminYuksekligi.Yer(o.Baslangic));
                     break;
 
                 case DalgaOlayTuru.YumrukAtildi:
                     {
                         // Deger kombodaki sıra; Kritik itici üçüncü darbe.
-                        Vector3 bas = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
-                        Vector3 yon = new Vector3(o.Hedef.X, 0f, o.Hedef.Y) - bas;
+                        Vector3 bas = ZeminYuksekligi.Yer(o.Baslangic);
+                        Vector3 yon = ZeminYuksekligi.Yer(o.Hedef) - bas;
                         if (yon.sqrMagnitude < 1e-4f) yon = mira3D != null ? mira3D.transform.forward : Vector3.forward;
                         mira3D?.YumrukBaslat(o.Deger);
-                        vfx?.YumrukYayi(bas, yon.normalized, _sim.EldivenMenzili, FenerliYay(DalgaSavasSimulasyonu.KomboYayDerece), o.Deger);
+                        yon.y = 0f;
+                        float yumrukYay = FenerliYay(DalgaSavasSimulasyonu.KomboYayDerece);
+                        if (isiklar != null) isiklar.YumrukYayi(bas, yon.normalized, _sim.EldivenMenzili, yumrukYay, o.Deger);
+                        else vfx?.YumrukYayi(bas, yon.normalized, _sim.EldivenMenzili, yumrukYay, o.Deger);
                         ses?.YumrukCal(o.Kritik);
                         if (o.Kritik)
                         {
@@ -489,7 +534,7 @@ namespace Glowbite.Sunum
                     }
 
                 case DalgaOlayTuru.KulePatladi:
-                    vfx?.Patlama(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), DalgaSavasSimulasyonu.KulePatlamaYaricapi);
+                    AlanPatlamasi(ZeminYuksekligi.Yer(o.Hedef), DalgaSavasSimulasyonu.KulePatlamaYaricapi);
                     kamera?.Sars(0.16f, 0.18f);
                     ses?.PatlamaCal();
                     break;
@@ -500,12 +545,12 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.KivilcimCakti:
-                    vfx?.BuzKivilcim(new Vector3(o.Hedef.X, 0.3f, o.Hedef.Y));
+                    vfx?.BuzKivilcim(ZeminYuksekligi.Yer(o.Hedef, 0.3f));
                     break;
 
                 case DalgaOlayTuru.KalkanYenilendi:
                 case DalgaOlayTuru.KalkanEmdi:
-                    vfx?.KalkanParlamasi(new Vector3(_sim.OyuncuKonum.X, 0f, _sim.OyuncuKonum.Y));
+                    vfx?.KalkanParlamasi(ZeminYuksekligi.Yer(_sim.OyuncuKonum));
                     break;
 
                 case DalgaOlayTuru.KiragiCatladi:
@@ -534,7 +579,7 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.KabukZirhiKirildi:
-                    vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    vfx?.KabukSicramaEfekti(ZeminYuksekligi.Yer(o.Hedef));
                     break;
 
                 case DalgaOlayTuru.BossDisHalka:
@@ -566,9 +611,17 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.AtesEdildi:
                     mira3D?.AtesTepkisi();
-                    vfx?.IgneIziGoster(namlu, new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
-                    vfx?.TufekKivilcimi(new Vector3(o.Hedef.X, 0.2f, o.Hedef.Y));
-                    vfx?.NamluParlamasi(namlu, new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    if (isiklar != null)
+                    {
+                        _dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu arkHedefi);
+                        isiklar.Ark(namlu, arkHedefi, ZeminYuksekligi.Yer(o.Hedef), o.Kritik);
+                    }
+                    else
+                    {
+                        vfx?.IgneIziGoster(namlu, ZeminYuksekligi.Yer(o.Hedef));
+                        vfx?.TufekKivilcimi(ZeminYuksekligi.Yer(o.Hedef, 0.2f));
+                    }
+                    Namlu(namlu, ZeminYuksekligi.Yer(o.Hedef), false);
                     ses?.AtesCal();
                     break;
 
@@ -579,8 +632,8 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.CekicSavruldu:
                     {
-                        Vector3 bas = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
-                        Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                        Vector3 bas = ZeminYuksekligi.Yer(o.Baslangic);
+                        Vector3 hedef = ZeminYuksekligi.Yer(o.Hedef);
                         bool temasVar = o.Deger > 0;
                         mira3D?.CekicTemasSonucu(temasVar);
                         Vector3 yon = hedef - bas;
@@ -589,9 +642,12 @@ namespace Glowbite.Sunum
                         {
                             yon = mira3D != null ? mira3D.transform.forward : Vector3.forward;
                         }
-                        vfx?.CekicYayiGoster(bas, yon.normalized, _sim.CekicMenzili, FenerliYay(_sim.Sabitler.CekicYayDerece));
+                        float sopaYay = FenerliYay(_sim.Sabitler.CekicYayDerece);
+                        if (isiklar != null) isiklar.SopaYayi(bas, yon.normalized, _sim.CekicMenzili, sopaYay);
+                        else vfx?.CekicYayiGoster(bas, yon.normalized, _sim.CekicMenzili, sopaYay);
                         if (temasVar)
                         {
+                            if (isiklar != null) isiklar.SopaTemasi(hedef, yon.normalized);
                             vfx?.KabukSicramaEfekti(hedef);
                             kamera?.Sars(0.09f, 0.09f);
                             ses?.CekicIsabetCal();
@@ -602,8 +658,8 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.YayBicagiSavruldu:
                     {
                         // Hedef yayın ucudur; HedefId açı, Kritik Hilal turu.
-                        Vector3 merkez = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
-                        Vector3 uc = new Vector3(o.Hedef.X, 0f, o.Hedef.Y) - merkez;
+                        Vector3 merkez = ZeminYuksekligi.Yer(o.Baslangic);
+                        Vector3 uc = ZeminYuksekligi.Yer(o.Hedef) - merkez;
                         vfx?.YayBicagiGoster(merkez, uc, uc.magnitude, o.Kritik ? o.HedefId : FenerliYay(o.HedefId), o.Kritik);
                         if (o.Kritik) kamera?.Sars(0.07f, 0.1f);
                         break;
@@ -612,8 +668,8 @@ namespace Glowbite.Sunum
                 case DalgaOlayTuru.IkizDarbeYankisi:
                     {
                         // Baslangic yankının çıktığı karşı uç, Hedef ilk yayın merkezi, HedefId açı.
-                        Vector3 karsi = new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y);
-                        Vector3 merkez = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                        Vector3 karsi = ZeminYuksekligi.Yer(o.Baslangic);
+                        Vector3 merkez = ZeminYuksekligi.Yer(o.Hedef);
                         Vector3 uc = karsi - merkez;
                         Vector3 bas = pirpir3D != null ? pirpir3D.Konum() : karsi + Vector3.up * 1.4f;
                         pirpir3D?.AtesTepkisi(merkez + Vector3.up * 0.5f);
@@ -628,8 +684,8 @@ namespace Glowbite.Sunum
                         // Yavru ayrı model değildir: Pırpır'dan ters yöne kıvrılan ince nane izi.
                         Vector3 bas = pirpir3D != null
                             ? pirpir3D.Konum()
-                            : new Vector3(o.Baslangic.X, 1.4f, o.Baslangic.Y);
-                        Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                            : ZeminYuksekligi.Yer(o.Baslangic, 1.4f);
+                        Vector3 hedef = ZeminYuksekligi.Yer(o.Hedef);
                         vfx?.YavruIziGoster(bas, hedef + Vector3.up * 0.5f);
                         break;
                     }
@@ -638,8 +694,8 @@ namespace Glowbite.Sunum
                     {
                         Vector3 bas = pirpir3D != null
                             ? pirpir3D.Konum()
-                            : new Vector3(o.Baslangic.X, 1.4f, o.Baslangic.Y);
-                        Vector3 hedef = new Vector3(o.Hedef.X, 0f, o.Hedef.Y);
+                            : ZeminYuksekligi.Yer(o.Baslangic, 1.4f);
+                        Vector3 hedef = ZeminYuksekligi.Yer(o.Hedef);
                         pirpir3D?.AtesTepkisi(hedef + Vector3.up * 0.5f);
                         vfx?.PirpirYankiYayiGoster(bas, hedef, 0.19f);
                         vfx?.MermiFirlat(bas, hedef + Vector3.up * 0.5f);
@@ -650,24 +706,38 @@ namespace Glowbite.Sunum
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu dk) && dk != null)
                     {
                         dk.VurusTepkisi(o.Kritik);
+                        if (isiklar != null) dk.Savur(new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik ? 0.24f : 0.13f);
                         // Kritik = çekiç/yay isabeti.
                         if (o.Kritik) dk.Tut();
                     }
-                    vfx?.IsabetEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), o.Kritik);
-                    if (_sim.KapanAcik) vfx?.YesilKivilcim(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), 0.7f);
-                    vfx?.HasarSayisiGoster(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), o.Deger, o.Kritik);
+                    if (isiklar == null) vfx?.IsabetEfekti(ZeminYuksekligi.Yer(o.Hedef), o.Kritik);
+                    else if (o.Kritik)
+                    {
+                        mira3D?.Tut(YerelTutma);
+                        kamera?.Sars(0.09f, 0.08f);
+                    }
+                    if (_sim.KapanAcik && isiklar == null) vfx?.YesilKivilcim(ZeminYuksekligi.Yer(o.Hedef), 0.7f);
+                    vfx?.HasarSayisiGoster(ZeminYuksekligi.Yer(o.Hedef), o.Deger, o.Kritik);
                     if (o.Kritik) ses?.CekicIsabetCal();
                     else ses?.IsabetCal();
                     break;
 
                 case DalgaOlayTuru.DusmanOldu:
-                    vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), o.Kritik);
-                    vfx?.KabukDagilmasi(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik);
+                    if (isiklar != null)
+                    {
+                        isiklar.OlumCakmasi(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik);
+                        mira3D?.Tut(YerelTutma);
+                        if (!o.Kritik) kamera?.Sars(0.10f, 0.09f);
+                    }
+                    else vfx?.OlumEfekti(ZeminYuksekligi.Yer(o.Hedef), o.Kritik);
+                    vfx?.KabukDagilmasi(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y), o.Kritik);
                     if (o.Kritik) kamera?.Sars(0.35f, 0.25f);
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu olu) && olu != null)
                     {
                         Vector3 itme = new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y).normalized;
                         olu.Ol(itme);
+                        // Öldürücü vuruşta gövde önce kısa an donar, sonra devrilir.
+                        if (isiklar != null) olu.Tut();
                         _dusmanObjeleri.Remove(o.HedefId);
                     }
                     break;
@@ -679,43 +749,53 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.BossDarbeIndi:
-                    vfx?.OlumEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), true);
+                    if (isiklar != null) isiklar.Catlak(ZeminYuksekligi.Yer(o.Hedef), 3f, true);
+                    else vfx?.OlumEfekti(ZeminYuksekligi.Yer(o.Hedef), true);
                     kamera?.Sars(0.32f, 0.22f);
                     break;
 
                 case DalgaOlayTuru.KabukZirhiTuttu:
-                    sektor?.ZirhYayi(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y), _sim.Sabitler.KabukOnYayDerece);
+                    sektor?.ZirhYayi(ZeminYuksekligi.Yer(o.Hedef), ZeminYuksekligi.Yer(o.Baslangic), _sim.Sabitler.KabukOnYayDerece);
+                    break;
+
+                case DalgaOlayTuru.YakinHamleHazirlandi:
+                    // Uyarının kendisi böceğin gerilen gövdesi ve yanan damarıdır; kısa ses onu destekler.
+                    ses?.UiTikCal();
+                    break;
+
+                case DalgaOlayTuru.YakinHamleBasladi:
+                    vfx?.AyakTozu(ZeminYuksekligi.Yer(o.Baslangic, 0.06f), true);
                     break;
 
                 case DalgaOlayTuru.AsitDustu:
-                    _damlalar.Sicrama(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), _sim.Sabitler.TukurenDamlaYaricap);
+                    _damlalar.Sicrama(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.TukurenDamlaYaricap);
                     ses?.IsabetCal();
                     break;
 
                 case DalgaOlayTuru.KaziciCikti:
-                    sektor?.YuvadanCikti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
-                    vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    sektor?.YuvadanCikti(ZeminYuksekligi.Yer(o.Hedef));
+                    vfx?.KabukSicramaEfekti(ZeminYuksekligi.Yer(o.Hedef));
                     kamera?.Sars(0.18f, 0.18f);
                     break;
 
                 case DalgaOlayTuru.AnacDogurdu:
-                    sektor?.YuvadanCikti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    sektor?.YuvadanCikti(ZeminYuksekligi.Yer(o.Hedef));
                     break;
 
                 case DalgaOlayTuru.KosucuSersemledi:
-                    vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    vfx?.KabukSicramaEfekti(ZeminYuksekligi.Yer(o.Hedef));
                     kamera?.Sars(0.1f, 0.12f);
                     ses?.IsabetCal();
                     break;
 
                 case DalgaOlayTuru.DusmanDogdu:
-                    if (o.Deger == 1) sektor?.YuvadanCikti(new Vector3(o.Baslangic.X, 0f, o.Baslangic.Y));
+                    if (o.Deger == 1) sektor?.YuvadanCikti(ZeminYuksekligi.Yer(o.Baslangic));
                     break;
 
                 case DalgaOlayTuru.KasaPatladi:
-                    sektor?.KasaPatladi(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), _sim.Sabitler.KasaYaricap);
-                    vfx?.Patlama(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), _sim.Sabitler.KasaYaricap);
-                    vfx?.KabukSicramaEfekti(new Vector3(o.Hedef.X, 0f, o.Hedef.Y));
+                    sektor?.KasaPatladi(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.KasaYaricap);
+                    AlanPatlamasi(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.KasaYaricap);
+                    vfx?.KabukSicramaEfekti(ZeminYuksekligi.Yer(o.Hedef));
                     kamera?.Sars(0.34f, 0.24f);
                     ses?.KasaPatlamaCal();
                     Ayarlar.Titret(40);
@@ -723,15 +803,16 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.JeneratorSarjBasladi:
                     kamera?.Sars(0.14f, 0.18f);
-                    vfx?.BakirKivilcim(new Vector3(o.Hedef.X, 0.3f, o.Hedef.Y));
+                    vfx?.BakirKivilcim(ZeminYuksekligi.Yer(o.Hedef, 0.3f));
                     if (_sim.KusatmaSuruyor) BannerGoster($"KUŞATMA  •  {o.Deger / 1000} SN DAYAN", BannerMercan);
                     break;
 
                 case DalgaOlayTuru.JeneratorTamamlandi:
                     jenerator?.Guncelle(_sim);
-                    mimari?.Aydinlat(0.7f);
+                    if (mimari != null) mimari.Aydinlat(0.7f);
                     kamera?.Sars(0.3f, 0.25f);
-                    vfx?.SokDalgasi(new Vector3(o.Hedef.X, 0f, o.Hedef.Y), _sim.Sabitler.SokYaricap);
+                    if (isiklar != null) isiklar.Catlak(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.SokYaricap, true);
+                    else vfx?.SokDalgasi(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.SokYaricap);
                     ses?.PatlamaCal();
                     SokSavur();
                     BannerGoster((_sim.KapiVar ? "KAPI AÇILDI" : "FENER YANDI") + "  •  +" + o.Deger + " CAN", BannerNane);
@@ -778,7 +859,7 @@ namespace Glowbite.Sunum
             {
                 DusmanVarligi d = _sim.Dusmanlar[i];
                 if (!d.Hayatta || !_dusmanObjeleri.TryGetValue(d.Id, out Dusman3DKontrolcu k) || k == null) continue;
-                Vector3 yeni = new Vector3(d.Konum.X, 0f, d.Konum.Y);
+                Vector3 yeni = ZeminYuksekligi.Yer(d.Konum);
                 if ((yeni - k.transform.position).sqrMagnitude > 0.25f) k.transform.DOMove(yeni, 0.3f).SetEase(Ease.OutCubic);
             }
         }
@@ -810,7 +891,7 @@ namespace Glowbite.Sunum
                     bool bossModeli = d.Tur == DusmanTuru.Tokmak && yuvalar != null && yuvalar.BossPrefab != null;
                     if (bossModeli) pref = yuvalar.BossPrefab;
                     if (pref == null) continue;
-                    GameObject go = Instantiate(pref, new Vector3(d.Konum.X, 0f, d.Konum.Y), Quaternion.identity);
+                    GameObject go = Instantiate(pref, ZeminYuksekligi.Yer(d.Konum), Quaternion.identity);
                     if (!go.TryGetComponent(out k)) k = go.AddComponent<Dusman3DKontrolcu>();
                     // Yuvaya atanan model kendi ölçeğiyle gelir.
                     if (d.Tur == DusmanTuru.Tokmak && !bossModeli) go.transform.localScale *= BossBocekGorunumu.OlcekCarpani;
@@ -844,7 +925,8 @@ namespace Glowbite.Sunum
         // Yuvadan ve Anaç'tan doğanlar bilerek görüş içindedir; yalnız kenar girişleri ekran dışından gelir.
         private bool KenardanDogdu(DusmanVarligi d)
         {
-            if (_sim.Harita == null || d.AnaId != 0) return false;
+            // Örtülü girişte böcek karanlıktan yürüyerek gelir; ekran dışına taşınmaz.
+            if (_sim.Harita == null || _sim.Harita.GirislerOrtulu || d.AnaId != 0) return false;
             SimVektor2[] g = _sim.Harita.Girisler;
             for (int i = 0; i < g.Length; i++) if (SimVektor2.Mesafe(g[i], d.Konum) <= GirisYakinligi) return true;
             return false;
@@ -874,7 +956,7 @@ namespace Glowbite.Sunum
                     continue;
                 }
 
-                var yer = new Vector3(x.Konum.X, 0f, x.Konum.Y);
+                var yer = ZeminYuksekligi.Yer(x.Konum);
                 if (!_xpObjeleri.TryGetValue(x.Id, out XpKristalGorunumu kristal) || kristal == null)
                 {
                     kristal = vfx != null ? vfx.XpKristaliOlustur(yer) : null;
@@ -982,7 +1064,7 @@ namespace Glowbite.Sunum
                 string bilgi = $"{_sim.AktifBolum.Ad} · Dalga {_sim.DalgaNo}/{_sim.ToplamDalga} · {_sim.OldurulenSayisi} düşman";
                 sonucGorunumu.Goster(zafer, _sim.Odul, bilgi, OyuncuProfili.Polen, _acilanBolum, _sim.KayittanDevamEdilebilir ? _sim.KayitDalgasi : 0);
             }
-            if (zafer && vfx != null) vfx.OlumEfekti(new Vector3(_sim.OyuncuKonum.X, 0.5f, _sim.OyuncuKonum.Y), true);
+            if (zafer && vfx != null) vfx.OlumEfekti(ZeminYuksekligi.Yer(_sim.OyuncuKonum, 0.5f), true);
         }
     }
 }

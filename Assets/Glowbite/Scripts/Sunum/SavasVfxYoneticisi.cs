@@ -65,7 +65,7 @@ namespace Glowbite.Sunum
 
             // Halka dış kenarı çekiç menzilidir: görülen yay vurulan alandır.
             VfxHalka yay = VfxHalka.Olustur("VFX_CekicYayi", EfektEbeveyni());
-            yay.transform.position = new Vector3(merkez.x, 0.55f, merkez.z);
+            yay.transform.position = ZeminYuksekligi.Oturt(merkez, 0.55f);
             yay.transform.rotation = Quaternion.LookRotation(yon);
             Color ic = NaneRenk; ic.a = 0f;
             Color dis = NaneRenk; dis.a = 0.55f;
@@ -112,7 +112,7 @@ namespace Glowbite.Sunum
             yon.y = 0f;
             if (yon.sqrMagnitude < 0.0001f) yon = Vector3.forward;
             VfxHalka yay = VfxHalka.Olustur(ad, EfektEbeveyni());
-            yay.transform.position = new Vector3(merkez.x, yukseklik, merkez.z);
+            yay.transform.position = ZeminYuksekligi.Oturt(merkez, yukseklik);
             yay.transform.rotation = Quaternion.LookRotation(yon.normalized);
             Color icRenk = renk; icRenk.a = 0f;
             Color disRenk = renk; disRenk.a = 0.8f;
@@ -145,8 +145,8 @@ namespace Glowbite.Sunum
             float tepeYukseklik = Mathf.Max(pirpirKonum.y, hedefKonum.y) + 0.55f;
             Vector3 orta = Vector3.Lerp(pirpirKonum, hedefKonum, 0.48f);
             Vector3 kontrol = new Vector3(orta.x, tepeYukseklik, orta.z) + sol * (yanKavis * kavisYonu);
-            Vector3 bas = new Vector3(pirpirKonum.x, Mathf.Max(pirpirKonum.y, 1.05f), pirpirKonum.z);
-            Vector3 son = new Vector3(hedefKonum.x, Mathf.Max(hedefKonum.y, 0.42f), hedefKonum.z);
+            Vector3 bas = new Vector3(pirpirKonum.x, Mathf.Max(pirpirKonum.y, ZeminYuksekligi.Al(pirpirKonum.z) + 1.05f), pirpirKonum.z);
+            Vector3 son = new Vector3(hedefKonum.x, Mathf.Max(hedefKonum.y, ZeminYuksekligi.Al(hedefKonum.z) + 0.42f), hedefKonum.z);
 
             GameObject go = new GameObject(ad);
             go.transform.SetParent(EfektEbeveyni(), false);
@@ -229,7 +229,7 @@ namespace Glowbite.Sunum
 
                 float aci = (i / (float)adet) * Mathf.PI * 2f + Random.Range(-0.35f, 0.35f);
                 Vector3 hedef = konum + new Vector3(Mathf.Cos(aci), 0f, Mathf.Sin(aci)) * Random.Range(0.55f, 1.15f);
-                hedef.y = 0.08f;
+                hedef = ZeminYuksekligi.Oturt(hedef, 0.08f);
 
                 _aktifEfektler.Add(parca);
                 parca.transform.DOJump(hedef, Random.Range(0.45f, 0.85f), 1, 0.34f).SetEase(Ease.OutQuad);

@@ -34,8 +34,8 @@ namespace Glowbite.Sunum
                 }
                 g.Goruldu = true;
                 float oran = 1f - Mathf.Clamp01(a.Kalan / a.Sure);
-                Vector3 bas = new Vector3(a.Baslangic.X, 0f, a.Baslangic.Y);
-                Vector3 son = new Vector3(a.Hedef.X, 0f, a.Hedef.Y);
+                Vector3 bas = ZeminYuksekligi.Yer(a.Baslangic);
+                Vector3 son = ZeminYuksekligi.Yer(a.Hedef);
                 g.Nokta.Goster(son, sim.Sabitler.TukurenDamlaYaricap, oran, bas);
                 g.Govde.transform.position = Vector3.Lerp(bas, son, oran) + Vector3.up * (0.4f + YayYuksekligi * 4f * oran * (1f - oran));
             }
@@ -52,7 +52,7 @@ namespace Glowbite.Sunum
         public void Sicrama(Vector3 yer, float yaricap)
         {
             VfxHalka h = VfxHalka.Olustur("AsitSicrama", transform);
-            h.transform.position = new Vector3(yer.x, 0.14f, yer.z);
+            h.transform.position = ZeminYuksekligi.Oturt(yer, 0.14f);
             h.Ciz(yaricap * 0.3f, yaricap * 1.15f, 360f, Saydam(Asit, 0.3f), Saydam(Asit, 0.95f), Saydam(Asit, 0.2f));
             h.Oynat(0.35f, 0.25f);
         }

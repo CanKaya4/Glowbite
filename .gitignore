@@ -59,3 +59,7 @@ GlowbiteSanat/Ciktilar/
 GlowbiteSanat/Aktarim/
 GlowbiteSanat/Arac/
 GorselKanit/
+
+# Asset Store boceklerinden turetilen mesh (menu Glowbite/OrmanGecidi/1 yeniden uretir)
+Assets/Glowbite/OrmanGecidi/Meshes/OrmanBocekler.asset
+Assets/Glowbite/OrmanGecidi/Meshes/OrmanBocekler.asset.meta

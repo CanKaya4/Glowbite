@@ -17,6 +17,13 @@ Shader "Glowbite/GorselLabKitin"
         _EmissionMap ("Goz Maskesi", 2D) = "black" {}
         [HDR] _EmissionColor ("Maskedeki Goz", Color) = (0, 0, 0, 1)
         [HDR] _GozRenk ("Paletteki Goz", Color) = (2, 0.08, 0.55, 1)
+        // Sırttaki organik damar (OrmanGecidi). Güç 0 iken gövde vitrindekiyle aynıdır.
+        [NoScaleOffset] _DamarMap ("Damar Maskesi (r: damar, g: hale)", 2D) = "black" {}
+        [HDR] _DamarRenk ("Sakin Damar", Color) = (0.62, 0.20, 1.15, 1)
+        [HDR] _UyariRenk ("Hamle Uyarisi", Color) = (2, 0.10, 0.62, 1)
+        _DamarGuc ("Damar Gucu", Range(0, 2)) = 0
+        _Uyari ("Uyari (betik)", Range(0, 1)) = 0
+        _HitFlash ("Isabet Parlamasi (betik)", Range(0, 1)) = 0
         [Toggle] _PaletGozu ("Gozu Paletten Oku", Float) = 0
     }
 
@@ -33,6 +40,11 @@ Shader "Glowbite/GorselLabKitin"
             half4 _KenarRenk;
             half4 _EmissionColor;
             half4 _GozRenk;
+            half4 _DamarRenk;
+            half4 _UyariRenk;
+            half _DamarGuc;
+            half _Uyari;
+            half _HitFlash;
             half _DokuOrta;
             half _DokuPay;
             half _Yumusat;
@@ -60,6 +72,7 @@ Shader "Glowbite/GorselLabKitin"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
+            TEXTURE2D(_DamarMap); SAMPLER(sampler_DamarMap);
 
             struct Attributes
             {
@@ -113,10 +126,22 @@ Shader "Glowbite/GorselLabKitin"
                 half ters = max(1.0 - saturate(dot(n, v)), 0.0001);
                 renk += _KenarRenk.rgb * (pow(ters, 4.0) * smoothstep(-0.55, 0.25, n.y) * _KenarGuc);
 
+                // Damar: çekirdek ince ve parlak, çevresindeki kabuk içten ışık alır. Uyarıda mor, eflatun-kızıla döner.
+                half2 damar = SAMPLE_TEXTURE2D(_DamarMap, sampler_DamarMap, i.uv).rg * step(0.001, _DamarGuc);
+                half nefes = 0.88 + 0.12 * sin(_Time.y * 2.1 + dot(UNITY_MATRIX_M._m03_m23, float2(1.7, 2.3)) + i.positionWS.y * 5.0);
+                half atim = 0.86 + 0.14 * sin(_Time.y * 34.0);
+                half3 damarIsik = lerp(_DamarRenk.rgb * (_DamarGuc * nefes), _UyariRenk.rgb * (1.55 * atim), _Uyari);
+                renk = lerp(renk, damarIsik, damar.r * saturate(0.75 + 0.25 * _Uyari));
+                renk += damarIsik * (damar.g * (0.09 + 0.50 * _Uyari));
+                // Kabuk kenarı da ısınır: arkadan bakışta bile uyarı okunur.
+                renk += _UyariRenk.rgb * (_Uyari * _Uyari * pow(ters, 3.0) * 0.55);
+                renk = lerp(renk, half3(0.95, 1.00, 1.20), _HitFlash * 0.55);
+
                 half goz = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).r;
-                renk = lerp(renk, _EmissionColor.rgb, smoothstep(0.35, 0.75, goz));
+                half3 gozAna = lerp(_EmissionColor.rgb, _UyariRenk.rgb * 1.6, _Uyari), gozPalet = lerp(_GozRenk.rgb, _UyariRenk.rgb * 1.6, _Uyari);
+                renk = lerp(renk, gozAna, smoothstep(0.35, 0.75, goz));
                 half3 net = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
-                renk = lerp(renk, _GozRenk.rgb, smoothstep(0.42, 0.70, net.r - net.b) * _PaletGozu);
+                renk = lerp(renk, gozPalet, smoothstep(0.42, 0.70, net.r - net.b) * _PaletGozu);
                 renk = MixFog(renk, i.fogCoord);
                 return half4(clamp(renk, half3(0.0, 0.0, 0.0), half3(2.0, 2.0, 2.0)), 1.0);
             }

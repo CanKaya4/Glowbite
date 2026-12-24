@@ -59,6 +59,8 @@ namespace Glowbite.Sunum
             switch (o.Tur)
             {
                 case DalgaOlayTuru.AtesEdildi:
+                    // Yalın efekt dilinde atışı VurusIsiklari.Ark çizer.
+                    if (VurusIsiklari.Aktif != null) break;
                     Simsek(namlu, hedef + Vector3.up * 0.55f, SafranAcik, 0.15f);
                     break;
 
@@ -67,7 +69,7 @@ namespace Glowbite.Sunum
                     break;
 
                 case DalgaOlayTuru.KureSekti:
-                    Dalga(bas, 0.75f, 0.2f, Yaprak, 0.26f, 0.3f, 0.2f);
+                    if (VurusIsiklari.Aktif == null) Dalga(bas, 0.75f, 0.2f, Yaprak, 0.26f, 0.3f, 0.2f);
                     break;
 
                 case DalgaOlayTuru.SkilKullanildi:
@@ -96,11 +98,12 @@ namespace Glowbite.Sunum
             Vector3 y = Vector3.up * (ZeminY + 0.01f);
             Vector3 yan = Vector3.Cross(Vector3.up, fark.normalized) * (Skiller.HucumYariGenislik * 0.7f);
             float ucus = fark.magnitude / Skiller.HucumHizi;
-            IzEkle(bas + y, son + y, Saydam(Buz, 0.55f), Skiller.HucumYariGenislik * 1.6f, 0.55f, ucus, OkEgrisi, true);
+            bool yalin = VurusIsiklari.Aktif != null;
+            if (!yalin) IzEkle(bas + y, son + y, Saydam(Buz, 0.55f), Skiller.HucumYariGenislik * 1.6f, 0.55f, ucus, OkEgrisi, true);
             IzEkle(bas + yan + Vector3.up * 0.5f, son + yan * 0.4f + Vector3.up * 0.5f, Krem, 0.12f, 0.4f, ucus, OkEgrisi);
             IzEkle(bas - yan + Vector3.up * 0.5f, son - yan * 0.4f + Vector3.up * 0.5f, Krem, 0.12f, 0.4f, ucus, OkEgrisi);
-            IzEkle(bas + Vector3.up * 0.9f, son + Vector3.up * 0.9f, Buz, 0.34f, 0.42f, ucus, OkEgrisi);
-            Dalga(bas, 1.1f, 0.2f, Buz, 0.3f, 0.3f, 0.2f);
+            IzEkle(bas + Vector3.up * 0.9f, son + Vector3.up * 0.9f, Buz, yalin ? 0.16f : 0.34f, 0.42f, ucus, OkEgrisi);
+            if (!yalin) Dalga(bas, 1.1f, 0.2f, Buz, 0.3f, 0.3f, 0.2f);
         }
 
         // ---- Süren durum ----
@@ -144,7 +147,7 @@ namespace Glowbite.Sunum
                 g.Kok.gameObject.SetActive(false);
                 _kureler.RemoveAt(i);
                 _bosKureler.Push(g);
-                KureSondu?.Invoke(new Vector3(son.x, 0f, son.z));
+                KureSondu?.Invoke(ZeminYuksekligi.Oturt(son));
             }
         }
 

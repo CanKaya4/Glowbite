@@ -22,6 +22,10 @@ namespace Glowbite.Sunum
         [Tooltip("Sisin odak uzaklığından sonra başladığı ve bittiği yer")]
         [SerializeField] private Vector2 sisPayi = new Vector2(4f, 50f);
 
+        [Tooltip("Gölge menzilinin odak uzaklığından sonraki payı")]
+        [SerializeField] private float golgePayi = 26f;
+        [SerializeField, Range(0f, 1f)] private float sarsintiCarpani = 1f;
+
         [Header("Zemin Sınırı")]
         [SerializeField] private bool sinirKisitla = true;
         [SerializeField] private Vector2 zeminMinXZ = new Vector2(-17.8f, -25.8f);
@@ -39,7 +43,7 @@ namespace Glowbite.Sunum
         private Vector3 IleriYatay => Quaternion.Euler(0f, sapmaDerece, 0f) * Vector3.forward;
 
         // Hedef tam takip edilir: adil doğuşun "görüş dışı" hesabı (SavasSabitleri.Gorus*) buna dayanır.
-        private Vector3 OdakHedefi(Vector3 p) => new Vector3(p.x, 0.3f, p.z) + IleriYatay * odakZOfset;
+        private Vector3 OdakHedefi(Vector3 p) => ZeminYuksekligi.Oturt(p, 0.3f) + IleriYatay * odakZOfset;
 
         // Perspektifte ekranın üstü zeminde altından daha uzağa bakar. Odak o farkın yarısı kadar geri çekilir;
         // görünen zemin aralığı ortografik kameradaki gibi GorusIleri çevresinde ortalı kalır.
@@ -171,7 +175,7 @@ namespace Glowbite.Sunum
             RenderSettings.fogEndDistance = uzaklik + sisPayi.y;
             if (!Application.isPlaying || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
             if (_golgeOnceki < 0f) _golgeOnceki = urp.shadowDistance;
-            float menzil = uzaklik + 26f;
+            float menzil = uzaklik + golgePayi;
             if (!Mathf.Approximately(urp.shadowDistance, menzil)) urp.shadowDistance = menzil;
         }
 
@@ -196,7 +200,7 @@ namespace Glowbite.Sunum
                 () => _sarsintiOfset,
                 v => _sarsintiOfset = v,
                 sure,
-                siddet,
+                siddet * sarsintiCarpani,
                 18,
                 90f,
                 true).SetTarget(this).OnComplete(() => _sarsintiOfset = Vector3.zero);

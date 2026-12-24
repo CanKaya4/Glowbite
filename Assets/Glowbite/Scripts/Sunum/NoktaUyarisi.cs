@@ -29,11 +29,11 @@ namespace Glowbite.Sunum
         {
             _kok.SetActive(true);
             float nabiz = 0.5f + 0.5f * Mathf.Sin(Time.time * 14f);
-            _alan.transform.position = new Vector3(nokta.x, 0.06f, nokta.z);
+            _alan.transform.position = ZeminYuksekligi.Oturt(nokta, 0.06f);
             _alan.Ciz(yaricap * 0.82f, yaricap, 360f, Saydam(Mercan, 0.15f), Saydam(Mercan, 0.8f + 0.2f * nabiz), Saydam(Mercan, 0.55f));
-            _dolgu.transform.position = new Vector3(nokta.x, 0.07f, nokta.z);
+            _dolgu.transform.position = ZeminYuksekligi.Oturt(nokta, 0.07f);
             _dolgu.Ciz(0f, Mathf.Max(0.08f, yaricap * oran), 360f, Saydam(Safran, 0.3f), Saydam(Mercan, 0.4f), Saydam(Safran, 0.85f));
-            if (kaynak.HasValue) _gelis.Goster(new Vector3(kaynak.Value.x, 0.07f, kaynak.Value.z), new Vector3(nokta.x, 0.07f, nokta.z), oran);
+            if (kaynak.HasValue) _gelis.Goster(ZeminYuksekligi.Oturt(kaynak.Value, 0.07f), ZeminYuksekligi.Oturt(nokta, 0.07f), oran);
             else _gelis.Gizle();
         }
 

@@ -205,6 +205,25 @@ namespace Glowbite.Simulasyon
         /// <summary>Fener Parlaması sürerken koninin açısı (lanternFlash.arc).</summary>
         public float FenerGenisAci = 140f;
 
+        // Akıllı sürü: kurallar.json "swarm" (test kilitler). Yalnız SektorHaritasi.AkilliSuru haritalarında.
+        /// <summary>Uzaktan yaklaşırken doğrudan hattan en çok bu kadar sapılır.</summary>
+        public float SuruYanAci = 46f;
+        public float SuruYakin = 1.8f;
+        public float SuruUzak = 5f;
+        /// <summary>Hamlesi soğuyan böcek bu yarıçapın içinde oyuncunun çevresinde dolanır.</summary>
+        public float SuruBeklemeYaricapi = 2f;
+        /// <summary>Gövde yarıçapı ayrıca eklenir.</summary>
+        public float YakinHamleMenzil = 1.7f;
+        /// <summary>Uyarısız temas hasarının yerine geçen kısa gerilme; büyük hamlelerin 0,85 sn tabanı değişmez.</summary>
+        public float YakinHamleUyari = 0.35f;
+        public float YakinHamleUzunluk = 1.9f;
+        public float YakinHamleHizi = 9f;
+        public float YakinHamleSoguma = 1.3f;
+        public float YakinHamleToparlanma = 0.3f;
+        /// <summary>Aynı anda gerilen böcek sınırı ve iki gerilme arasındaki en az süre: uyarılar tek tek okunur.</summary>
+        public int YakinHamleEnCok = 3;
+        public float YakinHamleAraligi = 0.15f;
+
         // Kısa dokunma önceliği: kurallar.json "focus" (test kilitler).
         public float OncelikSuresi = 2f;
         public float OncelikDokunmaPayi = 0.9f;

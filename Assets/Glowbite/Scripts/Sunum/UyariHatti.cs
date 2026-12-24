@@ -49,8 +49,8 @@ namespace Glowbite.Sunum
 
             float oran = d.SaldiriHazirliyor ? 1f - Mathf.Clamp01(d.UyariKalan / Mathf.Max(0.1f, d.UyariSuresi)) : 1f;
             float nabiz = 0.5f + 0.5f * Mathf.Sin(Time.time * (d.SaldiriHazirliyor ? 14f : 4f));
-            Vector3 bas = new Vector3(d.HucumBaslangic.X, 0.07f, d.HucumBaslangic.Y);
-            Vector3 son = new Vector3(d.HedefNokta.X, 0.07f, d.HedefNokta.Y);
+            Vector3 bas = ZeminYuksekligi.Yer(d.HucumBaslangic, 0.07f);
+            Vector3 son = ZeminYuksekligi.Yer(d.HedefNokta, 0.07f);
             if (_ince)
             {
                 InceCiz(bas, son, oran, nabiz);
@@ -123,12 +123,27 @@ namespace Glowbite.Sunum
             return lr;
         }
 
+        private const int EgimNokta = 9;
+
+        /// <summary>Düzlükte iki nokta; kademeli haritada çizgi zeminin üstünden örneklenir.</summary>
+        internal static void ZeminiIzle(LineRenderer lr, Vector3 bas, Vector3 son)
+        {
+            float a = ZeminYuksekligi.Al(bas.z), b = ZeminYuksekligi.Al(son.z);
+            int nokta = Mathf.Approximately(a, b) ? 2 : EgimNokta;
+            if (lr.positionCount != nokta) lr.positionCount = nokta;
+            float ust = bas.y - a;
+            for (int i = 0; i < nokta; i++)
+            {
+                Vector3 p = Vector3.Lerp(bas, son, i / (nokta - 1f));
+                lr.SetPosition(i, ZeminYuksekligi.Oturt(p, ust));
+            }
+        }
+
         private static void Ciz(LineRenderer lr, Vector3 bas, Vector3 son, float genislik, Color renk, float saydamlik)
         {
             renk.a = saydamlik;
             lr.widthMultiplier = genislik;
-            lr.SetPosition(0, bas);
-            lr.SetPosition(1, son);
+            ZeminiIzle(lr, bas, son);
             lr.startColor = renk;
             lr.endColor = renk;
         }

@@ -212,7 +212,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
-                if (d == kim || !d.Hayatta || !d.SaldiriHazirliyor) continue;
+                if (d == kim || !d.Hayatta || !d.SaldiriHazirliyor || d.YakinHamle) continue;
                 if (d.Tur != DusmanTuru.Tukuren && d.Tur != DusmanTuru.Kazici) continue;
                 float diger = d.Tur == DusmanTuru.Tukuren ? d.UyariKalan + Sabitler.TukurenUcus : d.UyariKalan;
                 if (Math.Abs(diger - varis) < Sabitler.TehlikeAraligi) return false;

@@ -54,7 +54,7 @@ namespace Glowbite.Sunum
             if (_uyariKok == null) return;
 
             float nabiz = 0.5f + 0.5f * Mathf.Sin(Time.time * (d.SaldiriHazirliyor ? 14f : 4f));
-            _aura.transform.position = new Vector3(d.Konum.X, 0.04f, d.Konum.Y);
+            _aura.transform.position = ZeminYuksekligi.Yer(d.Konum, 0.04f);
             // Toparlanmada aura safrana döner: açık sırt, saldırma zamanı.
             Color aura = d.ToparlanmaKalan > 0f ? Safran : Mercan;
             _aura.gameObject.SetActive(true);
@@ -67,7 +67,7 @@ namespace Glowbite.Sunum
             _darbeDolgu.gameObject.SetActive(darbe);
             if (darbe)
             {
-                Vector3 merkez = new Vector3(d.HedefNokta.X, 0.06f, d.HedefNokta.Y);
+                Vector3 merkez = ZeminYuksekligi.Yer(d.HedefNokta, 0.06f);
                 _darbeAlani.transform.position = merkez;
                 _darbeDolgu.transform.position = merkez + Vector3.up * 0.01f;
                 _darbeAlani.Ciz(yaricap * 0.86f, yaricap, 360f, Saydam(Mercan, 0.16f), Saydam(Mercan, 0.95f), Saydam(Mercan, 0.6f));
@@ -89,7 +89,7 @@ namespace Glowbite.Sunum
             _cephe.gameObject.SetActive(uyari || yayilma);
             if (!uyari && !yayilma) return;
 
-            Vector3 merkez = new Vector3(d.HedefNokta.X, 0.06f, d.HedefNokta.Y);
+            Vector3 merkez = ZeminYuksekligi.Yer(d.HedefNokta, 0.06f);
             _disKenar.transform.position = merkez;
             _disKenar.Ciz(_disYaricap - 0.22f, _disYaricap, 360f, Saydam(Mercan, 0.2f), Saydam(Mercan, 1f), Saydam(Mercan, 0.8f));
             _cephe.transform.position = merkez + Vector3.up * 0.02f;

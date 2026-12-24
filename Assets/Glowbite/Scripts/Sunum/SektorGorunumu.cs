@@ -13,6 +13,8 @@ namespace Glowbite.Sunum
         [Header("Yer tutucular (mevcut modeller)")]
         [SerializeField] private GameObject geciciKasa;
         [SerializeField] private Material geciciKasaMat;
+        [Tooltip("Bakır borunun jeneratörden uca 3B yolu; boşsa hat zemindeki simülasyon yolundan çizilir")]
+        [SerializeField] private Vector3[] boruYolu;
 
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
         // Halka mesh'i köşe rengini doğrusal okur; çevrilmezse mercan soluk pembeye döner.
@@ -75,7 +77,7 @@ namespace Glowbite.Sunum
                 _yuvalar.Add(g);
             }
 
-            _hatlar = BakirHatGorunumu.Olustur(sim, _kok.transform);
+            _hatlar = BakirHatGorunumu.Olustur(sim, _kok.transform, boruYolu);
             _isaret = Halka("OncelikIsareti", _kok.transform, 0f);
             _isaret.gameObject.SetActive(false);
         }
@@ -153,7 +155,7 @@ namespace Glowbite.Sunum
             float r = (d != null ? d.Yaricap : sim.Sabitler.KasaGovdeYaricap) + 0.55f;
             float gecen = sim.Sabitler.OncelikSuresi - sim.OncelikKalan;
             r *= 1f + 0.5f * Mathf.Clamp01(1f - gecen / 0.16f);
-            _isaret.transform.position = new Vector3(p.X, 0.08f, p.Y);
+            _isaret.transform.position = ZeminYuksekligi.Yer(p, 0.08f);
             _isaret.transform.rotation = Quaternion.Euler(0f, Time.time * 140f, 0f);
             // Kalan süre halkanın açıklığından okunur.
             float aci = Mathf.Lerp(40f, 330f, sim.OncelikKalan / sim.Sabitler.OncelikSuresi);
@@ -162,11 +164,16 @@ namespace Glowbite.Sunum
 
         public void KasaPatladi(Vector3 yer, float yaricap)
         {
+            // Yalın efekt dilinde patlama alanını zemin çatlakları gösterir.
+            if (VurusIsiklari.Aktif != null) return;
             Dalga(yer, yaricap, Color.white, 0.2f, 0.9f);
             Dalga(yer, yaricap * 1.15f, SicakMercan, 0.36f, 0.93f);
         }
 
-        public void YuvadanCikti(Vector3 yer) => Dalga(yer, 1.15f, SicakMercan, 0.26f, 1f - NabizKalinlik / 1.15f);
+        public void YuvadanCikti(Vector3 yer)
+        {
+            if (VurusIsiklari.Aktif == null) Dalga(yer, 1.15f, SicakMercan, 0.26f, 1f - NabizKalinlik / 1.15f);
+        }
 
         /// <summary>Kabuk'un ön zırhı vuruşu kesti: vuruş yönünde kısa krem kalkan yayı.</summary>
         public void ZirhYayi(Vector3 merkez, Vector3 kaynak, float yayDerece)
@@ -185,7 +192,7 @@ namespace Glowbite.Sunum
         {
             if (_kok == null) return;
             VfxHalka h = Halka("Dalga", _kok.transform, 0f);
-            h.transform.position = new Vector3(yer.x, 0.14f, yer.z);
+            h.transform.position = ZeminYuksekligi.Oturt(yer, 0.14f);
             h.Ciz(yaricap * icOran, yaricap, 360f, Renk(renk, icOran > 0f ? 0f : 0.5f), Renk(renk, 0.95f), Renk(renk, 0.3f));
             h.Oynat(sure, 0.2f);
         }
@@ -194,7 +201,7 @@ namespace Glowbite.Sunum
         {
             Transform t = new GameObject(ad).transform;
             t.SetParent(_kok.transform, false);
-            t.position = new Vector3(p.X, 0f, p.Y);
+            t.position = ZeminYuksekligi.Yer(p);
             return t;
         }
 

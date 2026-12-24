@@ -17,7 +17,7 @@ namespace Glowbite.EditorAraclari
     /// İzole vitrin sahnesi <c>GorselLab.unity</c>'yi baştan kurar. Oyun sahnelerini ve oyun varlıklarını değiştirmez:
     /// savaş sahnesinden yalnız HUD kopyalanır (kaydedilmeden kapatılır), materyallerin kopyaları alınır.
     /// </summary>
-    public static class GorselLabKurucu
+    public static partial class GorselLabKurucu
     {
         private const string Sahne = "Assets/Glowbite/Scenes/GorselLab.unity";
         private const string Kok = "Assets/Glowbite/GorselLab/";
@@ -911,16 +911,21 @@ namespace Glowbite.EditorAraclari
         }
 
         // Hat taşa oturur ve yalnız dik açıyla döner: kaide, teras, yanak kademeleri, alt patika kenarı.
-        private static void BakirBoru(Transform ust)
+        private static Vector3[] BoruYolu()
         {
             const float x = -2.47f, t = Teras + 0.12f, a = 0.13f;
-            var yol = new[]
+            return new[]
             {
                 new Vector3(x, t, 8.2f), new Vector3(x, t, 5.56f), new Vector3(x, 2.125f, 5.56f), new Vector3(x, 2.125f, 4.37f),
                 new Vector3(x, 1.495f, 4.37f), new Vector3(x, 1.495f, 3.32f), new Vector3(x, 0.895f, 3.32f), new Vector3(x, 0.895f, 2.08f),
                 new Vector3(x, a, 2.08f), new Vector3(-1.95f, a, 2.08f), new Vector3(-1.95f, a, -2.3f), new Vector3(-2.7f, a, -2.3f),
                 new Vector3(-2.7f, a, -4.6f)
             };
+        }
+
+        private static void BakirBoru(Transform ust)
+        {
+            Vector3[] yol = BoruYolu();
             Parca(ust, "Boru", Boru("BakirBoru", yol, 0.07f, 8), _bakir, Vector3.zero, Quaternion.identity, Vector3.one);
             Mesh dirsek = MeshKaydet("Dirsek", Prizma(4, 0.122f, 0.122f, 0.172f));
             for (int i = 1; i < yol.Length; i++)
@@ -1015,20 +1020,22 @@ namespace Glowbite.EditorAraclari
         private static Material Kitin(string tur, bool pusuda)
         {
             var kaynak = AssetDatabase.LoadAssetAtPath<Material>("Assets/Glowbite/Materials/Dusman/Mat_" + tur + "_URP.mat");
-            return Mat("Kitin_" + tur + (pusuda ? "_Pusu" : ""), "Glowbite/GorselLabKitin", m =>
-            {
-                // Opsidyen lacivert / derin mor saten; renk yalnız gözde ve kabuk kenarında.
-                m.CopyPropertiesFromMaterial(kaynak);
-                m.SetColor("_KoyuRenk", Renk(0.035f, 0.040f, 0.095f));
-                m.SetColor("_BaseColor", Renk(0.105f, 0.085f, 0.205f));
-                m.SetFloat("_Smoothness", 0.3f);
-                m.SetFloat("_LosTaban", 0.08f);
-                m.SetColor("_KenarRenk", Renk(0.33f, 0.15f, 0.52f));
-                m.SetFloat("_KenarGuc", pusuda ? 0.45f : 0.75f);
-                Color goz = pusuda ? Renk(1.35f, 0.04f, 0.45f) : Renk(2.0f, 0.06f, 0.6f);
-                m.SetColor("_EmissionColor", goz);
-                m.SetColor("_GozRenk", goz);
-            });
+            return Mat("Kitin_" + tur + (pusuda ? "_Pusu" : ""), "Glowbite/GorselLabKitin", m => KitinAyarla(m, kaynak, pusuda));
+        }
+
+        private static void KitinAyarla(Material m, Material kaynak, bool pusuda)
+        {
+            // Opsidyen lacivert / derin mor saten; renk yalnız gözde ve kabuk kenarında.
+            m.CopyPropertiesFromMaterial(kaynak);
+            m.SetColor("_KoyuRenk", Renk(0.035f, 0.040f, 0.095f));
+            m.SetColor("_BaseColor", Renk(0.105f, 0.085f, 0.205f));
+            m.SetFloat("_Smoothness", 0.3f);
+            m.SetFloat("_LosTaban", 0.08f);
+            m.SetColor("_KenarRenk", Renk(0.33f, 0.15f, 0.52f));
+            m.SetFloat("_KenarGuc", pusuda ? 0.45f : 0.75f);
+            Color goz = pusuda ? Renk(1.35f, 0.04f, 0.45f) : Renk(2.0f, 0.06f, 0.6f);
+            m.SetColor("_EmissionColor", goz);
+            m.SetColor("_GozRenk", goz);
         }
 
         private static GameObject Bocek(Transform ust, string tur, Vector3 yer, Vector3 bakis, float olcek, bool pusuda, string klip, float an01)

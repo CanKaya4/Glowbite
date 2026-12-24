@@ -240,7 +240,8 @@ namespace Glowbite.Simulasyon
             for (int k = 0; k < toplam; k++)
             {
                 BocekYuvasi y = YuvaBul(k);
-                if (k == kacinilan || (y != null && (y.Mesgul || tur == DusmanTuru.Tokmak))) continue;
+                if (k == kacinilan || (y != null && (y.Mesgul || tur == DusmanTuru.Tokmak && !GirislerOrtulu))) continue;
+                if (tur == DusmanTuru.Tokmak && y == null && Harita != null && k >= Harita.TokmakGirisAdedi) continue;
                 if (GuvenliMi(CikisNoktasi(k, 0, tur), tur, y != null)) _kaynakAday.Add(k);
             }
             // Kuşatma yuvalardan akar; güvenli yuva kalmadıysa kenar girişleri devreye girer.
@@ -260,6 +261,8 @@ namespace Glowbite.Simulasyon
             }
             return _kaynakAday[Math.Min(secenek - 1, (int)(Rnd01() * secenek))];
         }
+
+        private bool GirislerOrtulu => Harita != null && Harita.GirislerOrtulu;
 
         private BocekYuvasi YuvaBul(int kaynak) => kaynak >= _girisler.Count ? Yuvalar[kaynak - _girisler.Count] : null;
 
@@ -287,6 +290,8 @@ namespace Glowbite.Simulasyon
             float gereken = TurHizi(tur) * AktifBolum.HizCarpani * Sabitler.TepkiPayi + TurYaricapi(tur) + Sabitler.OyuncuYaricap;
             if (mesafe < gereken) return false;
             if (yuva) return mesafe >= Sabitler.YuvaMinMesafe;
+            // Harita ekrana sığıyorsa giriş, fenerin erişemediği siste örtülüdür.
+            if (GirislerOrtulu) return mesafe >= Sabitler.FenerMenzil;
             return Harita == null || !GorusIcinde(yer, TurYaricapi(tur) + Sabitler.GorusPayi);
         }
 

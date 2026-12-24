@@ -15,6 +15,10 @@ namespace Glowbite.Sunum
         [SerializeField] private Material koniMat;
         [Tooltip("Koninin içinde en çok 12 altın toz tanesi")]
         [SerializeField] private ParticleSystem toz;
+        [Tooltip("Işığın fener yönüne yetişme süresi (sn)")]
+        [SerializeField, Range(0.05f, 0.14f)] private float donusSuresi = 0.075f;
+        [Tooltip("0: ani dönüşte ışık gecikme sınırına hemen atlar. Doluysa oraya en çok bu hızla (derece/sn) döner")]
+        [SerializeField] private float enCokDonusHizi;
 
         // Spot, Mira'nın arkasından ve üstünden bakar: yakın zemin yanmaz, ışık lekesi koninin içine oturur.
         private const float SpotGeri = 3f, SpotYukseklik = 5f, SpotOdak = 4.2f;
@@ -23,7 +27,7 @@ namespace Glowbite.Sunum
         private const float SpotIcOran = 0.22f;
         // İlk şerit yerdeki yelpaze, ikincisi kapalı hacim konisidir.
         private const int Dilim = 32, Boy = 10, Katman = 2;
-        private const float DonusSuresi = 0.075f, EnCokGecikme = 24f;
+        private const float EnCokGecikme = 24f, YokusBakisi = 4.5f;
         private const float Nefes = 0.05f;
         private const float AcilmaHizi = 900f, KapanmaHizi = 260f;
 
@@ -32,6 +36,10 @@ namespace Glowbite.Sunum
         private static readonly int GucId = Shader.PropertyToID("_Guc");
         private static readonly int FenerYerId = Shader.PropertyToID("_GBFenerYer");
         private static readonly int FenerYonId = Shader.PropertyToID("_GBFenerYon");
+
+        // Kademeli harita: ışığın düştüğü yer Mira'nın bastığı zemine göre ölçülür.
+        private static readonly int TabanId = Shader.PropertyToID("_GBFenerTaban");
+        private float _yokus;
 
         private Mesh _mesh;
         private Material _mat;
@@ -101,8 +109,8 @@ namespace Glowbite.Sunum
                 _kapanMat.SetFloat(YariAciId, sim.KapanAcisi * 0.5f * Mathf.Deg2Rad);
                 _kapanMat.SetFloat(MenzilId, sim.FenerMenzili);
             }
-            _kapan.transform.SetPositionAndRotation(new Vector3(sim.KapanMerkez.X, 0.01f, sim.KapanMerkez.Y),
-                Quaternion.LookRotation(new Vector3(sim.KapanYon.X, 0f, sim.KapanYon.Y), Vector3.up));
+            _kapan.transform.SetPositionAndRotation(ZeminYuksekligi.Yer(sim.KapanMerkez, 0.01f),
+                Quaternion.LookRotation(new Vector3(sim.KapanYon.X, 0f, sim.KapanYon.Y), Vector3.up) * Quaternion.Euler(Yokus(sim.KapanMerkez.Y, sim.KapanYon.Y), 0f, 0f));
             // Her yarım saniyelik çarpmada alan kısa bir an kabarır.
             float nabiz = OyuncuProfili.AzHareket ? 0f : 0.35f * Mathf.Abs(Mathf.Cos(sim.SkilKalan * Mathf.PI / Skiller.KapanVurusAraligi));
             _kapanMat.SetFloat(GucId, _kapanGuc * (1f + nabiz));
@@ -116,8 +124,13 @@ namespace Glowbite.Sunum
             _parlama = Mathf.MoveTowards(_parlama, 0f, dt / Mathf.Max(0.1f, sim.AktifSkil.Sure));
             _nefes += dt;
 
-            transform.SetPositionAndRotation(new Vector3(sim.OyuncuKonum.X, 0f, sim.OyuncuKonum.Y),
-                Quaternion.Euler(0f, YonIzle(Mathf.Atan2(sim.FenerYon.X, sim.FenerYon.Y) * Mathf.Rad2Deg, ilk, dt), 0f));
+            Quaternion yatay = Quaternion.Euler(0f, YonIzle(Mathf.Atan2(sim.FenerYon.X, sim.FenerYon.Y) * Mathf.Rad2Deg, ilk, dt), 0f);
+            Vector3 ileri = yatay * Vector3.forward;
+            float yokus = Yokus(sim.OyuncuKonum.Y, ileri.z);
+            _yokus = ilk ? yokus : Mathf.Lerp(_yokus, yokus, 1f - Mathf.Exp(-9f * dt));
+            Vector3 yer = ZeminYuksekligi.Yer(sim.OyuncuKonum);
+            transform.SetPositionAndRotation(yer, yatay * Quaternion.Euler(_yokus, 0f, 0f));
+            Shader.SetGlobalFloat(TabanId, yer.y);
 
             // Az hareket ayarında parlama yumuşar, nefes kapanır.
             bool sakin = OyuncuProfili.AzHareket;
@@ -128,7 +141,6 @@ namespace Glowbite.Sunum
             float guc = alev * (1f + 0.9f * parlama);
             _mat.SetFloat(GucId, guc);
             Shader.SetGlobalVector(FenerYerId, new Vector4(sim.OyuncuKonum.X, sim.OyuncuKonum.Y, sim.FenerMenzili, guc));
-            Vector3 ileri = transform.forward;
             Shader.SetGlobalVector(FenerYonId, new Vector4(ileri.x, ileri.z, _aci * 0.5f * Mathf.Deg2Rad, 0f));
             TozAyarla(!sakin);
 
@@ -141,14 +153,23 @@ namespace Glowbite.Sunum
             spot.intensity = _spotSiddet * alev * (1f + 0.7f * parlama);
         }
 
+        // Hüzme merdivene saplanmaz: baktığı yöndeki zemin kadar kalkar veya iner.
+        private static float Yokus(float z, float yonZ) => ZeminYuksekligi.Duz ? 0f
+            : -Mathf.Atan2(ZeminYuksekligi.Al(z + yonZ * YokusBakisi) - ZeminYuksekligi.Al(z), YokusBakisi) * Mathf.Rad2Deg;
+
         // Sönümlü takip: sert yön kırılmaz. Ani dönüşte gecikme tavana takılır, ışık vurulan yönü hemen yakalar.
         private float YonIzle(float hedef, bool aninda, float dt)
         {
             if (aninda) { _yonHizi = 0f; return _yon = hedef; }
             if (dt <= 0f) return _yon;
-            _yon = Mathf.SmoothDampAngle(_yon, hedef, ref _yonHizi, DonusSuresi, Mathf.Infinity, dt);
+            float onceki = _yon;
+            _yon = Mathf.SmoothDampAngle(_yon, hedef, ref _yonHizi, donusSuresi, Mathf.Infinity, dt);
             float fark = Mathf.DeltaAngle(hedef, _yon);
-            if (Mathf.Abs(fark) > EnCokGecikme) _yon = hedef + Mathf.Sign(fark) * EnCokGecikme;
+            if (Mathf.Abs(fark) > EnCokGecikme)
+            {
+                float sinir = hedef + Mathf.Sign(fark) * EnCokGecikme;
+                _yon = enCokDonusHizi > 0f ? Mathf.MoveTowardsAngle(onceki, sinir, enCokDonusHizi * dt) : sinir;
+            }
             return _yon;
         }
 
@@ -160,7 +181,11 @@ namespace Glowbite.Sunum
         }
 
         // Zemin shader'ı değeri geneldir: sahne kapanınca koni yerde asılı kalmaz.
-        private void OnDisable() => Shader.SetGlobalVector(FenerYerId, Vector4.zero);
+        private void OnDisable()
+        {
+            Shader.SetGlobalVector(FenerYerId, Vector4.zero);
+            Shader.SetGlobalFloat(TabanId, 0f);
+        }
 
         /// <summary>Sahne kurucu ve Awake aynı yerleşimi kullanır.</summary>
         public static void SpotYerlestir(Transform t)

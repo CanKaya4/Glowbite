@@ -6,7 +6,7 @@ namespace Glowbite.Simulasyon
     /// Bir sektörün saf yerleşim verisi. Simülasyon ve sahne kurucu aynı nesneyi okur;
     /// Fide Tezgâhı sayıları TasarimVerisi/fide_tezgahi.json ile aynıdır (test kilitler).
     /// </summary>
-    public sealed class SektorHaritasi
+    public sealed partial class SektorHaritasi
     {
         public string Ad = "";
         public float YariGenislik;
@@ -28,6 +28,17 @@ namespace Glowbite.Simulasyon
         public int KusatmaDalgasi;
         /// <summary>Bölüm dalga sayısına eklenen ilk durak (1-5).</summary>
         public int EkDalga;
+
+        /// <summary>Böcekler yandan açılır ve temas yerine uyarılı kısa hamleyle vurur.</summary>
+        public bool AkilliSuru;
+        /// <summary>Harita ekrana sığar: girişler görüş dışı aranmaz, sisin örttüğü uzaklıkta kullanılır.</summary>
+        public bool GirislerOrtulu;
+        /// <summary>Tokmak yalnız listenin başındaki bu kadar girişe sığar.</summary>
+        public int TokmakGirisAdedi = int.MaxValue;
+        /// <summary>Jeneratör kaidesi Engeller içindedir; konumu oradan itilmez.</summary>
+        public bool JeneratorGovdesiEngel;
+        /// <summary>Kuşatmayı başlatan uzaklık; 0 ise genel değer.</summary>
+        public float JeneratorErisim;
 
         public const int FideEkDalga = 5;
 

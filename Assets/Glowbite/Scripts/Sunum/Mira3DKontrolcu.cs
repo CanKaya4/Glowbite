@@ -16,6 +16,10 @@ namespace Glowbite.Sunum
         [SerializeField] private Transform fenerIsikNoktasi;
         [SerializeField] private Transform temasGolgesi;
 
+        [Header("Akıcı hareket (0: kapalı, gövde simülasyona kilitli)")]
+        [Tooltip("Kalkış ve duruşta gövdenin simülasyon noktasına yetişme süresi. Vuruş yeri değişmez.")]
+        [SerializeField, Range(0f, 0.1f)] private float ivmeSuresi;
+
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int HammerHash = Animator.StringToHash("Hammer");
         private static readonly int TwinStrikeHash = Animator.StringToHash("TwinStrike");
@@ -88,6 +92,14 @@ namespace Glowbite.Sunum
         private float _savurma = -1f, _tepme = -1f, _sarsilma = -1f;
         private bool _hareketli;
 
+        private const float EnCokKayma = 0.22f, AkiciEnCokEgim = 12f, IvmeEgimi = 7f, DonusYatma = 5f;
+        private const float AdimZiplama = 0.035f, AdimYalpa = 1.7f, AdimSikligi = 2.35f;
+        private Vector3 _hizi, _simHiz;
+        private Vector2 _ivmeEgim;
+        private float _donusYatma, _oncekiAci, _adim, _tutma;
+        private Quaternion _golgeHam = Quaternion.identity;
+        private bool Akici => ivmeSuresi > 0f;
+
         private Vector3 _yon = Vector3.forward;
         private bool _aktifCekicIkiz;
         private Vector4[] _poz = TekSavurma;
@@ -99,6 +111,7 @@ namespace Glowbite.Sunum
         private void Awake()
         {
             PivotKur();
+            if (temasGolgesi != null) _golgeHam = Quaternion.Inverse(transform.rotation) * temasGolgesi.rotation;
             Transform solEl = null, sagEl = null;
             foreach (Transform t in GetComponentsInChildren<Transform>(true))
             {
@@ -293,6 +306,11 @@ namespace Glowbite.Sunum
             _bacakAcisi = 0f;
             _kosuYonu = 1f;
             _savurma = _tepme = _sarsilma = -1f;
+            _hizi = _simHiz = Vector3.zero;
+            _ivmeEgim = Vector2.zero;
+            _donusYatma = _oncekiAci = _adim = 0f;
+            if (_tutma > 0f && animator != null) animator.speed = 1f;
+            _tutma = 0f;
             _hareketli = false;
             if (animator != null && animator.isActiveAndEnabled)
             {
@@ -312,7 +330,7 @@ namespace Glowbite.Sunum
 
         public void Guncelle(SimVektor2 konum, SimVektor2 hiz, SimVektor2 bakis, bool nisanda, float dt)
         {
-            transform.position = new Vector3(konum.X, 0f, konum.Y);
+            KonumYaz(ZeminYuksekligi.Yer(konum), hiz, dt);
             YonuGuncelle(hiz, bakis, nisanda, dt);
 
             if (animator != null && animator.isActiveAndEnabled)
@@ -327,13 +345,12 @@ namespace Glowbite.Sunum
                     animator.CrossFadeInFixedTime(LocomotionHash, 0.08f, 0);
                 _hareketli = hareketli;
             }
-            _hizHedef = new Vector2(hiz.X, hiz.Y) / 4.6f;
+            _hizHedef = Akici ? new Vector2(_hizi.x, _hizi.z) / 4.6f : new Vector2(hiz.X, hiz.Y) / 4.6f;
 
             if (temasGolgesi != null)
             {
-                Vector3 gp = transform.position;
-                gp.y = 0.02f;
-                temasGolgesi.position = gp;
+                temasGolgesi.position = ZeminYuksekligi.Oturt(transform.position, ZeminYuksekligi.GolgePayi);
+                if (!ZeminYuksekligi.Duz) temasGolgesi.rotation = ZeminYuksekligi.Egim(transform.position.z) * transform.rotation * _golgeHam;
             }
 
             Vector3 fp = fenerIsikNoktasi != null ? fenerIsikNoktasi.position : transform.position + Vector3.up * 1.1f;
@@ -341,6 +358,30 @@ namespace Glowbite.Sunum
         }
 
         private Vector2 _hizHedef;
+
+        // Kalkış ve duruş yumuşar; gövde simülasyon noktasından en çok EnCokKayma ayrılır.
+        private void KonumYaz(Vector3 hedef, SimVektor2 hiz, float dt)
+        {
+            _simHiz = new Vector3(hiz.X, 0f, hiz.Y);
+            if (!Akici || dt <= 0f || (hedef - transform.position).sqrMagnitude > 4f)
+            {
+                transform.position = hedef;
+                _hizi = _simHiz;
+                return;
+            }
+            Vector3 p = Vector3.SmoothDamp(transform.position, hedef, ref _hizi, ivmeSuresi, Mathf.Infinity, dt);
+            Vector3 fark = p - hedef;
+            fark.y = 0f;
+            transform.position = ZeminYuksekligi.Oturt(hedef + Vector3.ClampMagnitude(fark, EnCokKayma));
+        }
+
+        /// <summary>Kritik ve öldürücü vuruşta yerel duraklama: yalnız Mira'nın pozu donar, zaman ve hareket akar.</summary>
+        public void Tut(float sure)
+        {
+            if (!Akici || animator == null || !animator.isActiveAndEnabled) return;
+            _tutma = Mathf.Max(_tutma, sure);
+            animator.speed = 0f;
+        }
 
         // Nişandayken hedefe, yürürken gidilen yöne döner; dururken son yönünü korur.
         private void YonuGuncelle(SimVektor2 hiz, SimVektor2 bakis, bool nisanda, float dt)
@@ -352,8 +393,11 @@ namespace Glowbite.Sunum
             if (nisanda && BakisGecerli(bakis)) _hedefAci = Mathf.Atan2(bakis.X, bakis.Y) * Mathf.Rad2Deg;
             else if (yuruyor && _nisanBekle <= 0f) _hedefAci = Mathf.Atan2(hiz.X, hiz.Y) * Mathf.Rad2Deg;
 
+            // Akıcı gövde fener konisinden geri kalmaz: hedef düştüyse beklemeden gidilen yöne, büyük açıda daha hızlı döner.
+            if (Akici && !nisanda && yuruyor) _hedefAci = Mathf.Atan2(hiz.X, hiz.Y) * Mathf.Rad2Deg;
             float adim = (nisanda ? NisanDonusHizi : YuruyusDonusHizi) * dt;
             float fark = Mathf.DeltaAngle(_aci, _hedefAci);
+            if (Akici) adim *= Mathf.Lerp(0.85f, 1.9f, Mathf.InverseLerp(20f, 110f, Mathf.Abs(fark)));
             // Tam arkaya dönüşte iki yan eşittir: önceki dönüşün tersi seçilir ki ardışık dönüşler tura birikmesin.
             if (Mathf.Abs(fark) > 170f)
             {
@@ -401,6 +445,12 @@ namespace Glowbite.Sunum
         {
             if (_pivot == null) return;
             float dt = Mathf.Min(Time.deltaTime, 0.033f);
+            if (_tutma > 0f)
+            {
+                _tutma -= Time.deltaTime;
+                if (_tutma > 0f) { KalcaDondur(); return; }
+                if (animator != null) animator.speed = 1f;
+            }
 
             // Yerel eğilme: x öne, y yana. Taşma yok; dururken tam sıfıra oturur.
             Vector3 yerel = Quaternion.Inverse(transform.rotation) * new Vector3(_hizHedef.x, 0f, _hizHedef.y);
@@ -413,14 +463,37 @@ namespace Glowbite.Sunum
             float egilmeX = _egim.x + savurma.z;
             if (_tepme >= 0f) egilmeX -= 5f * Sonum(_tepme / GeriTepmeSuresi);
             if (_sarsilma >= 0f) egilmeX -= 7f * Sonum(_sarsilma / SarsilmaSuresi);
-            egilmeX = Mathf.Clamp(egilmeX, -EnCokEgim, EnCokEgim);
-            _pivot.localRotation = Quaternion.Euler(egilmeX, savurma.y, -_egim.y);
-            _pivot.localPosition = Vector3.forward * savurma.w;
+            float yanEgim = -_egim.y, zipla = 0f;
+            if (Akici) AkiciPoz(dt, ref egilmeX, ref yanEgim, out zipla);
+            float sinir = Akici ? AkiciEnCokEgim : EnCokEgim;
+            egilmeX = Mathf.Clamp(egilmeX, -sinir, sinir);
+            _pivot.localRotation = Quaternion.Euler(egilmeX, savurma.y, yanEgim);
+            _pivot.localPosition = Vector3.forward * savurma.w + Vector3.up * zipla;
 
             KalcaDondur();
             Ilerlet(ref _savurma, dt, poz[poz.Length - 1].x);
             Ilerlet(ref _tepme, dt, GeriTepmeSuresi);
             Ilerlet(ref _sarsilma, dt, SarsilmaSuresi);
+        }
+
+        // Kalkarken öne, dururken geriye; dönüşte içe yatar; adımla birlikte hafif yaylanır.
+        private void AkiciPoz(float dt, ref float one, ref float yana, out float zipla)
+        {
+            float az = OyuncuProfili.AzHareket ? 0.4f : 1f;
+            Vector3 ivme = Quaternion.Inverse(transform.rotation) * (_simHiz - _hizi) / 4.6f;
+            _ivmeEgim = Vector2.Lerp(_ivmeEgim, Vector2.ClampMagnitude(new Vector2(ivme.z, ivme.x), 1f) * IvmeEgimi, 1f - Mathf.Exp(-18f * dt));
+            float donusHizi = dt > 0.0001f ? Mathf.DeltaAngle(_oncekiAci, _aci) / dt : 0f;
+            _oncekiAci = _aci;
+            _donusYatma = Mathf.Lerp(_donusYatma, Mathf.Clamp(donusHizi / 420f, -1f, 1f) * DonusYatma, 1f - Mathf.Exp(-10f * dt));
+
+            float hiz = Mathf.Clamp01(new Vector2(_hizi.x, _hizi.z).magnitude / 4.6f);
+            _adim = Mathf.Repeat(_adim + AdimSikligi * hiz * dt, 1f);
+            float s = Mathf.Sin(_adim * Mathf.PI * 2f);
+            zipla = s * s * AdimZiplama * hiz * az;
+            // Merdiven çıkarken gövde yokuşa yaslanır.
+            float yokus = ZeminYuksekligi.Duz ? 0f : (ZeminYuksekligi.Al(transform.position.z + _hizi.z * 0.12f) - ZeminYuksekligi.Al(transform.position.z)) * 22f;
+            one += (_ivmeEgim.x + yokus) * az;
+            yana += (s * AdimYalpa * hiz - _ivmeEgim.y - _donusYatma) * az;
         }
 
         // Yana koşuda yalnız bacaklar gidiş yönüne döner, gövde düz kalır. Animator bu kare kemiği yazmadıysa

@@ -51,6 +51,8 @@ Shader "Glowbite/GorselLabMat"
         // GorselLabSahne yazar. Sis: x derinlik başlangıcı (z), y yan başlangıcı (|x|), z yoğunluk.
         float4 _GBDerinSis;
         half4 _GBDerinRenk;
+        // Kademeli haritada Mira'nın bastığı zeminin yüksekliği (FenerGorunumu yazar); vitrinde 0.
+        float _GBFenerTaban;
         struct Attributes
         {
             float4 positionOS : POSITION;
@@ -136,7 +138,7 @@ Shader "Glowbite/GorselLabMat"
                 float2 d = _GBFenerYer.xy - i.positionWS.xz;
                 half3 l = normalize(half3(d.x, 1.9, d.y));
                 half lamb = saturate(dot(n, l)) * 0.85 + 0.15;
-                half boy = 1.0 - smoothstep(1.1, 2.8, i.positionWS.y);
+                half boy = 1.0 - smoothstep(1.1, 2.8, i.positionWS.y - _GBFenerTaban);
                 half f = Koni(i.positionWS.xz) * boy * lamb * _FenerPay;
                 half gri = dot(albedo, half3(0.2126, 0.7152, 0.0722));
                 // Hüzme içinde gece mavisi geri çekilir: altın, mavinin üstüne binip çamurlaşmaz.

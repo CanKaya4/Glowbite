@@ -157,6 +157,10 @@ namespace Glowbite.Simulasyon
         public float KokKalan;
         /// <summary>Tohum küresinin hafif yavaşlatması.</summary>
         public float TohumYavasKalan;
+
+        /// <summary>Akıllı sürünün kısa hamlesi: önce gerilme (SaldiriHazirliyor), sonra koşu (Hucumda).</summary>
+        public bool YakinHamle;
+        public float YakinSoguma;
     }
 
     public sealed class XpKristali
@@ -236,7 +240,10 @@ namespace Glowbite.Simulasyon
         KureFirlatildi = 61,
         KureSekti = 62,
         /// <summary>Deger: kombodaki sıra (1..3), Kritik: itici son yumruk.</summary>
-        YumrukAtildi = 63
+        YumrukAtildi = 63,
+        /// <summary>Kısa hamle için gerilme başladı. Deger: uyarı (ms).</summary>
+        YakinHamleHazirlandi = 64,
+        YakinHamleBasladi = 65
     }
 
     public readonly struct DalgaOlayi
@@ -529,7 +536,9 @@ namespace Glowbite.Simulasyon
             JeneratorTamamlandi = false;
             KaynaklariKur();
             KasalariKur();
-            JeneratorKonum = EngellerdenCikar(Harita != null ? Harita.Jenerator : new SimVektor2(Sabitler.JeneratorX, Sabitler.JeneratorY), 0.5f);
+            JeneratorKonum = Harita != null && Harita.JeneratorGovdesiEngel ? Harita.Jenerator
+                : EngellerdenCikar(Harita != null ? Harita.Jenerator : new SimVektor2(Sabitler.JeneratorX, Sabitler.JeneratorY), 0.5f);
+            _yakinHamleAraligi = 0f;
             _nisanYon = SimVektor2.Ileri;
             _nisanKalan = 0f;
             OdulAlindi = false;
@@ -663,6 +672,7 @@ namespace Glowbite.Simulasyon
             if (_yaySoguma > 0f) _yaySoguma = Math.Max(0f, _yaySoguma - dt);
             if (_igneSadakat > 0f) _igneSadakat -= dt;
             if (_nisanKalan > 0f) _nisanKalan = Math.Max(0f, _nisanKalan - dt);
+            if (_yakinHamleAraligi > 0f) _yakinHamleAraligi -= dt;
 
             if (niyet.Buyukluk > 0f && niyet.Yon.UzunlukKare > 1e-6f)
             {
@@ -755,6 +765,7 @@ namespace Glowbite.Simulasyon
                 }
 
                 if (OzelDusmanIlerlet(d, dt, yon, mesafe, itiliyor, olaylar)) continue;
+                if (AkilliSuru && YakinHamleIlerlet(d, dt, yon, mesafe, itiliyor, olaylar)) continue;
 
                 if (d.SaldiriHazirliyor)
                 {
@@ -807,13 +818,13 @@ namespace Glowbite.Simulasyon
                     continue;
                 }
 
-                SimVektor2 gidis = GidisYonu(d, yon);
+                SimVektor2 gidis = GidisYonu(d, yon, mesafe);
                 // Kabuk ağır döner: çevresinde dolaşan oyuncu veya Pırpır sırtını yakalar.
                 d.BakinisYon = d.Tur == DusmanTuru.Kabuk ? YoneDon(d.BakinisYon, gidis, Sabitler.KabukDonusDerece * dt) : gidis;
                 if (itiliyor) continue;
                 if (d.Hiz > 0f) d.Konum = EngellerdenCikar(d.Konum + (gidis * (d.Hiz * YavaslatmaCarpani(d)) + Ayrilma(d)) * dt, d.Yaricap);
 
-                if (mesafe < Sabitler.OyuncuYaricap + d.Yaricap)
+                if (mesafe < Sabitler.OyuncuYaricap + d.Yaricap && TemasHasariVar(d))
                 {
                     OyuncuyaHasarVer(d.TemasHasari, d.Konum, olaylar);
                 }
@@ -1079,9 +1090,9 @@ namespace Glowbite.Simulasyon
         }
 
         // Görüş açıksa doğrudan oyuncuya, değilse engellerin çevresinden dolanan akışa göre.
-        private SimVektor2 GidisYonu(DusmanVarligi d, SimVektor2 yon)
+        private SimVektor2 GidisYonu(DusmanVarligi d, SimVektor2 yon, float mesafe)
         {
-            if (Engeller.Count == 0 || HatAcik(d.Konum, OyuncuKonum, d.Yaricap)) return yon;
+            if (Engeller.Count == 0 || HatAcik(d.Konum, OyuncuKonum, d.Yaricap)) return AkilliSuru ? KusatmaYonu(d, yon, mesafe) : yon;
             return _akis.YonBul(d.Konum, out SimVektor2 akis) ? akis : yon;
         }
 
@@ -1135,6 +1146,7 @@ namespace Glowbite.Simulasyon
 
         private void HucumIlerlet(DusmanVarligi d, float dt, List<DalgaOlayi> olaylar)
         {
+            if (d.YakinHamle) { YakinHamleKos(d, dt, olaylar); return; }
             d.ItmeKalan = 0f;
             d.HucumGecen += dt;
             float t = Math.Min(1f, d.HucumGecen / d.HucumSuresi);
@@ -1361,6 +1373,8 @@ namespace Glowbite.Simulasyon
         private void DusmanaHasarVer(DusmanVarligi d, int hamHasar, SimVektor2 kaynak, bool kritik, List<DalgaOlayi> olaylar, float itme = -1f, bool zirhiDeler = false)
         {
             if (!d.Hayatta || d.Gomulu) return;
+            // Ağır darbe gerilmiş böceğin kısa hamlesini bozar.
+            if (d.YakinHamle && d.SaldiriHazirliyor && itme >= Sabitler.CekicItme) HamleyiBoz(d);
             SimVektor2 itmeYonu = (d.Konum - kaynak).Normalize();
             if (d.Hiz > 0f && itme != 0f && itmeYonu.UzunlukKare > 0.5f)
             {
