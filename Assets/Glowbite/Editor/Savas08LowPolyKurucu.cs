@@ -36,12 +36,8 @@ namespace Glowbite.Editor
 
             KarakterMateryalleri();
             Savas06CamSeraKurucu.ZeminVeIsikYenile();
-            GameObject atmosfer = GameObject.Find("Katman_Atmosfer");
-            foreach (string ad in new[] { "Havuz_Jenerator", "Merkez_Jenerator" })
-            {
-                Transform t = atmosfer != null ? atmosfer.transform.Find(ad) : null;
-                if (t != null) Object.DestroyImmediate(t.gameObject);
-            }
+            Savas06CamSeraKurucu.DekorYenile();
+            Savas06AtmosferKurucu.TozKur();
             var merkez = AssetDatabase.LoadAssetAtPath<Material>(SavasMat + "MatSavas06_ZeminIsikMerkez.mat");
             merkez.SetColor("_BaseColor", Savas06AtmosferKurucu.MerkezRenk);
             EditorUtility.SetDirty(merkez);
@@ -123,6 +119,7 @@ namespace Glowbite.Editor
             m.SetFloat("_DokuOrta", 0.12f);
             m.SetFloat("_Smoothness", Puruzsuz);
             m.SetFloat("_LosTaban", 0.06f);
+            m.SetFloat("_Saten", 0f);
             m.SetColor("_EmissionColor", Color.black);
             m.SetFloat("_SicakEsik", 0f);
             m.SetFloat("_AlphaClip", 0f);

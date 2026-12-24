@@ -19,7 +19,7 @@ namespace Glowbite.Sunum
         {
             public SkilTuru tur;
             public Sprite ikon;
-            [Tooltip("Dolan halka ve parıltı: sınıfın vurgu rengi.")]
+            [Tooltip("Yalnız cam diskin içindeki hafif ışık: sınıfın vurgu rengi.")]
             public Color renk;
         }
 
@@ -27,7 +27,7 @@ namespace Glowbite.Sunum
         [SerializeField] private Image ikon;
         [Tooltip("Filled / Radial 360: bekleme boyunca saat yönünde açılan karartma.")]
         [SerializeField] private Image karartma;
-        [Tooltip("Filled / Radial 360: dolan safran halka.")]
+        [Tooltip("Filled / Radial 360: bekleme boyunca tamamlanan pirinç yay; her sınıfta aynı renktir.")]
         [SerializeField] private Image halka;
         [SerializeField] private Image parilti;
         [SerializeField] private TMP_Text sayac;
@@ -36,6 +36,7 @@ namespace Glowbite.Sunum
         private static readonly Color HazirIkon = new Color32(0xFF, 0xE2, 0x9A, 0xFF);
         private static readonly Color BekleyenIkon = new Color(0.55f, 0.66f, 0.70f, 0.55f);
         private static readonly Color BekleyenBoyali = new Color(0.50f, 0.56f, 0.62f, 1f);
+        private const float IcIsik = 0.24f, IcIsikNabiz = 0.06f;
 
         // Boyalı özel ikon beyazla çizilir; ikon bağlı değilse sahnedeki çizgi fener krem kalır.
         private bool _boyali;
@@ -90,7 +91,7 @@ namespace Glowbite.Sunum
             if (parilti != null)
             {
                 Color c = parilti.color;
-                c.a = hazir ? 0.30f + (OyuncuProfili.AzHareket ? 0f : 0.12f * Mathf.Sin(Time.time * 2.6f)) : 0f;
+                c.a = hazir ? IcIsik + (OyuncuProfili.AzHareket ? 0f : IcIsikNabiz * Mathf.Sin(Time.time * 2.6f)) : 0f;
                 parilti.color = c;
             }
 
@@ -109,7 +110,6 @@ namespace Glowbite.Sunum
                 if (ikonlar[i].tur != tur) continue;
                 _boyali = ikonlar[i].ikon != null;
                 if (_boyali) ikon.sprite = ikonlar[i].ikon;
-                if (halka != null) halka.color = ikonlar[i].renk;
                 if (parilti != null) parilti.color = ikonlar[i].renk;
             }
             IkonBoya();

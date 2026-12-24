@@ -815,6 +815,7 @@ namespace Glowbite.Sunum
                     go.transform.localScale *= olcek;
                     k.temelOlcek = go.transform.localScale;
                     k.FazAyarla(d.Id);
+                    if (kamera != null && KenardanDogdu(d)) k.KenardanGir(kamera.GorusDisiFarki(go.transform.position, GovdeYariCapi(go, d), GovdeBoyu));
                     if (d.Tur == DusmanTuru.Tokmak)
                     {
                         // Boss kendi uyarılarını çizer: daire darbe, hat hücum.
@@ -833,6 +834,26 @@ namespace Glowbite.Sunum
                 k.DurumUygula(d, dt);
                 if (k.boss != null) k.boss.Guncelle(d);
             }
+        }
+
+        private const float GovdeBoyu = 1.6f, GirisYakinligi = 1.7f;
+
+        // Yuvadan ve Anaç'tan doğanlar bilerek görüş içindedir; yalnız kenar girişleri ekran dışından gelir.
+        private bool KenardanDogdu(DusmanVarligi d)
+        {
+            if (_sim.Harita == null || d.AnaId != 0) return false;
+            SimVektor2[] g = _sim.Harita.Girisler;
+            for (int i = 0; i < g.Length; i++) if (SimVektor2.Mesafe(g[i], d.Konum) <= GirisYakinligi) return true;
+            return false;
+        }
+
+        // Bacaklar kural yarıçapından taşar; çizilen gövdenin eni ölçülür, dönüş ve perspektif için az pay eklenir.
+        private static float GovdeYariCapi(GameObject go, DusmanVarligi d)
+        {
+            float r = d.Yaricap;
+            foreach (Renderer c in go.GetComponentsInChildren<Renderer>())
+                if (c is SkinnedMeshRenderer || c is MeshRenderer) r = Mathf.Max(r, Mathf.Max(c.bounds.extents.x, c.bounds.extents.z));
+            return Mathf.Min(r * 1.1f + 0.05f, 2.4f);
         }
 
         private void XpEsitle(float dt)

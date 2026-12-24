@@ -25,13 +25,15 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Derz: 0.022
-    - _Karo: 1.6
+    - _Derz: 0.024
+    - _Karo: 1.35
+    - _Pah: 0.075
+    - _PahEgim: 0.5
     - _Smoothness: 0.2
-    - _TonFarki: 0.07
+    - _TonFarki: 0.045
     m_Colors:
-    - _BaseColor: {r: 0.12, g: 0.207, b: 0.215, a: 1}
-    - _DerzRenk: {r: 0.07, g: 0.133, b: 0.148, a: 1}
+    - _BaseColor: {r: 0.118, g: 0.196, b: 0.215, a: 1}
+    - _DerzRenk: {r: 0.078, g: 0.136, b: 0.156, a: 1}
     - _FenerRenk: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

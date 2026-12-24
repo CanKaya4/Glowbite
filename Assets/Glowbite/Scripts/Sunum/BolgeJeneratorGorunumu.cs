@@ -18,22 +18,32 @@ namespace Glowbite.Sunum
 
         /// <summary>Yalnız görünüm: çarpışma ve dolum yarıçapı simülasyondadır.</summary>
         private const float GovdeOlcek = 1.4f;
-        private const float CubukYukseklik = 2.35f, CubukYariBoy = 0.95f;
+        private const float EtiketYukseklik = 2.35f;
+        /// <summary>Gövdeyi çevreleyen zemindeki pirinç boru (menü 22); dolum çemberi tam üstünde yanar.</summary>
+        public const float TabanHalkaYaricap = 1.28f;
+        private const float DolumYukseklik = 0.052f;
+        // Dolum kameraya bakan yandan başlar: ilk saniyeler gövdenin arkasında kalmaz.
+        private const float DolumBaslangic = 220f;
+        private const float EtiketKenarPayi = 0.03f;
 
         private const int HalkaParca = 48;
         private static readonly Color Safran = new Color32(0xFC, 0xB8, 0x2D, 0xFF);
         private static readonly Color Nane = new Color32(0x67, 0xE5, 0xC8, 0xFF);
         private static readonly Color Mercan = new Color32(0xFF, 0x4F, 0x5A, 0xFF);
+        private static readonly Color Pirinc = new Color32(0xB8, 0x92, 0x4E, 0xFF);
+        private static readonly Color DolumBos = new Color32(0x30, 0x2A, 0x20, 0xFF);
+        private static readonly Color DolumAmber = new Color32(0xFF, 0xA8, 0x36, 0xFF);
+        private static readonly Color DolumAltin = new Color32(0xFF, 0xDC, 0x86, 0xFF);
 
         private GameObject _kok;
         private Transform _jenerator;
         private Transform _cekirdek;
         private Transform _hale;
-        private LineRenderer _cubukZemin, _cubukDolgu;
+        private LineRenderer _dolumYatak, _dolum;
+        private Camera _kamera;
         private float _isikSiddet = -1f;
         private Transform _kapi;
         private LineRenderer _alanHalkasi;
-        private LineRenderer _sarjHalkasi;
         private LineRenderer _kapiIsigi;
         private Transform _solKanat, _sagKanat, _solPano, _sagPano;
         private VfxHalka _isikHavuzu;
@@ -71,20 +81,18 @@ namespace Glowbite.Sunum
                 GeciciGovde();
             }
 
+            _kamera = Camera.main;
             HaleKur();
-            CubukKur();
+            DolumKur();
 
             _alanHalkasi = Cizgi("AlanHalkasi", _jenerator, 0.06f);
             YayCiz(_alanHalkasi, _yaricap, 1f, 0.05f);
             Renklendir(_alanHalkasi, Safran, 0.35f);
-            _sarjHalkasi = Cizgi("SarjHalkasi", _jenerator, 0.2f);
-            Renklendir(_sarjHalkasi, Nane, 1f);
-            _sarjHalkasi.positionCount = 0;
 
             var yazi = new GameObject("Etiket");
             yazi.transform.SetParent(_jenerator, false);
-            yazi.transform.localPosition = new Vector3(0f, CubukYukseklik + 0.68f, 0f);
-            if (Camera.main != null) yazi.transform.rotation = Camera.main.transform.rotation;
+            yazi.transform.localPosition = new Vector3(0f, EtiketYukseklik, 0f);
+            if (_kamera != null) yazi.transform.rotation = _kamera.transform.rotation;
             _etiket = yazi.AddComponent<TextMeshPro>();
             if (font != null) _etiket.font = font;
             _etiket.fontSize = 3.4f;
@@ -121,41 +129,63 @@ namespace Glowbite.Sunum
             _hale = q.transform;
         }
 
-        // Dolum çubuğu: koyu yuvarlak kanal, içinde soldan sağa dolan ışık.
-        private void CubukKur()
+        // Dolum çemberi taban borusunun üstünde yere yatık durur: ekran kenarında kesilen bir çubuk kalmaz.
+        private void DolumKur()
         {
-            Transform kok = Grup("DolumCubugu", _jenerator, new Vector3(0f, CubukYukseklik, 0f));
-            if (Camera.main != null) kok.rotation = Camera.main.transform.rotation;
-            LineRenderer cerceve = CubukCizgi("Cerceve", kok, 0.40f, 3);
-            CubukYaz(cerceve, 1f, 0f);
-            Renklendir(cerceve, new Color(0.93f, 0.68f, 0.28f), 1f);
-            _cubukZemin = CubukCizgi("Kanal", kok, 0.31f, 4);
-            CubukYaz(_cubukZemin, 1f, -0.01f);
-            Renklendir(_cubukZemin, new Color(0.02f, 0.09f, 0.13f), 1f);
-            _cubukDolgu = CubukCizgi("Dolgu", kok, 0.21f, 5);
-            _cubukDolgu.enabled = false;
+            _dolumYatak = UyariHatti.CizgiKur("DolumYatagi", _jenerator, 2);
+            _dolumYatak.widthMultiplier = 0.15f;
+            // Dolmamış kısım taban borusunu karartır; parlak yay ondan net ayrılır.
+            Renklendir(_dolumYatak, DolumBos, 0.86f);
+            DolumCiz(_dolumYatak, 1f);
+            _dolum = UyariHatti.CizgiKur("DolumCemberi", _jenerator, 3);
+            _dolum.widthMultiplier = 0.12f;
+            _dolumYatak.enabled = false;
+            _dolum.enabled = false;
         }
 
-        private LineRenderer CubukCizgi(string ad, Transform kok, float kalinlik, int sira)
+        private void DolumCiz(LineRenderer lr, float oran)
         {
-            LineRenderer lr = Cizgi(ad, kok, kalinlik);
-            lr.numCapVertices = 8;
-            lr.positionCount = 2;
-            lr.sortingOrder = sira;
-            return lr;
+            int parca = Mathf.Max(1, Mathf.CeilToInt(HalkaParca * oran));
+            Vector3 merkez = _jenerator.position;
+            lr.positionCount = parca + 1;
+            for (int i = 0; i <= parca; i++)
+            {
+                float a = (DolumBaslangic + 360f * oran * i / parca) * Mathf.Deg2Rad;
+                lr.SetPosition(i, new Vector3(merkez.x + Mathf.Sin(a) * TabanHalkaYaricap, DolumYukseklik, merkez.z + Mathf.Cos(a) * TabanHalkaYaricap));
+            }
         }
 
-        private static void CubukYaz(LineRenderer lr, float oran, float z)
+        // Yalnız kuşatma veya şarj sürerken görünür.
+        private void DolumGuncelle(bool suruyor, float oran, float nabiz)
         {
-            lr.SetPosition(0, new Vector3(-CubukYariBoy, 0f, z));
-            lr.SetPosition(1, new Vector3(Mathf.Lerp(-CubukYariBoy, CubukYariBoy, oran), 0f, z));
+            _dolumYatak.enabled = suruyor;
+            _dolum.enabled = suruyor && oran > 0.004f;
+            if (!_dolum.enabled) return;
+            DolumCiz(_dolum, oran);
+            Color uc = Color.Lerp(DolumAmber, DolumAltin, 0.45f + 0.55f * oran) * nabiz;
+            uc.a = 1f;
+            _dolum.startColor = DolumAmber;
+            _dolum.endColor = uc;
         }
 
-        private void IsikVeCubuk(float oran, float nabiz, bool tamam)
+        // Yazı jeneratörün üstünde durur; jeneratör kenara yaklaşınca harfler ekranın içinde kalır, gövde çıkınca gizlenir.
+        private void EtiketYerlestir()
         {
-            _cubukDolgu.enabled = oran > 0.005f;
-            CubukYaz(_cubukDolgu, Mathf.Max(0.01f, oran), -0.02f);
-            Renklendir(_cubukDolgu, tamam ? Nane : Color.Lerp(Safran, new Color(1f, 0.93f, 0.55f), oran), 1f);
+            bool dolu = _etiket.text.Length > 0;
+            if (_kamera == null || !dolu) { _etiket.enabled = dolu; return; }
+            Transform k = _kamera.transform;
+            Vector3 yer = _jenerator.position + Vector3.up * EtiketYukseklik;
+            Vector3 v = _kamera.WorldToViewportPoint(yer);
+            float yariBoy = v.z * Mathf.Tan(_kamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float yari = _etiket.preferredWidth * 0.5f / (2f * yariBoy * Mathf.Max(_kamera.aspect, 0.2f)) + EtiketKenarPayi;
+            _etiket.enabled = v.z > 0f && v.x > 0f && v.x < 1f && v.y > 0f && v.y < 1f;
+            if (!_etiket.enabled) return;
+            float x = Mathf.Clamp(v.x, yari, Mathf.Max(yari, 1f - yari));
+            _etiket.transform.SetPositionAndRotation(yer + k.right * ((x - v.x) * 2f * yariBoy * _kamera.aspect), k.rotation);
+        }
+
+        private void IsikGuncelle(float oran, float nabiz)
+        {
             if (_hale != null) _hale.localScale = Vector3.one * ((2.5f + 1.3f * oran) * nabiz);
             if (isik == null) return;
             if (_isikSiddet < 0f) _isikSiddet = isik.intensity;
@@ -198,7 +228,9 @@ namespace Glowbite.Sunum
             float oran = sim.JeneratorSarjOrani;
             float nabiz = 1f + Mathf.Sin(Time.time * (sim.JeneratorUyandi ? 8f : 2.5f)) * 0.08f;
             _cekirdek.localScale = Vector3.one * (0.30f + 0.24f * oran) * nabiz;
-            IsikVeCubuk(sim.JeneratorTamamlandi ? 1f : oran, 1f + (nabiz - 1f) * 0.6f, sim.JeneratorTamamlandi);
+            IsikGuncelle(sim.JeneratorTamamlandi ? 1f : oran, 1f + (nabiz - 1f) * 0.6f);
+            bool suruyor = sim.JeneratorUyandi && !sim.JeneratorTamamlandi;
+            DolumGuncelle(suruyor, oran, nabiz);
 
             if (sim.JeneratorTamamlandi)
             {
@@ -218,12 +250,9 @@ namespace Glowbite.Sunum
                 _etiket.text = "FENERİ YAK";
                 _jenerator.DOPunchScale(Vector3.one * 0.18f, 0.4f, 5, 0.6f);
             }
-            YayCiz(_sarjHalkasi, _yaricap * 0.82f, oran, 0.09f);
-            // Dolum ilerledikçe halka kalınlaşır, ışık havuzu yoğunlaşır ve hızlanarak atar.
-            _sarjHalkasi.widthMultiplier = 0.16f + 0.2f * oran;
-            _alanHalkasi.widthMultiplier = 0.06f + 0.08f * oran * nabiz;
-            Renklendir(_alanHalkasi, Safran, sim.JeneratorHazir ? 0.55f + 0.4f * Mathf.PingPong(Time.time * 1.6f, 1f) : (_hazir ? 0.35f : 0.12f) + 0.55f * oran);
-            float yogunluk = (0.12f + 0.6f * oran) * nabiz;
+            // Alan sınırı dolum sırasında geri çekilir: zeminde tek belirgin çember dolumdur.
+            Renklendir(_alanHalkasi, Safran, sim.JeneratorHazir ? 0.55f + 0.4f * Mathf.PingPong(Time.time * 1.6f, 1f) : suruyor ? 0.16f : _hazir ? 0.35f : 0.12f);
+            float yogunluk = suruyor ? (0.05f + 0.20f * oran) * nabiz : 0f;
             _isikHavuzu.Ciz(0f, _yaricap * (0.7f + 0.3f * oran), 360f,
                 new Color(1f, 0.8f, 0.35f, yogunluk), new Color(1f, 0.72f, 0.18f, yogunluk * 0.45f), new Color(1f, 0.72f, 0.18f, 0f));
             int yuzde = Mathf.FloorToInt(oran * 100f);
@@ -234,12 +263,17 @@ namespace Glowbite.Sunum
             }
         }
 
+        // Kamera LateUpdate'te oturur; yazı ondan bir kare geride kalsa da kenar payı bunu örter.
+        private void LateUpdate()
+        {
+            if (_kok != null && _etiket != null) EtiketYerlestir();
+        }
+
         private void Ac(float sokYaricap, bool odulVar)
         {
             _acik = true;
             _etiket.text = string.Empty;
-            _sarjHalkasi.positionCount = 0;
-            Renklendir(_alanHalkasi, Nane, 0.25f);
+            Renklendir(_alanHalkasi, Pirinc, 0.25f);
             _jenerator.DOPunchScale(Vector3.one * 0.22f, 0.45f, 6, 0.6f);
             SokHalkasi(_jenerator.position, sokYaricap, Safran);
             if (_kapi != null)

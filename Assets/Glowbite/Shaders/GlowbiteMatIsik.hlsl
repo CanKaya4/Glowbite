@@ -35,6 +35,10 @@ GBIsik GB_Topla(float3 positionWS, float4 positionHCS, half3 n, half puruzsuz, h
     half3 v = GetWorldSpaceNormalizeViewDir(positionWS);
     float2 ekran = GetNormalizedScreenSpaceUV(positionHCS);
     Light ana = GetMainLight(TransformWorldToShadowCoord(positionWS));
+    // Sera çatısının çıtaları: ana ışığın çerezi yerde ve gövdelerde aynı yumuşak kafesi çizer.
+    #if defined(_LIGHT_COOKIES)
+    ana.color *= SampleMainLightCookie(positionWS);
+    #endif
     half ndl = saturate(dot(n, ana.direction)) * ana.shadowAttenuation;
     o.ana = max(SampleSH(n), half3(0.0, 0.0, 0.0)) + losTaban + ana.color * ndl;
     o.parlak = ana.color * (GB_Parilti(n, v, ana.direction, puruzsuz) * ndl);
@@ -69,16 +73,18 @@ GBIsik GB_Topla(float3 positionWS, float4 positionHCS, half3 n, half puruzsuz, h
     return o;
 }
 
-// Zemindeki fener kaması: kenar ince bir bantta söner, vurulabilen sınır (yan = 1, u = 1) bandın içinde kalır.
+// Zemindeki fener hüzmesi: kaynağın dibinde en parlak, kenara ve uca doğru uzun ve yumuşak söner.
+// Vurulabilen sınırda (yan = 1, u = 1) yaklaşık yedide biri kalır; nereye vurulduğu okunur.
 half GB_FenerKonisi(float2 xz)
 {
     float2 p = xz - _GBFenerYer.xy;
     float r = max(length(p), 0.001);
     float yan = acos(clamp(dot(p / r, _GBFenerYon.xy), -1.0, 1.0)) / max(_GBFenerYon.z, 0.05);
     float u = r / max(_GBFenerYer.z, 0.1);
-    float kenar = 1.0 - smoothstep(0.86, 1.08, yan);
-    float uc = 1.0 - smoothstep(0.62, 1.06, u);
+    float kenar = 1.0 - smoothstep(0.56, 1.14, yan);
+    float uc = 1.0 - smoothstep(0.55, 1.14, u);
     float gobek = 1.0 - saturate(yan);
-    return kenar * uc * smoothstep(0.25, 1.1, r) * (0.72 + 0.28 * gobek) * lerp(1.0, 0.62, saturate(u)) * _GBFenerYer.w;
+    float yakin = 1.0 - saturate(u);
+    return kenar * uc * smoothstep(0.15, 0.9, r) * (0.78 + 0.22 * gobek) * (0.40 + 1.45 * yakin * yakin) * _GBFenerYer.w;
 }
 #endif

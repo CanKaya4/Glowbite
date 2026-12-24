@@ -89,7 +89,7 @@ Shader "Glowbite/FenerKonisi"
                 half zemin = sonum * lerp(1.0, 0.55, u) * (0.82 + 0.34 * gobek * gobek) * _Zemin;
                 half demet = 0.86 + 0.14 * sin(i.uv.x * 11.0 + _Time.y * 0.7) * sin(i.uv.x * 5.0 - _Time.y * 0.43);
                 half dolgun = 1.0 - yan * yan;
-                half hava = dolgun * dolgun * dolgun * (1.0 - u) * (1.0 - u * 0.5) * smoothstep(0.0, 0.16, u) * demet * _Hava;
+                half hava = dolgun * dolgun * dolgun * (1.0 - u) * (1.0 - u * 0.5) * (1.0 + 0.6 * (1.0 - u) * (1.0 - u)) * smoothstep(0.0, 0.12, u) * demet * _Hava;
                 half guc = lerp(zemin, hava, i.katman) * _Guc;
                 half ortu = (1.0 - i.katman) * _Ortu * sonum * lerp(1.0, 0.7, u);
                 return half4(min(_BaseColor.rgb * guc, half3(0.7, 0.7, 0.7)), 1.0 - ortu);

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Glowbite.Sunum;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -9,8 +8,9 @@ using UnityEngine.Rendering.Universal;
 namespace Glowbite.Editor
 {
     /// <summary>
-    /// Masalsı gece atmosferi: ince yağmur, fener poleni, sıcak-soğuk ışık karşıtlığı ve nane XP ışıltısı.
-    /// Toplam parçacık tavanı 140'tır. Bloom clamp 2 kalır (DECISIONS 2); parlaklık renk ve ışık havuzundan gelir.
+    /// Masalsı gece atmosferi: jeneratör çevresinde birkaç altın toz, sıcak-soğuk ışık karşıtlığı ve nane XP ışıltısı.
+    /// Yağmur yoktur. Havadaki toz fener konisindekilerle (menü 19, 8 tane) birlikte en çok 14'tür.
+    /// Bloom clamp 2 kalır (DECISIONS 2); parlaklık renk ve ışık havuzundan gelir.
     /// </summary>
     public static class Savas06AtmosferKurucu
     {
@@ -27,20 +27,15 @@ namespace Glowbite.Editor
         // URP Unlit rengi sRGB'dir (HDR değil): yeşil biraz 1 üstünde, mavi altında kalmalı; yoksa nane camgöbeğine kayar.
         public static readonly Color XpRenk = new Color(0.42f, 1.2f, 0.8f, 1f);
 
-        private const int YagmurTavan = 70;
-        private const int PolenTavan = 14;
-        private const float YagmurYukseklik = 11f;
+        private const int PolenTavan = 6;
 
-        [MenuItem("Glowbite/GorselV2/18 Atmosfer (Yagmur, Polen, Isik)")]
+        [MenuItem("Glowbite/GorselV2/18 Atmosfer (Toz, Isik)")]
         public static void Uygula()
         {
             var sahne = EditorSceneManager.GetActiveScene();
             var vfx = Object.FindAnyObjectByType<SavasVfxYoneticisi>(FindObjectsInactive.Include);
-            var kamera = Object.FindAnyObjectByType<AksiyonKamerasi3D>(FindObjectsInactive.Include);
-            if (sahne.path != SahneYolu || vfx == null || kamera == null) { Debug.LogError("ATMOSFER_HATA: CamSera_Savas açık değil"); return; }
+            if (sahne.path != SahneYolu || vfx == null) { Debug.LogError("ATMOSFER_HATA: CamSera_Savas açık değil"); return; }
 
-            Material yagmurMat = Disk("MatSavas06_Yagmur", new Color(0.72f, 0.9f, 1f, 0.34f), 0f, 3050);
-            Material polenMat = Disk("MatSavas06_Polen", new Color(1.7f, 1.7f, 1.7f, 0.95f), 0.02f, 3060);
             Renk("MatSavas06_ZeminIsikMerkez", MerkezRenk);
             Renk("MatSavas06_XpElmas", XpRenk);
 
@@ -49,27 +44,13 @@ namespace Glowbite.Editor
             so.FindProperty("xpIzMat").objectReferenceValue = IzMat("MatSavas06_XpIz", new Color(0.5f, 1.3f, 0.86f, 1f));
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            GameObject eski = GameObject.Find(KokAd);
-            if (eski != null) Object.DestroyImmediate(eski);
-            var kok = new GameObject(KokAd);
-            ParticleSystem yagmur = Yagmur(kok.transform, yagmurMat);
-
-            var polenler = new List<ParticleSystem>();
             foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
             {
                 bool jenerator = l.name == "JeneratorIsik";
                 if (l.type != LightType.Point || !jenerator && !l.name.StartsWith("LambaIsik_")) continue;
                 l.intensity = jenerator ? JeneratorSiddet : FenerSiddet;
-                polenler.Add(Polen(kok.transform, "Polen_" + l.name, l.transform.position, polenMat));
             }
-
-            var p = new SerializedObject(kok.AddComponent<AtmosferParcaciklari>());
-            p.FindProperty("kamera").objectReferenceValue = kamera.transform;
-            p.FindProperty("yagmur").objectReferenceValue = yagmur;
-            SerializedProperty dizi = p.FindProperty("polenler");
-            dizi.arraySize = polenler.Count;
-            for (int i = 0; i < polenler.Count; i++) dizi.GetArrayElementAtIndex(i).objectReferenceValue = polenler[i];
-            p.ApplyModifiedPropertiesWithoutUndo();
+            TozKur();
 
             var vol = Object.FindAnyObjectByType<Volume>();
             if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments ca))
@@ -84,49 +65,37 @@ namespace Glowbite.Editor
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(sahne);
             EditorSceneManager.SaveScene(sahne);
-            Debug.Log("ATMOSFER_KURULDU polen=" + polenler.Count);
+            Debug.Log("ATMOSFER_KURULDU");
         }
 
-        // Yalnız görünen zemini örter; damla yere değdiği anda ömrü biter.
-        private static ParticleSystem Yagmur(Transform kok, Material mat)
+        /// <summary>Atmosfer katmanını yeniden kurar: yalnız jeneratörün çevresinde süzülen minik altın toz.</summary>
+        public static void TozKur()
         {
-            const float hiz = 19f;
-            ParticleSystem ps = Sistem(kok, "Yagmur", new Vector3(0f, YagmurYukseklik, 0f), mat, YagmurTavan, YagmurYukseklik / hiz, YagmurYukseklik / hiz);
-            ParticleSystem.MainModule m = ps.main;
-            m.startSpeed = 0f;
-            m.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.055f);
-            m.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.55f), Color.white);
-
-            ParticleSystem.ShapeModule s = ps.shape;
-            s.shapeType = ParticleSystemShapeType.Box;
-            s.scale = new Vector3(17f, 0.1f, 34f);
-
-            ParticleSystem.VelocityOverLifetimeModule v = ps.velocityOverLifetime;
-            v.enabled = true;
-            v.space = ParticleSystemSimulationSpace.World;
-            v.x = new ParticleSystem.MinMaxCurve(-1.6f);
-            v.y = new ParticleSystem.MinMaxCurve(-hiz);
-            v.z = new ParticleSystem.MinMaxCurve(0.6f);
-
-            var r = ps.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Stretch;
-            r.lengthScale = 1f;
-            r.velocityScale = 0.05f;
-            return ps;
+            GameObject eski = GameObject.Find(KokAd);
+            if (eski != null) Object.DestroyImmediate(eski);
+            GameObject isik = GameObject.Find("JeneratorIsik");
+            if (isik == null) { Debug.LogError("ATMOSFER_HATA: JeneratorIsik yok"); return; }
+            var kok = new GameObject(KokAd);
+            ParticleSystem toz = Polen(kok.transform, "Toz_Jenerator", isik.transform.position, Disk("MatSavas06_Polen", new Color(1.7f, 1.7f, 1.7f, 0.95f), 0.02f, 3060));
+            var p = new SerializedObject(kok.AddComponent<AtmosferParcaciklari>());
+            SerializedProperty dizi = p.FindProperty("polenler");
+            dizi.arraySize = 1;
+            dizi.GetArrayElementAtIndex(0).objectReferenceValue = toz;
+            p.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // Fener çevresinde ağır ağır yükselip savrulan altın ve nane tanecikleri.
+        // Işığın çevresinde ağır ağır yükselip savrulan altın tanecikler.
         private static ParticleSystem Polen(Transform kok, string ad, Vector3 isik, Material mat)
         {
             ParticleSystem ps = Sistem(kok, ad, new Vector3(isik.x, 1.1f, isik.z), mat, PolenTavan, 5f, 8f);
             ParticleSystem.MainModule m = ps.main;
             m.startSpeed = 0f;
-            m.startSize = new ParticleSystem.MinMaxCurve(0.09f, 0.19f);
-            m.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.74f, 0.28f), new Color(0.48f, 1f, 0.76f)) { mode = ParticleSystemGradientMode.TwoColors };
+            m.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.11f);
+            m.startColor = new Color(1f, 0.78f, 0.34f);
 
             ParticleSystem.ShapeModule s = ps.shape;
             s.shapeType = ParticleSystemShapeType.Box;
-            s.scale = new Vector3(6.4f, 1.8f, 6.4f);
+            s.scale = new Vector3(3.6f, 1.6f, 3.6f);
 
             ParticleSystem.VelocityOverLifetimeModule v = ps.velocityOverLifetime;
             v.enabled = true;

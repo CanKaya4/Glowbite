@@ -108,6 +108,36 @@ namespace Glowbite.Sunum
             return odak;
         }
 
+        /// <summary>
+        /// Perspektifte görüş ekranın üstünde adil doğuş dikdörtgeninden (SavasSabitleri.Gorus*) geniştir. Kenar
+        /// girişinden doğan gövde görünür alana düşüyorsa onu en kısa yoldan ekranın dışına taşıyan farkı verir;
+        /// dışarıdaysa sıfırdır. Yalnız çizim içindir, simülasyon konumu değişmez.
+        /// </summary>
+        public Vector3 GorusDisiFarki(Vector3 yer, float yariCap, float boy)
+        {
+            if (_cam == null) return Vector3.zero;
+            Vector3 sag = transform.right, ileri = IleriYatay;
+            float yan = _cam.WorldToViewportPoint(yer).x < 0.5f ? -1f : 1f;
+            const float Adim = 0.1f, Tavan = 3.5f;
+            for (float s = 0f; s <= Tavan; s += Adim)
+            {
+                Vector3 y = yer + sag * (yan * s);
+                if (Disarida(y, sag, ileri, yariCap, boy)) return y - yer;
+                Vector3 z = yer + ileri * s;
+                if (Disarida(z, sag, ileri, yariCap, boy)) return z - yer;
+                // Çok uzun ekranda (9:21) alt kenar da kural dikdörtgeninden biraz taşar.
+                Vector3 a = yer - ileri * s;
+                if (Disarida(a, sag, ileri, yariCap, boy)) return a - yer;
+            }
+            return Vector3.zero;
+        }
+
+        private bool Disarida(Vector3 yer, Vector3 sag, Vector3 ileri, float r, float boy)
+        {
+            return _cam.WorldToViewportPoint(yer + sag * r).x < 0f || _cam.WorldToViewportPoint(yer - sag * r).x > 1f ||
+                   _cam.WorldToViewportPoint(yer - ileri * r).y > 1f || _cam.WorldToViewportPoint(yer + ileri * r + Vector3.up * boy).y < 0f;
+        }
+
         public void KonumUygula()
         {
             if (_cam == null) _cam = GetComponent<Camera>();

@@ -32,7 +32,15 @@ namespace Glowbite.Editor
         private const float ZeminParca = 5f;
         private const float KenarPayi = 0.75f;
         // Dinlenen bakır hat: 11 cm genişlikte yarım boru ve onu zemine gömen koyu oluk. Tepesi uyarı çizgilerinin (4,5 cm) altındadır.
-        private const float BoruYari = 0.055f, BoruYukseklik = 0.034f, OlukYari = 0.085f, JeneratorBilezik = 0.92f;
+        private const float BoruYari = 0.055f, BoruYukseklik = 0.034f, OlukYari = 0.085f;
+        // Borunun iki yanında zemine sönen yumuşak temas gölgesi.
+        private const float BoruGolgeYari = 0.24f;
+        // Taş çiçeklik: dış köşesi çarpışma dairesinin üstündedir, yürüme alanına taşmaz.
+        private const float BordurKalinlik = 0.20f, BordurPah = 0.045f, BordurDerz = 0.014f;
+        private const int BordurKenar = 8;
+        // Çatı çıtalarının çerezi: ışık uzayında 14 birimde bir tekrar eder, kafes ışığın kendi ekseninde yatırılır.
+        private const float CitaBoy = 14f;
+        public const float CitaDonus = 28f;
 
         private static readonly Color Amber = new Color32(0xFF, 0xB6, 0x45, 0xFF);
 
@@ -71,8 +79,9 @@ namespace Glowbite.Editor
         public static void MateryalleriHazirla()
         {
             // Koyu petrol-arduvaz karo: düşük kontrast, ince derz. Karakterler ve uyarı çizgileri öne çıkar.
-            Karo("Mat_CamSera_KaroZemin", new Color(0.215f, 0.335f, 0.335f), new Color(0.105f, 0.185f, 0.200f), new Color(5.2f, 3.3f, 1.25f));
-            Karo("Mat_CamSera_KaroDis", new Color(0.120f, 0.207f, 0.215f), new Color(0.070f, 0.133f, 0.148f), Color.black);
+            Karo("Mat_CamSera_KaroZemin", new Color(0.210f, 0.318f, 0.338f), new Color(0.128f, 0.200f, 0.226f), new Color(4.8f, 2.65f, 0.62f));
+            Karo("Mat_CamSera_KaroDis", new Color(0.118f, 0.196f, 0.215f), new Color(0.078f, 0.136f, 0.156f), Color.black);
+            BordurMateryalleri();
             BakirMateryalleri();
 
             Material metal = Mat3B("Mat_CamSera_SeraMetal", SeraDoku, new Color(0.62f, 0.84f, 0.86f), 0f, 0.8f);
@@ -85,14 +94,11 @@ namespace Glowbite.Editor
             Kesim(Mat3B("Mat_CamSera_YaprakGece", Doga + "Textures/Leaves.png", new Color(0.22f, 0.40f, 0.42f), 2f, 0.7f));
             Material cicek = Mat3B("Mat_CamSera_Cicek", Doga + "Textures/Flowers.png", new Color(0.92f, 0.92f, 0.92f), 1f, 0.9f);
             Kesim(cicek);
-            Material yol = Mat3B("Mat_CamSera_TasYol", Doga + "Textures/PathRocks_Diffuse.png", new Color(0.30f, 0.42f, 0.46f), 4f, 0.3f);
-            // Gömülü taş zeminle aynı aileden, yalnız bir ton açık.
-            yol.SetFloat("_TekRenk", 0.8f);
 
             _esleme = new Dictionary<string, Material>
             {
                 { "Cosmic_Retro", metal }, { "Cosmic_Retro_Opacity", cam }, { "GardenPropsMaterial", bahce },
-                { "Leaves", yaprak }, { "Flowers", cicek }, { "PathRocks", yol }
+                { "Leaves", yaprak }, { "Flowers", cicek }
             };
         }
 
@@ -113,9 +119,11 @@ namespace Glowbite.Editor
             m.SetColor("_BaseColor", tas);
             m.SetColor("_DerzRenk", derz);
             m.SetColor("_FenerRenk", fener);
-            m.SetFloat("_Karo", 1.6f);
-            m.SetFloat("_Derz", 0.022f);
-            m.SetFloat("_TonFarki", 0.07f);
+            m.SetFloat("_Karo", 1.35f);
+            m.SetFloat("_Derz", 0.024f);
+            m.SetFloat("_Pah", 0.075f);
+            m.SetFloat("_PahEgim", 0.5f);
+            m.SetFloat("_TonFarki", 0.045f);
             m.SetFloat("_Smoothness", 0.2f);
             EditorUtility.SetDirty(m);
         }
@@ -172,12 +180,35 @@ namespace Glowbite.Editor
 
         private static void BakirMateryalleri()
         {
-            Material boru = Savas08LowPolyKurucu.MatYuzey(Mat + "Mat_CamSera_BakirPlaka.mat", null, new Color(0.86f, 0.46f, 0.27f), 0f, 1f);
-            // Boru parlaktır ama yanmaz: kuşatma uyarısının amber ışıltısı dinlenen hattan ayrı kalır.
-            boru.SetFloat("_Smoothness", 0.45f);
-            boru.SetFloat("_LosTaban", 0.16f);
-            boru.SetColor("_EmissionColor", new Color(0.055f, 0.020f, 0.007f));
+            Material boru = Savas08LowPolyKurucu.MatYuzey(Mat + "Mat_CamSera_BakirPlaka.mat", null, new Color(0.70f, 0.50f, 0.27f), 0f, 1f);
+            // Saten pirinç: sırtında kesintisiz parlama çizgisi vardır ama yanmaz; kuşatmanın amber ışıltısı ayrı okunur.
+            boru.SetFloat("_Smoothness", 0.5f);
+            boru.SetFloat("_LosTaban", 0.12f);
+            boru.SetFloat("_Saten", 1.6f);
+            Material golge = AssetDatabase.LoadAssetAtPath<Material>(Mat + "Mat_CamSera_BoruGolge.mat");
+            if (golge == null) { golge = new Material(Shader.Find("Glowbite/SoftDisc")); AssetDatabase.CreateAsset(golge, Mat + "Mat_CamSera_BoruGolge.mat"); }
+            golge.SetColor("_BaseColor", new Color(0.008f, 0.024f, 0.045f, 0.62f));
+            golge.SetFloat("_Inner", 0.10f);
+            golge.SetFloat("_Outer", 0.5f);
+            golge.renderQueue = 2900;
+            EditorUtility.SetDirty(golge);
             Savas08LowPolyKurucu.MatYuzey(Mat + "Mat_CamSera_BakirCerceve.mat", null, new Color(0.090f, 0.155f, 0.185f), 0f, 1f);
+        }
+
+        // Bordür zeminden bir ton koyu ve soğuk arduvazdır; üst pahı ay ışığını alır.
+        private static void BordurMateryalleri()
+        {
+            Savas08LowPolyKurucu.MatYuzey(Mat + "Mat_CamSera_TasBordur.mat", null, new Color(0.168f, 0.232f, 0.278f), 0f, 1f);
+            Savas08LowPolyKurucu.MatYuzey(Mat + "Mat_CamSera_CiceklikToprak.mat", null, new Color(0.098f, 0.108f, 0.104f), 0f, 1f);
+        }
+
+        /// <summary>Bitki adalarını, kenar dekorunu ve taş çiçeklikleri veriden yeniden kurar; çarpışma daireleri aynıdır.</summary>
+        public static void DekorYenile()
+        {
+            GameObject eski = GameObject.Find("Katman_Dekor");
+            if (eski != null) Object.DestroyImmediate(eski);
+            MateryalleriHazirla();
+            DekorKur(SektorHaritasi.FideTezgahi(), new GameObject("Katman_Dekor").transform);
         }
 
         /// <summary>Zemin ve ışık katmanını yeniden kurar; duvar, dekor ve çarpışma nesnelerine dokunmaz.</summary>
@@ -219,13 +250,14 @@ namespace Glowbite.Editor
             for (int i = 0; i < N; i++)
             {
                 float a = i * Mathf.PI * 2f / N;
-                halka.Add(V(h.Jenerator) + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * JeneratorBilezik);
+                halka.Add(V(h.Jenerator) + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Sunum.BolgeJeneratorGorunumu.TabanHalkaYaricap);
             }
             BoruKoy(kok, "Jenerator", halka, true);
         }
 
         private static void BoruKoy(Transform kok, string ad, List<Vector2> hat, bool kapali)
         {
+            Yuzey(kok, "BoruGolge_" + ad, Vector3.up * 0.003f, MeshKaydet("CamSera_BoruGolge_" + ad, BoruMesh(hat, kapali, BoruGolgeYari, 0f, false)), "Mat_CamSera_BoruGolge");
             Yuzey(kok, "BakirCerceve_" + ad, Vector3.up * 0.004f, MeshKaydet("CamSera_BakirCerceve_" + ad, BoruMesh(hat, kapali, OlukYari, 0f, false)), "Mat_CamSera_BakirCerceve");
             Yuzey(kok, "BakirPlaka_" + ad, Vector3.up * 0.006f, MeshKaydet("CamSera_BakirPlaka_" + ad, BoruMesh(hat, kapali, BoruYari, BoruYukseklik, !kapali)), "Mat_CamSera_BakirPlaka");
         }
@@ -256,6 +288,7 @@ namespace Glowbite.Editor
         {
             int kesit = yukseklik > 0f ? 5 : 2, n = hat.Count;
             var v = new List<Vector3>();
+            var uv = new List<Vector2>();
             var t = new List<int>();
             for (int i = 0; i < n; i++)
             {
@@ -270,6 +303,8 @@ namespace Glowbite.Editor
                     float a = Mathf.PI * k / (kesit - 1);
                     Vector2 q = p + yan * (Mathf.Cos(a) * yari);
                     v.Add(new Vector3(q.x, Mathf.Sin(a) * yukseklik, q.y));
+                    // Enine 0..1, boyuna sabit: SoftDisc bunu iki kenarı sönen şerit olarak çizer.
+                    uv.Add(new Vector2(k / (float)(kesit - 1), 0.5f));
                 }
                 if (i == n - 1 && !kapali) continue;
                 int bu = i * kesit, ileri = (i + 1) % n * kesit;
@@ -277,7 +312,9 @@ namespace Glowbite.Editor
                     t.AddRange(new[] { bu + k, ileri + k, bu + k + 1, ileri + k, ileri + k + 1, bu + k + 1 });
             }
             if (bilezik) foreach (Vector2 p in hat) Bilezik(v, t, p, yari * 1.9f, yukseklik + 0.004f);
-            return MeshYap(v.ToArray(), t.ToArray());
+            Mesh m = MeshYap(v.ToArray(), t.ToArray());
+            if (uv.Count == v.Count) m.uv = uv.ToArray();
+            return m;
         }
 
         // Sekizgen alçak somun; üst ve yan yüzler ayrı köşelidir, kenarı keskin okunur.
@@ -311,6 +348,7 @@ namespace Glowbite.Editor
             // CopySerialized ekran kartındaki eski köşeleri bırakır; içerik yeniden yazılır.
             m.Clear();
             m.vertices = yeni.vertices;
+            m.uv = yeni.uv;
             m.triangles = yeni.triangles;
             m.RecalculateNormals();
             m.RecalculateBounds();
@@ -424,9 +462,68 @@ namespace Glowbite.Editor
                 cc.center = new Vector3(0f, cc.height * 0.5f, 0f);
             }
 
+            CiceklikKur(h, kok);
             KenarDekoru(h, kok);
-            YolTaslari(h, kok);
             DisBahce(kok);
+        }
+
+        // Her engelin dibinde sekiz taş bloktan alçak bir çiçeklik. Bloklar dünya eksenine hizalıdır: komşu
+        // çiçeklikler tek mimari sıra gibi okunur. Görünümdür; çarpışma engelin kendi kapsülünden gelir.
+        private static void CiceklikKur(SektorHaritasi h, Transform kok)
+        {
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            var tv = new List<Vector3>();
+            var tt = new List<int>();
+            for (int i = 0; i < h.Engeller.Length; i++)
+            {
+                Vector2 c = V(h.Engeller[i].Merkez);
+                float r = h.Engeller[i].YariGenislik;
+                float boy = r < 1f ? 0.17f : 0.22f;
+                for (int k = 0; k < BordurKenar; k++)
+                {
+                    // Blok boyları birkaç santim oynar: kesme taş ritmi.
+                    float y = boy + ((i * 5 + k * 3) % 4 - 1.5f) * 0.008f;
+                    TasBlok(v, t, c, r, (k + 0.5f) * 360f / BordurKenar, (k + 1.5f) * 360f / BordurKenar, y);
+                }
+                for (int k = 0; k < BordurKenar; k++)
+                {
+                    Vector3 orta = new Vector3(c.x, boy * 0.55f, c.y);
+                    Vector3 a = orta + Yon((k + 0.5f) * 360f / BordurKenar, r - BordurKalinlik * 0.5f), b = orta + Yon((k + 1.5f) * 360f / BordurKenar, r - BordurKalinlik * 0.5f);
+                    int n = tv.Count;
+                    tv.AddRange(new[] { orta, a, b });
+                    tt.AddRange(new[] { n, n + 1, n + 2 });
+                }
+            }
+            Yuzey(kok, "Ciceklik_Bordur", Vector3.zero, MeshKaydet("CamSera_CiceklikBordur", MeshYap(v.ToArray(), t.ToArray())), "Mat_CamSera_TasBordur");
+            kok.Find("Ciceklik_Bordur").GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            Yuzey(kok, "Ciceklik_Toprak", Vector3.zero, MeshKaydet("CamSera_CiceklikToprak", MeshYap(tv.ToArray(), tt.ToArray())), "Mat_CamSera_CiceklikToprak");
+        }
+
+        // Dış yüz, pah, üst ve iç yüz; her yüz ayrı köşelidir, kenar keskin okunur.
+        private static void TasBlok(List<Vector3> v, List<int> t, Vector2 c, float r, float a0, float a1, float y)
+        {
+            Vector3 o = new Vector3(c.x, 0f, c.y);
+            Vector3 d0 = Yon(a0, 1f), d1 = Yon(a1, 1f);
+            Vector3 boyuna = (d1 - d0).normalized * BordurDerz, disa = (d0 + d1).normalized, yukari = Vector3.up;
+            Vector3 p0 = o + d0 * r + boyuna, p1 = o + d1 * r - boyuna;
+            Vector3 u0 = o + d0 * (r - BordurPah) + boyuna, u1 = o + d1 * (r - BordurPah) - boyuna;
+            Vector3 q0 = o + d0 * (r - BordurKalinlik) + boyuna, q1 = o + d1 * (r - BordurKalinlik) - boyuna;
+            Vector3 alt = yukari * (y - BordurPah), ust = yukari * y;
+            Dortgen(v, t, p0, p1, p1 + alt, p0 + alt, disa);
+            Dortgen(v, t, p0 + alt, p1 + alt, u1 + ust, u0 + ust, disa + yukari);
+            Dortgen(v, t, u0 + ust, u1 + ust, q1 + ust, q0 + ust, yukari);
+            Dortgen(v, t, q0, q1, q1 + ust, q0 + ust, -disa);
+            Dortgen(v, t, p0, q0, q0 + ust, p0 + alt, -boyuna);
+            Dortgen(v, t, p1, q1, q1 + ust, p1 + alt, boyuna);
+        }
+
+        private static void Dortgen(List<Vector3> v, List<int> t, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 disari)
+        {
+            int n = v.Count;
+            v.AddRange(new[] { a, b, c, d });
+            bool duz = Vector3.Dot(Vector3.Cross(b - a, c - a), disari) > 0f;
+            t.AddRange(duz ? new[] { n, n + 1, n + 2, n, n + 2, n + 3 } : new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
         }
 
         private static void AdaKur(Transform ada, Ada tur, float r, int i)
@@ -585,25 +682,6 @@ namespace Glowbite.Editor
             }
         }
 
-        // Zemine gömülü taşlar: üst yüzü 2 cm'dir, uyarı çizgilerinin (4,5 cm ve üstü) altında kalır.
-        private static void YolTaslari(SektorHaritasi h, Transform kok)
-        {
-            Transform t = Grup(kok, "YolTaslari", Vector3.zero, 0f);
-            var yerler = new[]
-            {
-                new Vector2(-4.9f, 7.9f), new Vector2(-4.4f, 9.0f), new Vector2(-2.3f, 9.2f), new Vector2(3.6f, 7.4f),
-                new Vector2(-4.0f, -7.8f), new Vector2(-2.6f, -8.8f), new Vector2(4.9f, -7.5f), new Vector2(4.4f, -5.0f),
-                new Vector2(9.4f, 9.5f), new Vector2(10.6f, 10.4f), new Vector2(-10.4f, 2.6f), new Vector2(-10.8f, 3.9f),
-                new Vector2(10.3f, -10.4f), new Vector2(11.2f, -11.7f), new Vector2(-10.6f, -9.8f), new Vector2(7.2f, 0.4f)
-            };
-            for (int i = 0; i < yerler.Length; i++)
-            {
-                if (h.HattaUzaklik(new SimVektor2(yerler[i].x, yerler[i].y), out _) < 1.3f) continue;
-                float s = 1.25f + 0.2f * (i % 3);
-                Bitki(t, "RockPath_Square_Small_1", new Vector3(yerler[i].x, -0.02f, yerler[i].y), i * 77f, s, 0.2f);
-            }
-        }
-
         // Camın arkasındaki gece bahçesi: iki yüksek duvarın dışında koyu yaprak siluetleri.
         private static void DisBahce(Transform kok)
         {
@@ -675,6 +753,53 @@ namespace Glowbite.Editor
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
         }
+
+        /// <summary>
+        /// Kamera dışındaki cam çatının çıtaları: ana ışığa bağlı, yinelenen yumuşak kafes. Işık kendi ekseninde
+        /// döndürülür; gölge yönü değişmez, kafes ekranda çapraz düşer.
+        /// </summary>
+        public static void PencereCerezi(Light ana)
+        {
+            const string yol = Mat + "T_CamSera_PencereCita.png";
+            const int N = 512, Sutun = 4, Satir = 3;
+            var piksel = new Color[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float u = (x + 0.5f) / N * Sutun, w = (y + 0.5f) / N * Satir;
+                    float dx = Mathf.Abs(u - Mathf.Round(u)) * CitaBoy / Sutun, dy = Mathf.Abs(w - Mathf.Round(w)) * CitaBoy / Satir;
+                    float ince = Mathf.Abs(Mathf.Repeat(u, 1f) - 0.5f) * CitaBoy / Sutun;
+                    float kalin = Mathf.Max(Cita(dx, 0.09f, 0.18f), Cita(dy, 0.08f, 0.16f));
+                    // Camlar birbirinden biraz farklı geçirir: kafes desen kağıdı gibi durmaz.
+                    int cam = Mathf.FloorToInt(u) * 7 + Mathf.FloorToInt(w) * 5;
+                    float isik = (1f - 0.16f * (cam % 4) / 3f) * (1f - 0.28f * Cita(ince, 0.05f, 0.10f)) * (1f - 0.58f * kalin);
+                    piksel[y * N + x] = new Color(isik, isik, isik, isik);
+                }
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            t.SetPixels(piksel);
+            File.WriteAllBytes(yol, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(yol, ImportAssetOptions.ForceUpdate);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(yol);
+            ti.textureType = TextureImporterType.Default;
+            ti.sRGBTexture = false;
+            ti.wrapMode = TextureWrapMode.Repeat;
+            ti.filterMode = FilterMode.Trilinear;
+            ti.mipmapEnabled = true;
+            ti.maxTextureSize = N;
+            ti.SaveAndReimport();
+
+            ana.cookie = AssetDatabase.LoadAssetAtPath<Texture2D>(yol);
+            UniversalAdditionalLightData ek = ana.GetUniversalAdditionalLightData();
+            ek.lightCookieSize = new Vector2(CitaBoy, CitaBoy);
+            ek.lightCookieOffset = Vector2.zero;
+            Vector3 aci = ana.transform.eulerAngles;
+            ana.transform.rotation = Quaternion.Euler(aci.x, aci.y, CitaDonus);
+            EditorUtility.SetDirty(ek);
+            EditorUtility.SetDirty(ana);
+        }
+
+        private static float Cita(float uzaklik, float yari, float yumusak) => 1f - Mathf.SmoothStep(0f, 1f, (uzaklik - yari) / yumusak);
 
         /// <summary>Tek ışık şemsiyesi: petrol ortam ve gölge, sıcak ana ışık, uzakta hafif sis, sınırlı Bloom.</summary>
         public static void AtmosferKur()

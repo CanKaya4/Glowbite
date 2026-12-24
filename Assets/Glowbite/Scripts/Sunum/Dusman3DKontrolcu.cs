@@ -51,6 +51,10 @@ namespace Glowbite.Sunum
         private float _olumKalan;
         private Vector3 _olumItme;
 
+        // Kenar girişinde gövde ekranın dışından yürüyerek gelir; fark kısa sürede kapanır ve kural konumuna oturur.
+        private const float GirisHizi = 2.4f;
+        private Vector3 _girisFarki;
+
         private Vector3 _tutmaFarki;
         private Transform _model;
         private Quaternion _modelDonus = Quaternion.identity;
@@ -108,6 +112,9 @@ namespace Glowbite.Sunum
             transform.localScale = temelOlcek * 0.3f;
             transform.DOScale(temelOlcek, 0.24f).SetEase(Ease.OutBack);
         }
+
+        /// <summary>Kenar girişinden doğdu: çizim, görüş dışına taşınmış noktadan başlar.</summary>
+        public void KenardanGir(Vector3 gorusDisiFarki) => _girisFarki = gorusDisiFarki;
 
         private void HatlariGizle()
         {
@@ -193,11 +200,12 @@ namespace Glowbite.Sunum
             _oncekiKonumHazir = true;
 
             // Hitstop yereldir: vurulan böcek 35 ms olduğu yerde kalır, sonra itilmiş konumuna savrularak yetişir.
-            if (_tutmaKalan > 0f) _tutmaFarki = transform.position - yeniKonum;
+            _girisFarki = Vector3.MoveTowards(_girisFarki, Vector3.zero, GirisHizi * dt);
+            if (_tutmaKalan > 0f) _tutmaFarki = transform.position - yeniKonum - _girisFarki;
             else
             {
                 _tutmaFarki = _tutmaFarki.sqrMagnitude > 4f ? Vector3.zero : _tutmaFarki * Mathf.Exp(-YetismeHizi * dt);
-                transform.position = yeniKonum + _tutmaFarki;
+                transform.position = yeniKonum + _tutmaFarki + _girisFarki;
             }
             if (d.BakinisYon.UzunlukKare > 1e-4f)
             {
@@ -211,7 +219,7 @@ namespace Glowbite.Sunum
 
             if (temasGolgesi != null)
             {
-                temasGolgesi.position = new Vector3(yeniKonum.x, 0.02f, yeniKonum.z);
+                temasGolgesi.position = new Vector3(yeniKonum.x + _girisFarki.x, 0.02f, yeniKonum.z + _girisFarki.z);
             }
 
             if (animator != null && animator.isActiveAndEnabled)

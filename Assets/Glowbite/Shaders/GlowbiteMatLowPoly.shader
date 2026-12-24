@@ -11,6 +11,7 @@ Shader "Glowbite/MatLowPoly"
         _DokuOrta ("Paletin Ortalama Isigi", Range(0.01, 1)) = 0.12
         _Smoothness ("Puruzsuzluk", Range(0, 0.6)) = 0.2
         _LosTaban ("Karanlikta Taban", Range(0, 1)) = 0.06
+        _Saten ("Saten Sirt Parlamasi", Range(0, 2)) = 0
         [HDR] _EmissionColor ("Isima (palet rengiyle)", Color) = (0, 0, 0, 1)
         _SicakEsik ("Yalniz Sicak Renk Isisin", Range(0, 1)) = 0
         [Toggle(_ALPHATEST_ON)] _AlphaClip ("Alfa Kesimi", Float) = 0
@@ -36,6 +37,7 @@ Shader "Glowbite/MatLowPoly"
             half _Smoothness;
             half _LosTaban;
             half _SicakEsik;
+            half _Saten;
             half _Cutoff;
         CBUFFER_END
         TEXTURE2D(_BaseMap);
@@ -71,6 +73,7 @@ Shader "Glowbite/MatLowPoly"
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "GlowbiteMatIsik.hlsl"
@@ -110,6 +113,9 @@ Shader "Glowbite/MatLowPoly"
                 GBIsik g = GB_Topla(i.positionWS, i.positionHCS, n, _Smoothness, _LosTaban, 0.7, false);
                 half sicak = _SicakEsik > 0.001 ? smoothstep(_SicakEsik, _SicakEsik + 0.15, palet.r - palet.b) : 1.0;
                 half3 renk = albedo * (g.ana + g.ek) + g.parlak + palet * _EmissionColor.rgb * sicak;
+                // Saten metal: göğe ve kameraya dönük sırtta kesintisiz, yumuşak bir parlama çizgisi.
+                half3 sirt = normalize(GetWorldSpaceNormalizeViewDir(i.positionWS) + half3(0.0, 1.0, 0.0));
+                renk += (albedo * 0.7 + 0.3 * dot(albedo, half3(0.3, 0.5, 0.2))) * (g.ana + g.ek) * (_Saten * pow(max(saturate(dot(n, sirt)), 0.0001), 20.0));
                 renk = MixFog(renk, i.fogCoord);
                 return half4(clamp(renk, half3(0.0, 0.0, 0.0), half3(2.0, 2.0, 2.0)), 1.0);
             }

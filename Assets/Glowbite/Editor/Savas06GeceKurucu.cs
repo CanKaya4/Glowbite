@@ -23,14 +23,16 @@ namespace Glowbite.Editor
         private const string FenerAd = "MiraFeneri";
 
         // Gece tonu. Böcek ve zemin okunmazsa önce GokOrtam açılır, fener kısılmaz.
-        public static readonly Color AyRenk = new Color(0.66f, 0.80f, 0.93f);
-        public const float AySiddet = 1.05f;
+        // Yönlü ışık cam çatıdan süzülen hafif sıcak ay, gölge derin petrol-laciverttir: karşıtlık ikisinin arasındadır.
+        public static readonly Color AyRenk = new Color(0.98f, 0.89f, 0.77f);
+        public const float AySiddet = 1.55f;
         public const float DolguSiddet = 0.10f;
-        public static readonly Color GokOrtam = new Color(0.150f, 0.290f, 0.370f);
-        public static readonly Color UfukOrtam = new Color(0.105f, 0.215f, 0.285f);
-        public static readonly Color YerOrtam = new Color(0.045f, 0.095f, 0.130f);
-        public static readonly Color Sis = new Color(0.040f, 0.110f, 0.150f);
-        public static readonly Color ArkaPlan = new Color(0.020f, 0.065f, 0.095f);
+        public const float AyGolge = 0.92f;
+        public static readonly Color GokOrtam = new Color(0.112f, 0.238f, 0.372f);
+        public static readonly Color UfukOrtam = new Color(0.080f, 0.176f, 0.288f);
+        public static readonly Color YerOrtam = new Color(0.034f, 0.076f, 0.136f);
+        public static readonly Color Sis = new Color(0.032f, 0.094f, 0.150f);
+        public static readonly Color ArkaPlan = new Color(0.017f, 0.055f, 0.095f);
         public const float SpotSiddet = 420f;
 
         [MenuItem("Glowbite/GorselV2/19 Gece, Fener Konisi ve Skil Butonu")]
@@ -60,7 +62,13 @@ namespace Glowbite.Editor
         {
             foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
             {
-                if (l.name == "SeraAnaIsik") { l.color = AyRenk; l.intensity = AySiddet; }
+                if (l.name == "SeraAnaIsik")
+                {
+                    l.color = AyRenk;
+                    l.intensity = AySiddet;
+                    l.shadowStrength = AyGolge;
+                    Savas06CamSeraKurucu.PencereCerezi(l);
+                }
                 else if (l.name == "SeraDolguIsik") l.intensity = DolguSiddet;
                 else if (l.name == "JeneratorIsik") { l.intensity = Savas06AtmosferKurucu.JeneratorSiddet; l.range = 8.5f; }
                 else if (l.name.StartsWith("LambaIsik_")) l.intensity = Savas06AtmosferKurucu.FenerSiddet;
@@ -74,10 +82,10 @@ namespace Glowbite.Editor
 
             // Jeneratör yanınca sera ısınır ama gece kalır.
             var mimari = new SerializedObject(Object.FindAnyObjectByType<SeraMimariGorunumu>(FindObjectsInactive.Include));
-            mimari.FindProperty("kuzeyIsik").colorValue = new Color(0.44f, 0.78f, 0.80f);
-            mimari.FindProperty("kuzeyGok").colorValue = new Color(0.125f, 0.275f, 0.300f);
-            mimari.FindProperty("kuzeyUfuk").colorValue = new Color(0.090f, 0.205f, 0.220f);
-            mimari.FindProperty("fenerIsik").colorValue = new Color(0.86f, 0.80f, 0.70f);
+            mimari.FindProperty("kuzeyIsik").colorValue = new Color(0.62f, 0.84f, 0.82f);
+            mimari.FindProperty("kuzeyGok").colorValue = new Color(0.098f, 0.236f, 0.322f);
+            mimari.FindProperty("kuzeyUfuk").colorValue = new Color(0.070f, 0.176f, 0.240f);
+            mimari.FindProperty("fenerIsik").colorValue = new Color(1.00f, 0.86f, 0.66f);
             mimari.FindProperty("fenerSiddet").floatValue = 1.3f;
             mimari.FindProperty("fenerOrtam").floatValue = 1.3f;
             mimari.ApplyModifiedPropertiesWithoutUndo();
@@ -156,7 +164,7 @@ namespace Glowbite.Editor
             Material koni = Al("Savas06/MatSavas06_FenerKonisi", "Glowbite/FenerKonisi");
             koni.SetColor("_BaseColor", new Color(1f, 0.70f, 0.28f));
             koni.SetFloat("_Zemin", 0.03f);
-            koni.SetFloat("_Hava", 0.11f);
+            koni.SetFloat("_Hava", 0.13f);
             koni.SetFloat("_Ortu", 0f);
 
             var f = kok.AddComponent<FenerGorunumu>();
@@ -168,7 +176,7 @@ namespace Glowbite.Editor
             return f;
         }
 
-        // Koninin içinde ağır ağır yükselen 8–12 minik altın tane. Yerel uzaydadır: ışık döndükçe yeni tozları gösterir.
+        // Koninin içinde ağır ağır yükselen 8 minik altın tane. Yerel uzaydadır: ışık döndükçe yeni tozları gösterir.
         private static ParticleSystem TozKur(Transform kok)
         {
             var go = new GameObject("AltinToz");
@@ -177,10 +185,10 @@ namespace Glowbite.Editor
             ParticleSystem.MainModule m = ps.main;
             m.loop = true;
             m.prewarm = true;
-            m.maxParticles = 12;
+            m.maxParticles = 8;
             m.startLifetime = new ParticleSystem.MinMaxCurve(2.2f, 3.2f);
             m.startSpeed = 0f;
-            m.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.12f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.10f);
             m.startColor = new Color(1f, 0.80f, 0.38f);
             m.simulationSpace = ParticleSystemSimulationSpace.Local;
             ParticleSystem.EmissionModule e = ps.emission;
@@ -243,14 +251,15 @@ namespace Glowbite.Editor
             govde.anchoredPosition = Vector2.zero;
             govde.sizeDelta = new Vector2(212f, 212f);
 
-            Image parilti = Kat("Parilti", govde, s["SkilParilti"], new Color(1f, 0.72f, 0.18f, 0.32f), 292f);
-            Kat("Zemin", govde, s["SkilZemin"], Color.white, 212f);
+            Kat("Zemin", govde, s["SkilButonZemin"], Color.white, 212f);
+            // Sınıf rengi yalnız cam diskin içindeki bu hafif ışıkta görünür; çemberin dışına taşmaz.
+            Image parilti = Kat("Parilti", govde, s["SkilParilti"], new Color(1f, 0.72f, 0.18f, 0.2f), 184f);
             // Şeffaf ikon maskesiz, cam diskin içine sığar. Dosya yoksa çizgi fener kalır.
             Image ikon = Kat("Ikon", govde, s["SkilFener"], new Color32(0xFF, 0xE2, 0x9A, 0xFF), 154f);
             ikon.preserveAspect = true;
-            Image karartma = Kat("Karartma", govde, s["SkilDaire"], new Color(0.01f, 0.05f, 0.08f, 0.62f), 180f);
+            Image karartma = Kat("Karartma", govde, s["SkilDaire"], new Color(0.01f, 0.05f, 0.08f, 0.58f), 188f);
             Dolgu(karartma, false);
-            Image halka = Kat("Halka", govde, s["SkilHalka"], V3.Safran, 212f);
+            Image halka = Kat("Halka", govde, s["SkilButonHalka"], Color.white, 212f);
             Dolgu(halka, true);
 
             var yazi = new GameObject("Sayac", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
@@ -312,7 +321,8 @@ namespace Glowbite.Editor
             var s = new Dictionary<string, Sprite>();
             V3.Kaydet(s, "SkilZemin", V3.Ciz(256, 256, Zemin), Vector4.zero);
             V3.Kaydet(s, "SkilDaire", V3.Ciz(256, 256, p => V3.Katman(Color.clear, Color.white, V3.Daire(p, 128f, 128f, 126f))), Vector4.zero);
-            V3.Kaydet(s, "SkilHalka", V3.Ciz(256, 256, p => V3.Katman(Color.clear, Color.white, Mathf.Abs(V3.Daire(p, 128f, 128f, 114f)) - 6.5f)), Vector4.zero);
+            V3.Kaydet(s, "SkilButonZemin", V3.Ciz(256, 256, ButonZemini), Vector4.zero);
+            V3.Kaydet(s, "SkilButonHalka", V3.Ciz(256, 256, p => V3.Katman(Color.clear, PirincMetal(p), Mathf.Abs(V3.Daire(p, 128f, 128f, HalkaYaricap)) - HalkaYari)), Vector4.zero);
             V3.Kaydet(s, "SkilParilti", V3.Ciz(256, 256, p =>
             {
                 float u = Mathf.Clamp01(1f - Vector2.Distance(p, new Vector2(128f, 128f)) / 127f);
@@ -322,7 +332,27 @@ namespace Glowbite.Editor
             return s;
         }
 
-        // Gece camı diski: üstten hafif ışık, pirinç yatak (dolan halka bunun üstüne oturur).
+        private const float HalkaYaricap = 119f, HalkaYari = 3.6f;
+
+        // Savaş butonunun yatağı: gece camı disk ve sönük pirinç çember. Bekleme bitince üstündeki parlak çember tamamlanır.
+        private static Color ButonZemini(Vector2 p)
+        {
+            Color cam = Color.Lerp(new Color32(0x06, 0x1C, 0x29, 0xEC), new Color32(0x12, 0x42, 0x55, 0xEC), Mathf.Clamp01((p.y - 40f) / 200f));
+            Color c = V3.Katman(Color.clear, new Color(0.01f, 0.05f, 0.08f, 0.70f), V3.Daire(p, 128f, 128f, 126f));
+            c = V3.Katman(c, cam, V3.Daire(p, 128f, 128f, 114f));
+            return V3.Katman(c, new Color32(0x4E, 0x40, 0x28, 0xFF), Mathf.Abs(V3.Daire(p, 128f, 128f, HalkaYaricap)) - HalkaYari + 0.8f);
+        }
+
+        // Fırçalanmış pirinç: sol üstte açık altın, sağ altta küçük ikinci parıltı, arada koyu bronz.
+        private static Color PirincMetal(Vector2 p)
+        {
+            Vector2 d = (p - new Vector2(128f, 128f)).normalized;
+            float g = Vector2.Dot(d, new Vector2(-0.6f, 0.8f));
+            float isik = Mathf.Pow(Mathf.Clamp01(g * 0.5f + 0.5f), 2.2f) + 0.45f * Mathf.Pow(Mathf.Clamp01(-g), 6f);
+            return Color.Lerp(new Color32(0xA0, 0x74, 0x36, 0xFF), new Color32(0xFF, 0xE0, 0x9C, 0xFF), Mathf.Clamp01(isik));
+        }
+
+        // Gece camı diski: üstten hafif ışık, pirinç yatak. Atölye ve profil rozetleri bunu kullanır.
         private static Color Zemin(Vector2 p)
         {
             Color cam = Color.Lerp(new Color32(0x06, 0x1C, 0x29, 0xEC), new Color32(0x12, 0x42, 0x55, 0xEC), Mathf.Clamp01((p.y - 40f) / 200f));
