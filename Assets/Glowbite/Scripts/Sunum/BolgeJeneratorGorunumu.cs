@@ -62,7 +62,7 @@ namespace Glowbite.Sunum
         private float _isikSiddet = -1f;
         private bool _sahneYerHazir;
         private Vector3 _haleTemelYer, _isikTemelYer;
-        private float _kivilcimSayac;
+        private float _kivilcimSayac, _nefesSayac;
         private Transform _kapi;
         private LineRenderer _alanHalkasi;
         private LineRenderer _kapiIsigi;
@@ -360,7 +360,15 @@ namespace Glowbite.Sunum
                 _yakinlik = Mathf.InverseLerp(isikMenzili, isikMenzili - 5f, SimVektor2.Mesafe(sim.OyuncuKonum, _d.Konum));
                 isik.enabled = _yakinlik > 0f;
             }
-            IsikGuncelle(_d.Tamamlandi ? 1f : oran, OyuncuProfili.AzHareket ? 1f : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f), gerilim);
+            // Seferde kuşatma baştan canlıdır: ışık derin soluk alır, çekirdekten köz yükselir.
+            bool canli = SeferMi && suruyor && !OyuncuProfili.AzHareket;
+            float nefes = OyuncuProfili.AzHareket ? 1f : canli ? 1.10f + 0.20f * Mathf.Sin(Time.time * Mathf.Lerp(5.2f, 9.5f, oran)) : 1f + IsikNefes * AtmosferAkisi.Nefes(Time.time, 2.6f);
+            IsikGuncelle(_d.Tamamlandi ? 1f : oran, nefes, gerilim);
+            if (canli && VurusIsiklari.Aktif != null && (_nefesSayac -= Time.deltaTime) <= 0f)
+            {
+                _nefesSayac = Mathf.Lerp(0.42f, 0.24f, oran);
+                VurusIsiklari.Aktif.JeneratorNefesi(_jenerator.position, oran);
+            }
             TitresimGuncelle(sim, gerilim);
             DolumGuncelle(suruyor, oran, nabiz);
 

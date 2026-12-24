@@ -493,7 +493,7 @@ namespace Glowbite.Tests
                     enCok = Math.Max(enCok, sim.Dusmanlar.FindAll(d => d.Hayatta).Count);
                     if (i % 6 == 0)
                         foreach (DusmanVarligi d in sim.Dusmanlar)
-                            Dogrula(!d.Hayatta || d.Gomulu || d.Hucumda || Aciklik(h, d.Konum) > -0.05f, $"{d.Tur} zeminin disina cikmamali: {d.Konum}");
+                            Dogrula(!d.Hayatta || d.Gomulu || d.Hucumda || DalgaSavasSimulasyonu.Ucan(d) || Aciklik(h, d.Konum) > -0.05f, $"{d.Tur} zeminin disina cikmamali: {d.Konum}");
                     foreach (DalgaOlayi o in olaylar)
                     {
                         if (o.Tur != DalgaOlayTuru.DusmanDogdu) continue;

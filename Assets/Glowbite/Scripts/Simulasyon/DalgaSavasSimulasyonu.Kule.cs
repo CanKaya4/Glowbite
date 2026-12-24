@@ -97,7 +97,7 @@ namespace Glowbite.Simulasyon
                 if (mesafe > KuleCekimYaricapi || mesafe <= 1e-4f) continue;
                 float adim = Math.Min(KuleCekimMesafesi, Math.Max(0f, mesafe - d.Yaricap - 0.35f));
                 d.ItmeKalan = 0f;
-                d.Konum = EngellerdenCikar(d.Konum + ara * (adim / mesafe), d.Yaricap);
+                d.Konum = YereOturt(d, d.Konum + ara * (adim / mesafe));
                 sayi++;
             }
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.KuleCekti, 0, KuleKonum, KuleKonum, sayi));

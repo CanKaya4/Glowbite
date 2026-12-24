@@ -36,7 +36,7 @@ namespace Glowbite.Simulasyon
             }
             _kalkis = Math.Min(1f, _kalkis + dt / Sabitler.KalkisSuresi);
             OyuncuYon = niyet.Yon.Normalize();
-            OyuncuHiz = OyuncuYon * (Sabitler.OyuncuHiz * Math.Min(1f, niyet.Buyukluk / Sabitler.TamHizPayi) * _kalkis);
+            OyuncuHiz = OyuncuYon * (Sabitler.OyuncuHiz * Math.Min(1f, niyet.Buyukluk / Sabitler.TamHizPayi) * _kalkis * (HizPatlamaKalan > 0f ? Sabitler.GolgeHizCarpani : 1f));
         }
 
         // ---- Bağımsız nişan ----
@@ -157,6 +157,7 @@ namespace Glowbite.Simulasyon
             switch (d.Tur)
             {
                 case DusmanTuru.Bit:
+                case DusmanTuru.KaranlikGuve:
                 case DusmanTuru.Kazici: return Math.Max(itme, Sabitler.HafifSekme + 0.4f * itme);
                 case DusmanTuru.Kabuk: return itme * Sabitler.KabukSekmePayi;
                 default: return itme;

@@ -102,6 +102,7 @@ namespace Glowbite.EditorAraclari
             CaliKur();
             CevreKur();
             GerilimKur();
+            AksiyonKur();
             Rapor("ORMAN: sahne kuruldu -> " + OrmanSahne);
         }
 

@@ -23,7 +23,7 @@ namespace Glowbite.EditorAraclari
     public static class OrmanOynanisKanit
     {
         private const string Sahne = "Assets/Glowbite/Scenes/OrmanGecidi_Savas.unity";
-        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", SeferKipi = "glowbite.orman.sefer", CevreKipi = "glowbite.orman.cevre", GerilimKipi = "glowbite.orman.gerilim", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
+        private const string Bekliyor = "glowbite.orman.kanit", KareKipi = "glowbite.orman.kare", HisKipi = "glowbite.orman.his", ButunlukKipi = "glowbite.orman.butunluk", BagimlilikKipi = "glowbite.orman.bagimlilik", GizlenmeKipi = "glowbite.orman.gizlenme", SeferKipi = "glowbite.orman.sefer", CevreKipi = "glowbite.orman.cevre", GerilimKipi = "glowbite.orman.gerilim", AksiyonKipi = "glowbite.orman.aksiyon", Yedek = "glowbite.orman.yedek", KayitAnahtari = "glowbite.kalici";
         private const string Rapor = "Temp/OrmanOynanis.txt";
 
         [MenuItem("Glowbite/OrmanGecidi/4 Oynanis Denemesi (Play Mode)")]
@@ -89,6 +89,14 @@ namespace Glowbite.EditorAraclari
             Calistir(false);
         }
 
+        /// <summary>Sınıf pasifleri, yeni Pırpır, Dikenli, Güve ve jeneratör açılışı: iki kare, GorselKanit/AksiyonPaketi.</summary>
+        [MenuItem("Glowbite/OrmanGecidi/22 Aksiyon Kareleri (Play Mode)")]
+        public static void AksiyonBaslat()
+        {
+            SessionState.SetBool(AksiyonKipi, true);
+            Calistir(false);
+        }
+
         private static void Calistir(bool kare)
         {
             if (EditorApplication.isPlaying) return;
@@ -120,6 +128,7 @@ namespace Glowbite.EditorAraclari
             SessionState.SetBool(GizlenmeKipi, false);
             SessionState.SetBool(SeferKipi, false);
             SessionState.SetBool(GerilimKipi, false);
+            SessionState.SetBool(AksiyonKipi, false);
             SessionState.SetBool(CevreKipi, false);
             PlayerPrefs.SetString(KayitAnahtari, SessionState.GetString(Yedek, ""));
             PlayerPrefs.Save();
@@ -163,6 +172,13 @@ namespace Glowbite.EditorAraclari
                     if (f.name.Contains("AileTas")) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
                 yield return null;
 
+                if (SessionState.GetBool(AksiyonKipi, false))
+                {
+                    yield return AksiyonKareleri();
+                    Yaz($"BITTI hata={_hata}");
+                    EditorApplication.isPlaying = false;
+                    yield break;
+                }
                 if (SessionState.GetBool(GerilimKipi, false))
                 {
                     yield return GerilimKareleri();
@@ -620,6 +636,99 @@ namespace Glowbite.EditorAraclari
 
             // Oyuncu nesnelerin yakınına taşınır; tetikleme, uçuş, yanma, çökme ve kart paneli oyunun kendisidir.
             // Böcekler yerinde tutulur, avcının sayacı ileri alınır; kayıt, doğuş, ödül, kovalama ve çekiliş oyunun kendisidir.
+            // Böceklerin yeri kare için sahnelenir; pasifler, uyarılar, akın ve şerit oyunun kendisidir.
+            private IEnumerator AksiyonKareleri()
+            {
+                KaliciKayit k = OyuncuProfili.Kayit;
+                k.Polen = 99999;
+                var kamera = FindAnyObjectByType<AksiyonKamerasi3D>();
+                DalgaSavasSimulasyonu sim = _oyun.SimulasyonErisim;
+                IEnumerator Tasi(SimVektor2 p, float bekle)
+                {
+                    Birak();
+                    yield return KartlariGec(sim);
+                    typeof(DalgaSavasSimulasyonu).GetProperty("OyuncuKonum").SetValue(sim, p);
+                    typeof(DalgaSavasSimulasyonu).GetProperty("PetKonum").SetValue(sim, p);
+                    yield return null;
+                    kamera.HedefeAnindaOdaklan();
+                    yield return Bekle(bekle);
+                }
+                void Supur() { foreach (DusmanVarligi d in sim.Dusmanlar) { d.Konum = new SimVektor2(-17f, -42f); d.Hiz = 0f; d.SaldiriSoguma = 999f; } }
+                void PirpirAc() => typeof(DalgaSavasSimulasyonu).GetProperty("PirpirAktif").SetValue(sim, true);
+
+                bool kare1 = false;
+                foreach (SilahTuru silah in new[] { SilahTuru.IgneTufegi, SilahTuru.KokCekici, SilahTuru.IsikEldiveni, SilahTuru.TohumAsasi })
+                {
+                    if (!k.SilahSec(silah)) k.SilahAl(silah);
+                    _oyun.YenidenBaslat();
+                    HasarKis();
+                    _sayi.Clear();
+                    PirpirAc();
+                    SimVektor2 yer = new SimVektor2(-1f, 24f);
+                    AlanOku<System.Collections.IList>(sim, "_gruplar").Clear();
+                    yield return Tasi(yer, 0.3f);
+                    Supur();
+                    for (int i = 0; i < 4; i++)
+                    {
+                        DusmanVarligi b = Dogur(sim, i == 1 ? DusmanTuru.Kabuk : DusmanTuru.Bit, yer + new SimVektor2(-0.6f + 1.15f * i, 3.4f + 0.75f * (i % 2)));
+                        b.Can = b.MaxCan = 9999;
+                        b.Hiz = 0.25f;
+                        b.TemasHasari = 0;
+                    }
+                    DusmanVarligi guve = Dogur(sim, DusmanTuru.KaranlikGuve, yer + new SimVektor2(3.4f, 3.6f)), dikenli = Dogur(sim, DusmanTuru.Dikenli, yer + new SimVektor2(-2.4f, 2.2f));
+                    guve.Can = guve.MaxCan = dikenli.Can = dikenli.MaxCan = 9999;
+                    guve.SaldiriSoguma = dikenli.SaldiriSoguma = 0.4f;
+                    float son = Time.time + (silah == SilahTuru.TohumAsasi ? 14f : 7f);
+                    bool butce = false;
+                    while (Time.time < son)
+                    {
+                        if (sim.Durum == SavasDurumu.KartSecimi) yield return KartlariGec(sim);
+                        if (sim.Durum != SavasDurumu.DevamEdiyor) break;
+                        bool guclu = false;
+                        for (int i = 0; i < _olaylar.Count; i++) if (_olaylar[i].Tur == DalgaOlayTuru.ZincirBuyusu && _olaylar[i].Deger == 3) guclu = true;
+                        // Zincir kahramanın gövdesine girmediği anda okunur.
+                        bool acik = guclu && _olaylar.All(z => z.Tur != DalgaOlayTuru.ZincirBuyusu || SimVektor2.Mesafe(z.Baslangic, sim.OyuncuKonum) > 1.6f && SimVektor2.Mesafe(z.Hedef, sim.OyuncuKonum) > 1.6f);
+                        if (silah == SilahTuru.TohumAsasi && !kare1 && (acik && (guve.HucumHazirligi || dikenli.SaldiriHazirliyor || Time.time > son - 9f) || guclu && Time.time > son - 2f))
+                        {
+                            foreach (DalgaOlayi z in _olaylar.Where(z => z.Tur == DalgaOlayTuru.ZincirBuyusu))
+                                Yaz($"zincir {z.Deger}: {Camera.main.WorldToScreenPoint(ZeminYuksekligi.Yer(z.Baslangic, 0.6f))} -> {Camera.main.WorldToScreenPoint(ZeminYuksekligi.Yer(z.Hedef, 0.6f))}");
+                            yield return Bekle(0.14f);
+                            yield return new WaitForEndOfFrame();
+                            Vector3 ruhYer = Camera.main.WorldToScreenPoint(FindAnyObjectByType<FenerRuhuGorunumu>().transform.position), miraYer = Camera.main.WorldToScreenPoint(FindAnyObjectByType<Mira3DKontrolcu>().transform.position);
+                            Yaz($"kare 1 ekran: ruh {ruhYer.x:0},{ruhYer.y:0} mira {miraYer.x:0},{miraYer.y:0} / {Screen.width}x{Screen.height}");
+                            GorselLabKurucu.OrmanKare("../AksiyonPaketi/Kare1_PirpirZincirGuve");
+                            Yaz($"kare 1: guve gerilme {guve.HucumHazirligi}, dikenli gomulu {dikenli.Gomulu} hazir {dikenli.SaldiriHazirliyor}, pirpir {sim.PirpirAktif}");
+                            kare1 = butce = true;
+                            GorselLabKurucu.OrmanButce();
+                        }
+                        else if (!butce && silah != SilahTuru.TohumAsasi && Time.time > son - 3f) { butce = true; yield return new WaitForEndOfFrame(); GorselLabKurucu.OrmanButce(); }
+                        yield return null;
+                    }
+                    Yaz($"{silah}: " + string.Join(", ", _sayi.Where(p => p.Key >= DalgaOlayTuru.AgirOkAtildi || p.Key == DalgaOlayTuru.AtesEdildi || p.Key == DalgaOlayTuru.YumrukAtildi || p.Key == DalgaOlayTuru.CekicSavruldu || p.Key == DalgaOlayTuru.PetAtesEdildi).OrderBy(p => (int)p.Key).Select(p => p.Key + "=" + p.Value)) + $", hiz {sim.HizPatlamaKalan:0.0}");
+                }
+
+                // Jeneratör açılışı: haritanın kendi uyuyan sürüleri.
+                _oyun.YenidenBaslat();
+                HasarKis();
+                PirpirAc();
+                _sayi.Clear();
+                SimVektor2 jen = sim.Harita.Jeneratorler[0].Konum;
+                yield return Tasi(jen + new SimVektor2(3.6f, -2.6f), 0.5f);
+                Yaz($"uyuyan {sim.UyuyanSayisi}, menzilde {sim.Dusmanlar.Count(d => d.Algi == DusmanAlgisi.Uyku && SimVektor2.Mesafe(d.Konum, jen) <= sim.Sabitler.SeferUyanma)}");
+                float bitis = Time.time + 5f;
+                while (Time.time < bitis && !sim.JeneratorUyandi) { Yonel(sim, jen); yield return null; }
+                Birak();
+                yield return Bekle(0.55f);
+                yield return new WaitForEndOfFrame();
+                GorselLabKurucu.OrmanKare("../AksiyonPaketi/Kare2_KusatmaBasladi");
+                Yaz($"kare 2: uyandi {sim.JeneratorUyandi}, akan {sim.Dusmanlar.Count(d => d.Hayatta && d.AkinKalan > 0f)}, serit {FindAnyObjectByType<KusatmaSeridi>() != null}");
+                GorselLabKurucu.OrmanButce();
+                yield return Bekle(1.7f);
+                Yaz($"serit kapandi {FindAnyObjectByType<KusatmaSeridi>() == null}, olaylar " + string.Join(", ", _sayi.Where(p => p.Key == DalgaOlayTuru.DusmanUyandi || p.Key == DalgaOlayTuru.KusatmaAkini).Select(p => p.Key + "=" + p.Value)));
+                yield return Bekle(5f);
+                GorselLabKurucu.OrmanButce();
+            }
+
             private IEnumerator GerilimKareleri()
             {
                 KaliciKayit k = OyuncuProfili.Kayit;
@@ -877,7 +986,14 @@ namespace Glowbite.EditorAraclari
                         Yonel(sim, p);
                         yield return null;
                     }
-                    if (Time.time >= son) Yaz($"TAKILDI {p}: {sim.OyuncuKonum}");
+                    if (Time.time >= son)
+                    {
+                        // Dokunma bir arayüz öğesine mi düşüyor, durum mu değişti: takılmanın nedeni raporda okunur.
+                        var ustte = new List<UnityEngine.EventSystems.RaycastResult>();
+                        var es = UnityEngine.EventSystems.EventSystem.current;
+                        es.RaycastAll(new UnityEngine.EventSystems.PointerEventData(es) { position = _merkez }, ustte);
+                        Yaz($"TAKILDI {p}: {sim.OyuncuKonum}, durum {sim.Durum}, seviye {sim.Seviye}, dokunma {UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches.Count}, ustte [{string.Join(", ", ustte.Select(u => u.gameObject.name))}]");
+                    }
                 }
                 Birak();
             }

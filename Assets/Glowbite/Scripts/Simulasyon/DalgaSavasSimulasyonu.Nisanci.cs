@@ -172,25 +172,33 @@ namespace Glowbite.Simulasyon
                 return true;
             }
 
-            // Delici Ark atışı tek hedefe değil, en kalabalık doğrultuya döner.
-            bool ark = SiradakiAtisArkMi() && HatHedefi(OyuncuKonum, menzil, 1 + ArkEkDelme, out _, _enIyiHat, true);
+            // Delici Ark ve pasifin ağır oku tek hedefe değil, en kalabalık doğrultuya döner. İkisi denk gelirse delme toplanır.
+            bool agir = SinifPasifi && (_atisSayaci + 1) % Sabitler.AgirOkHerKac == 0;
+            bool ark = SiradakiAtisArkMi();
+            int enCok = 1 + (ark ? ArkEkDelme : 0) + (agir ? Sabitler.AgirOkDelme : 0);
+            SimVektor2 hatYonu = SimVektor2.Ileri;
+            bool delici = (ark || agir) && HatHedefi(OyuncuKonum, menzil, enCok, out hatYonu, _enIyiHat, true);
+            ark &= delici;
+            agir &= delici;
             SimVektor2 uc = hedef.Konum;
-            if (ark)
+            if (delici)
             {
                 hedef = _enIyiHat[0];
-                SimVektor2 yon = (_enIyiHat[_enIyiHat.Count - 1].Konum - OyuncuKonum).Normalize();
-                uc = OkUcu(OyuncuKonum, yon, menzil, _enIyiHat, 1 + ArkEkDelme);
+                SimVektor2 yon = agir ? hatYonu : (_enIyiHat[_enIyiHat.Count - 1].Konum - OyuncuKonum).Normalize();
+                uc = OkUcu(OyuncuKonum, yon, menzil, _enIyiHat, enCok);
             }
+            int hasar = agir ? AgirOkHasari : IgneHasari;
 
             _atisSayaci++;
             _atesSoguma = IgnePeriyodu / SaldiriHizCarpani;
             NisanAl(hedef.Konum);
             AnaDonguBaslat();
-            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, IgneHasari));
-            if (ark)
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AtesEdildi, hedef.Id, OyuncuKonum, hedef.Konum, hasar, agir));
+            if (delici)
             {
-                olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DeliciArkAtisi, hedef.Id, OyuncuKonum, uc, _enIyiHat.Count, true));
-                for (int i = 0; i < _enIyiHat.Count; i++) AnaIsabet(_enIyiHat[i], IgneHasari, OyuncuKonum, true, olaylar);
+                if (ark) olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.DeliciArkAtisi, hedef.Id, OyuncuKonum, uc, _enIyiHat.Count, true));
+                if (agir) olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.AgirOkAtildi, hedef.Id, OyuncuKonum, uc, _enIyiHat.Count, true));
+                for (int i = 0; i < _enIyiHat.Count; i++) AnaIsabet(_enIyiHat[i], hasar, OyuncuKonum, true, olaylar);
             }
             else
             {

@@ -326,9 +326,10 @@ namespace Glowbite.Sunum
             animator.Update(0f);
         }
 
-        public void AtesTepkisi()
+        public void AtesTepkisi(bool agir = false)
         {
             _tepme = 0f;
+            _tepmeGuc = agir ? 2.1f : 1f;
             _vurgu = 1f;
             if (_silahlar != null) _silahlar.Ates();
             if (_kahraman != null) _kahraman.Ates();
@@ -347,6 +348,12 @@ namespace Glowbite.Sunum
             // Çekiç klibinin savuruş anından girilir: hazırlık kısmı komboyu geciktirmez.
             else SaldiriKlibi(HammerHash, 0.12f / HammerSuresi);
         }
+
+        private const float TamTurSuresi = 0.26f;
+        private float _tepmeGuc = 1f, _tamTur = -1f;
+
+        /// <summary>Kıran Savurma: gövde baltayla birlikte bir tam tur döner. Kural yönü ve fener değişmez.</summary>
+        public void TamTurBaslat() => _tamTur = OyuncuProfili.AzHareket ? -1f : 0f;
 
         public void HucumTepkisi()
         {
@@ -411,7 +418,7 @@ namespace Glowbite.Sunum
             if (_pivot != null) _pivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             _bacakAcisi = 0f;
             _kosuYonu = 1f;
-            _savurma = _tepme = _sarsilma = -1f;
+            _savurma = _tepme = _sarsilma = _tamTur = -1f;
             _hizi = _simHiz = Vector3.zero;
             _ivmeEgim = Vector2.zero;
             _donusYatma = _oncekiAci = _adim = 0f;
@@ -641,20 +648,22 @@ namespace Glowbite.Sunum
             Vector4[] poz = _poz;
             Vector4 savurma = _savurma >= 0f ? Ornekle(poz, _savurma) : Vector4.zero;
             float egilmeX = _egim.x + savurma.z;
-            float tepmeSuresi = _keskin ? KeskinTepmeSuresi : GeriTepmeSuresi, tepme = _tepme >= 0f ? Sonum(_tepme / tepmeSuresi) : 0f;
+            float tepmeSuresi = _keskin ? KeskinTepmeSuresi : GeriTepmeSuresi, tepme = _tepme >= 0f ? Sonum(_tepme / tepmeSuresi) * _tepmeGuc : 0f;
             egilmeX -= (_keskin ? KeskinTepmeEgim : 5f) * tepme;
             if (_sarsilma >= 0f) egilmeX -= 7f * Sonum(_sarsilma / SarsilmaSuresi);
             float yanEgim = -_egim.y, zipla = 0f;
             if (Akici) AkiciPoz(dt, ref egilmeX, ref yanEgim, out zipla);
             float sinir = Akici ? AkiciEnCokEgim : EnCokEgim;
             egilmeX = Mathf.Clamp(egilmeX, -sinir, sinir);
-            _pivot.localRotation = Quaternion.Euler(egilmeX, _kahraman != null ? savurma.y * KahramanSavurma : savurma.y, yanEgim);
+            float tur = _tamTur >= 0f ? 360f * Yumusat(_tamTur / TamTurSuresi) : 0f;
+            _pivot.localRotation = Quaternion.Euler(egilmeX, (_kahraman != null ? savurma.y * KahramanSavurma : savurma.y) + tur, yanEgim);
             _pivot.localPosition = Vector3.forward * (savurma.w - (_keskin ? KeskinTepmeGeri * tepme : 0f)) + Vector3.up * (zipla - GizliCokme * _gizlilik);
 
             KalcaDondur();
             Ilerlet(ref _savurma, dt, poz[poz.Length - 1].x);
             Ilerlet(ref _tepme, dt, tepmeSuresi);
             Ilerlet(ref _sarsilma, dt, SarsilmaSuresi);
+            Ilerlet(ref _tamTur, dt, TamTurSuresi);
         }
 
         // Kalkarken öne, dururken geriye; dönüşte içe yatar; adımla birlikte hafif yaylanır.
@@ -728,7 +737,7 @@ namespace Glowbite.Sunum
 
         private void UstBirak()
         {
-            _savurma = _tepme = _sarsilma = -1f;
+            _savurma = _tepme = _sarsilma = _tamTur = -1f;
             if (animator != null && animator.isActiveAndEnabled && UstKatman() >= 0) animator.Play(BosHash, _ustKatman, 0f);
         }
 

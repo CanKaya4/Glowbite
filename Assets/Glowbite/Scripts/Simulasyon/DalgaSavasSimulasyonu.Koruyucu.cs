@@ -137,7 +137,7 @@ namespace Glowbite.Simulasyon
                 DusmanaHasarVer(d, UgultuHasari, OyuncuKonum, false, olaylar, 0f);
                 if (!d.Hayatta || d.Hucumda || d.HucumHazirligi) continue;
                 d.ItmeKalan = 0f;
-                d.Konum = EngellerdenCikar(d.Konum + yon * UgultuItme, d.Yaricap);
+                d.Konum = YereOturt(d, d.Konum + yon * UgultuItme);
             }
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.UgultuItti, 0, OyuncuKonum, OyuncuKonum, sayi));
         }

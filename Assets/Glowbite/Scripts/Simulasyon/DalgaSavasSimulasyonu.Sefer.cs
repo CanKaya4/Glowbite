@@ -160,10 +160,14 @@ namespace Glowbite.Simulasyon
                 if (!DalgayaSayilir(d) || d.Algi == DusmanAlgisi.Uyku || d.Tur == DusmanTuru.Tokmak) continue;
                 if (SimVektor2.Mesafe(d.Konum, OyuncuKonum) < Sabitler.IzKaybiMesafe) { d.IzKaybi = 0f; continue; }
                 d.IzKaybi += dt;
-                if (d.IzKaybi < Sabitler.IzKaybiSuresi || d.SaldiriHazirliyor || d.Hucumda || d.Gomulu) continue;
+                if (d.IzKaybi < Sabitler.IzKaybiSuresi || d.SaldiriHazirliyor || d.Hucumda || d.Gomulu && d.Tur != DusmanTuru.Dikenli) continue;
                 d.IzKaybi = 0f;
                 if (d.Intikam) IntikamBeklet(d, d.Konum);
-                else Uyut(d);
+                else
+                {
+                    d.Konum = YereOturt(d, d.Konum);
+                    Uyut(d);
+                }
             }
         }
 
@@ -209,7 +213,7 @@ namespace Glowbite.Simulasyon
                 SimVektor2 ara = d.Konum - Jeneratorler[i].Konum;
                 float m = ara.Uzunluk, sinir = Sabitler.GuvenliYaricap + d.Yaricap;
                 if (m >= sinir || m < 1e-3f) continue;
-                d.Konum = EngellerdenCikar(d.Konum + ara * (Math.Min(sinir - m, Sabitler.GuvenliItmeHizi * dt) / m), d.Yaricap);
+                d.Konum = YereOturt(d, d.Konum + ara * (Math.Min(sinir - m, Sabitler.GuvenliItmeHizi * dt) / m));
             }
             if (!_halkada) return false;
             SimVektor2 bak = OyuncuKonum - d.Konum;

@@ -15,7 +15,7 @@ namespace Glowbite.Simulasyon
         private const float OrmanSatir = 0.75f;
 
         // Saniye, tür, adet. İlk dakikada Bit sürüsü, Koşucu, Kabuk, Tüküren ve Kazıcı sırayla tanıtılır.
-        private const float Bit = 0f, Kosucu = 1f, Kabuk = 2f, Tukuren = 4f, Kazici = 5f;
+        private const float Bit = 0f, Kosucu = 1f, Kabuk = 2f, Tukuren = 4f, Kazici = 5f, Dikenli = 9f, Guve = 10f;
         public static readonly float[][] OrmanDalgalari =
         {
             new[] { 0f, Bit, 3f, 4f, Bit, 3f, 6f, Kosucu, 1f, 10f, Bit, 3f, 12f, Kabuk, 1f },

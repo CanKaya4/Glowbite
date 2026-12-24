@@ -12,7 +12,7 @@ namespace Glowbite.Sunum
         private const float YaprakCekimi = 1.5f;
         // Hazırlık parlaması ile dalganın arası: iki vuruş ayrı okunur ama hasar anından kopmaz.
         private const float Hazirlik = 0.045f;
-        private const int AnlikTavan = 32;
+        private const int AnlikTavan = 56;
 
         private static readonly Color MermiCekirdek = new Color(1.75f, 2.0f, 1.25f);
         private static readonly Color Asit = new Color(1.05f, 1.75f, 0.22f);
@@ -366,15 +366,16 @@ namespace Glowbite.Sunum
         }
 
         // Kameraya bakan dört sivri kol: iki uzun, iki kısa.
-        private void Yildiz(Vector3 p, float boy, float sure, Color renk, Color hale)
+        private void Yildiz(Vector3 p, float boy, float sure, Color renk, Color hale, float gecikme = 0f, float donus = 0f)
         {
             if (_kamera == null) return;
-            float a = Random.Range(-14f, 14f) * Mathf.Deg2Rad;
+            float a = (donus + Random.Range(-14f, 14f)) * Mathf.Deg2Rad;
             for (int k = 0; k < 2; k++)
             {
                 float aci = a + k * Mathf.PI * 0.5f, l = k == 0 ? boy : boy * 0.55f;
                 Vector3 d = _kamera.right * Mathf.Cos(aci) + _kamera.up * Mathf.Sin(aci);
                 Serit s = Yeni(3, sure, 0.001f, 0.050f, 0.001f, renk, renk, 2.2f, hale);
+                s.Gecen = -gecikme;
                 s.Yol[0] = p - d * l;
                 s.Yol[1] = p;
                 s.Yol[2] = p + d * l;

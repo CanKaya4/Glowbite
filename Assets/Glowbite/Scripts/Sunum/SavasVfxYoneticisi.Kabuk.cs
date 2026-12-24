@@ -36,7 +36,7 @@ namespace Glowbite.Sunum
             if (EfektKapali) return;
             itmeYonu.y = 0f;
             Vector3 yon = itmeYonu.sqrMagnitude > 0.0001f ? itmeYonu.normalized : Vector3.zero;
-            bool agir = tur == DusmanTuru.Kabuk, hafif = tur == DusmanTuru.Bit || tur == DusmanTuru.Kazici;
+            bool agir = tur == DusmanTuru.Kabuk, hafif = tur == DusmanTuru.Bit || tur == DusmanTuru.Kazici || tur == DusmanTuru.KaranlikGuve;
             float az = OyuncuProfili.AzHareket ? 0.5f : 1f;
             float olcek = agir ? 1.75f : hafif ? 0.78f : 1f, hiz = agir ? 0.85f : hafif ? 1.55f : 1.2f;
             Sac(kiymikKoyu, Mathf.CeilToInt((agir ? 14 : hafif ? 15 : 11) * az), konum, yon, 0.15f * olcek, 0.30f * olcek, hiz);

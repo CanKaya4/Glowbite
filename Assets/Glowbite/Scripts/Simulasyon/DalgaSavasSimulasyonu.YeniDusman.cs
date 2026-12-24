@@ -27,6 +27,7 @@ namespace Glowbite.Simulasyon
                 case DusmanTuru.Tukuren: return TukurenIlerlet(d, dt, yon, mesafe, itiliyor, olaylar);
                 case DusmanTuru.Kazici: return KaziciIlerlet(d, dt, yon, mesafe, olaylar);
                 case DusmanTuru.Anac: return AnacIlerlet(d, dt, yon, mesafe, olaylar);
+                case DusmanTuru.Dikenli: return DikenliIlerlet(d, dt, yon, mesafe, olaylar);
                 default: return false;
             }
         }
@@ -206,7 +207,7 @@ namespace Glowbite.Simulasyon
             return true;
         }
 
-        /// <summary>Yalnız damla ve Kazıcı/Tüküren hazırlıkları; Koşucu hamlesi bunlara yol verir.</summary>
+        /// <summary>Yalnız damla ve Kazıcı/Tüküren/Dikenli hazırlıkları; Koşucu hamlesi bunlara yol verir.</summary>
         private bool NoktaTehlikesiUygun(DusmanVarligi kim, float varis)
         {
             for (int i = 0; i < Damlalar.Count; i++)
@@ -215,7 +216,7 @@ namespace Glowbite.Simulasyon
             {
                 DusmanVarligi d = Dusmanlar[i];
                 if (d == kim || !d.Hayatta || !d.SaldiriHazirliyor || d.YakinHamle) continue;
-                if (d.Tur != DusmanTuru.Tukuren && d.Tur != DusmanTuru.Kazici) continue;
+                if (d.Tur != DusmanTuru.Tukuren && d.Tur != DusmanTuru.Kazici && d.Tur != DusmanTuru.Dikenli) continue;
                 float diger = d.Tur == DusmanTuru.Tukuren ? d.UyariKalan + Sabitler.TukurenUcus : d.UyariKalan;
                 if (Math.Abs(diger - varis) < Sabitler.TehlikeAraligi) return false;
             }

@@ -2,21 +2,20 @@
 ## Son Çalışan Motor
 Claude Code (2026-12-24). Unity `6000.7.1f1`, URP.
 ## Son Commit
-`OrmanGecidi: Faz 3A Gerilim, İklim ve Ertesi Gün` (hash: `git log -1`)
+`OrmanGecidi: Savaş Ritmi ve Aksiyon Paketi` (hash: `git log -1`)
 
 ## Tamamlananlar
+- **Savaş Ritmi & Aksiyon Paketi (yalnız Orman seferi; `DECISIONS.md` 13; kural `DalgaSavasSimulasyonu.Aksiyon.cs`, veri `kurallar.json` `classPassives` + `orman_seferi.json`, kurucu `GorselLabKurucu.Aksiyon.cs`, menü `OrmanGecidi/21`):**
+  - **Pasifler:** Delici Ağır Ok, Zincir Büyü, Kıran Savurma, Gölge Patlaması. Işıkları `VurusIsiklari.Aksiyon.cs`'te, hepsi mevcut tek mesh'te.
+  - **Kuşatma:** jeneratör açılınca yakındaki uyuyanlar parlayıp ona akar; enerji dalgası, sarsıntı, derin ses, 2 sn'lik `KusatmaSeridi.cs`, canlı ışık nefesi ve boru nabzı.
+  - **Pırpır:** `FenerRuhuGorunumu.cs` (tek çizici; iki dönen koyu pirinç halka, altın çekirdek, kuyruk, ışık oku). Eski gövde kapalı.
+  - **Böcekler:** Dikenli (`PF_Dikenli_Orman`, Kazıcı gövdesi + 36 üçgen diken) ve Karanlık Güve (`PF_KaranlikGuve_Orman`, 112 üçgen); orta ve üst bölgede.
 - **Faz 3A "Gerilim, İklim ve Ertesi Gün" (yalnız Orman; kural `DalgaSavasSimulasyonu.Gerilim.cs`, veri `kurallar.json` `revengeBug`/`nightHunter`, kurucu `GorselLabKurucu.Gerilim.cs`, menü `OrmanGecidi/19`):**
   - **İntikam Böceği:** deviren tür (boss, asit ve avcı hariç) `KaliciKayit.IntikamHedefi`'ne yazılır; sonraki koşuda terasta 1,5x canla, kızıl-altın kabuk ve `İNTİKAM` işaretiyle bekler. Yenince +25 Polen, +20 can, kayıt silinir, özette `İntikam +25`. Derecelide çıkmaz.
   - **Gece Avcısı:** karanlıkta 75 sn (halka, çalı ve kuşatmada durur) → 2 sn uyarı → kovalama, 0,85 sn uyarılı dalış. Çalı veya güvenli halka onu kaçırır ve sayacı sıfırlar; 140 canla düşürülebilir. Gövde 134 üçgen, tek çizici.
   - **İklim:** `OrmanIklimi.cs` Mira'nın Z'sine göre sis, ortam, ay ışığı ve mevcut sporları nemli petrolden lacivert ayaza boyar; ek ışık veya parçacık sistemi yok.
-- **Faz 2B "Çevre Silahları ve Keşif" (yalnız Orman; kural `DalgaSavasSimulasyonu.Cevre.cs`, görünüm `CevreSilahlariGorunumu.cs`, veri `orman_seferi.json` + `kurallar.json`, kurucu `GorselLabKurucu.Cevre.cs`, menü `OrmanGecidi/16`):**
-  - **Silahlar:** 3 asit (oyuncu ve böcek yanar, itme bonus sıçrama verir), 2 yaylı mantar (A→B, 3 sn bekleme, böceği de fırlatır), boğazda çöken köprü (0,6 sn; akış alanı, ızgara ve yön oku yan yola döner).
-  - **Keşif:** lanetli sandık (1,2 sn durunca +40 Polen + kart, sefer boyu fener %25 dar), fenerle 1 sn'de açılan gizli köşe (+10 Polen + XP). Tüfek ve asa fıçıyı ve köşeyi tetikler. Dövüş bitince köşeye dönük duran oyuncunun feneri köşeye döner.
-  - **Bütçe:** çevre 7×3 hücreye bölündü, çam, taş altı ve çalı inceltildi (statik ~192 bin → ~153 bin üçgen). Menü `17` her yürünen yerden kadrajı tarar.
-- **Faz 2A "Yürünen Büyük Dünya" (yalnız Orman; `SektorHaritasi.OrmanSeferi`, kural `DalgaSavasSimulasyonu.Sefer.cs`, veri `orman_seferi.json` + `kurallar.json` `expedition`):**
-  - **Harita:** 36×86 şerit, 4 basamaklı kat (0 / 1,8 / 3,6 / 5,4), yan cepler, boğaz + yan patika, harabe avlusu, tepe terası. Kurucu `Editor/GorselLabKurucu.OrmanSefer.cs` (menü `OrmanGecidi/2`, ~1,5 dk); kıyı ve merdivenler simülasyonun açık alanlarından döşenir. Eski küçük harita (`OrmanGecidi()`) yalnız testlerde yaşar.
-  - **Sefer:** yol → 1. jeneratör (tam can + kart) → boğaz → 2. jeneratör (+40 Polen + kart) → Tokmak. Kuşatma bitince bakır hat boydan boya yanar, halka güvenli bölge ve kayıt noktasıdır, gece tehdidi +1; yenilince "IŞIKTAN DEVAM".
-  - **Performans:** akış alanı oyuncu çevresinde 24×24 pencere, engel/çalı sorgusu `EngelIzgarasi`, böcekler `DusmanHavuzu`, gölgeleri `TemasGolgeleri` tek mesh; çevre hücrelere ve köşe rengiyle ortak materyale birleşir (`_KoseRenk`, vitrinde kapalı).
+- **Faz 2B "Çevre Silahları ve Keşif" (kural `DalgaSavasSimulasyonu.Cevre.cs`, görünüm `CevreSilahlariGorunumu.cs`, kurucu `GorselLabKurucu.Cevre.cs`, menü `16`):** 3 asit, 2 yaylı mantar, çöken köprü; lanetli sandık, fenerle açılan gizli köşe. Çevre 7×3 hücreye bölündü; menü `17` her yürünen yerden kadrajı tarar.
+- **Faz 2A "Yürünen Büyük Dünya" (`SektorHaritasi.OrmanSeferi`, kural `DalgaSavasSimulasyonu.Sefer.cs`, veri `orman_seferi.json`, kurucu `GorselLabKurucu.OrmanSefer.cs`, menü `2`):** 36×86 şerit, 4 kat; yol → 1. jeneratör → boğaz → 2. jeneratör → Tokmak; yanan halka güvenli bölge ve kayıt noktasıdır ("IŞIKTAN DEVAM"). Akış alanı 24×24 pencere, `EngelIzgarasi`, `DusmanHavuzu`, `TemasGolgeleri`. Eski küçük harita (`OrmanGecidi()`) yalnız testlerde yaşar.
 - **Faz 1 "Gizlen ve Uyan"** (`DalgaSavasSimulasyonu.Gizlenme.cs`, veri `stealth`/`sleep`/`ambush`): çalıda en çok 5 sn gizlenme + 8 sn bekleme; son görülen yeri arayan, devriye gezen ve uyuyan böcekler; çıkıştan sonraki 1,2 sn içinde 2x pusu + 0,8 sn sersem (boss hariç); jeneratör şarjı yalnız halkada işler. İstasyon panelinde 4. kart `G` (menü `OrmanGecidi/13`).
 - **Bağımlılık turu (yalnız Orman Geçidi; `SektorHaritasi.AltinBocek` / `ZincirSayaci` bayrakları, CamSera'da kapalı):**
   - **Altın Ateşböceği:** koşuda 1–2 kez (2.–3. dalga kesin, 6.–9. dalga %50), 7,5 sn kaçar; dokunarak veya vurarak yakalanınca 8 XP + 15 Polen, altın patlama ve çan. Dalgayı bekletmez, fıçı fitili yakmaz. Kural `DalgaSavasSimulasyonu.Altin.cs`, görünüm `AltinBocekGorunumu.cs`, prefab menü `OrmanGecidi/10`. **Zincir:** 1,6 sn içinde 3+ ölümde sağ üstte altın `xN` (`ZincirSayaci.cs`); ölüm sesi perdesi tırmanır, her 5'te +2 XP ve parıltı.
@@ -26,15 +25,17 @@ Claude Code (2026-12-24). Unity `6000.7.1f1`, URP.
 - **Önceki:** gerçek CC0 SFX, XP fışkırma, kart töreni, kuşatma gerilimi; oyun hissi turu; oynanabilir dilim; GorselLab şablonu; Tur 1–10 (Cam Sera, dört sınıf, fener konisi, minimalist low-poly, arayüz V3, Paket B/C).
 
 ## Doğrulama
-- `SimulasyonDogrulama`: **253/253** (239 + 14 gerilim testi; Unity + `dotnet`).
+- `SimulasyonDogrulama`: **268/268** (253 + 15 aksiyon testi; Unity + `dotnet`).
+- Aksiyon paketi Play Mode (menü `22`; oyuncu ve böcekler sahnelenir): dört pasif, iki böcek, akın ve şerit çalıştı. Kareler: `GorselKanit/AksiyonPaketi/` (2 adet). Delici ok, kıran savurma ve gölge patlaması **gözle incelenmedi** (yalnız olay sayısı); yeni sesler **dinlenmedi**.
 - Faz 3A Play Mode (menü `OrmanGecidi/20`; oyuncu taşınır, avcı sayacı ileri alınır): yenilgi → kayıt → doğuş → ödül → temizlik, avcı → dalış → çalıda çekilme ve özet satırı çalıştı. Console **0 hata**, bozuk materyal 0. Kareler: `GorselKanit/Faz3A/` (2 adet). Avcının halkada çekilişi yalnız birim testte denendi; sesler dinlenmedi.
 - Faz 2B Play Mode (menü `18`): çevre silahları ve keşif çalıştı; **çöken köprü ve gizli köşe gözle incelenmedi**. Sefer (menü `15`) bu turda yeniden baştan zafere yürüdü, havuz taşması 0; hasar kısıldı, kuşatmanın ortası atlandı: denge ölçümü değildir.
-- Bütçe (Editör, işaretli böcek ve kuşatma dahil sefer): kadrajda en çok **~122 bin üçgen** (sınır 130), **115 çizici** (sınır 120), 2 nokta ışık. Gölge geçişleri dahil Unity istatistiği ~470 bin. Telefonda ölçülmedi.
-- `CamSera_Savas`: 34 sn oynadı, 2. dalgaya geldi, 0 oyun hatası; intikam, avcı ve iklim yok.
+- Bütçe (Editör; menü `15` sefer + `17` tarama + `22`): kadrajda en çok **~107 bin üçgen** (sınır 130), **109 çizici** (sınır 120), 2 nokta ışık, bozuk materyal 0. Telefonda ölçülmedi. Sefer zafere yürüdü (hasar kısılı, kuşatma ortası atlanır), havuz taşması 0.
+- Seferde bulunan kilit: gecikmeli açılan kart paneli, kart önceden seçildiyse açık kalıp dokunuşu yutuyordu (yalnız kanıt sürücüsü üretebildi); `KartSeciminiAc` artık durumu denetler.
+- `CamSera_Savas`: 45 sn oynadı, 2. dalgaya geldi, kart paneli açıldı, 0 hata; pasif, akın, Fener Ruhu ve yeni böcekler orada yok.
 - Kareler: `GorselKanit/Faz2A/` (2 adet). Sefer dengesi **elle oynanmadı**, telefonda **denenmedi**; vitrin sahnesi (GorselLab) shader değişikliğinden sonra **gözle bakılmadı**.
 
 ## Gerçek Eksikler
-- **Faz 3A dengesi elle oynanmadı** (75 sn sınırı, avcı hızı ve canı). **Faz 2B:** sürünme geçidi (`DECISIONS.md` 12) kodlanmadı; asit, mantar ve lanet dengesi elle oynanmadı. Kullanılmayan `Orman_AilePatika.mat` bu PC'de kaldı (commit edilmedi, silinebilir).
+- **Aksiyon paketi dengesi elle oynanmadı** (pasif çarpanları, Tokmak canı, Dikenli ve Güve sıklığı); telefonda denenmedi. **Faz 3A dengesi elle oynanmadı** (75 sn sınırı, avcı hızı ve canı). **Faz 2B:** sürünme geçidi (`DECISIONS.md` 12) kodlanmadı; asit, mantar ve lanet dengesi elle oynanmadı. Kullanılmayan `Orman_AilePatika.mat` bu PC'de kaldı (commit edilmedi, silinebilir).
 - `Assets/Glowbite/Materials/` içindeki 6 eski materyal (`Mat_Bit25D`, `Mat_Mira25D`, `Mat_Sera{Agac,Fener,Kemer,Yaprak}`) ilk kurulumdan beri depoda olmayan bir shader'a bağlı; hiçbir sahne veya prefab kullanmıyor.
 - **Orman Geçidi:** ilk üç dalga, Koşucu'nun 0,35 sn uyarısı ve sürü dengesi elle ayarlanmadı.
 - **Sınıf ve fener dengesi elle oynanmadı:** arkadan gelen böcek 1,2 birime girmeden vurulamaz. Orman dışındaki sahnelerde tüfek, asa ve eldiven kodla üretilen yer tutucu; ana menüdeki Mira sınıftan bağımsız hep çekiç taşır. Sınıf skil ikonları Blink paketine bağlı. `Vfx_Isabet/Sparks` parçacığında boş materyal yuvası var (Tur 3 paketi).

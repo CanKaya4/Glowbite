@@ -10,6 +10,8 @@ namespace Glowbite.Sunum
         [SerializeField] private float yorungeYaricap = 1.65f;
         [SerializeField] private float yukseklik = 1.85f;
         [SerializeField] private float donusHiz = 1.65f;
+        [Tooltip("Orman: Pirinç Fener Ruhu. Atanmışsa eski gövdenin yerine o süzülür")]
+        [SerializeField] private FenerRuhuGorunumu ruh;
 
         private float _aci;
         private Vector3 _dolanmaKonum;
@@ -28,6 +30,7 @@ namespace Glowbite.Sunum
         public void SahadaAyarla(bool sahada)
         {
             _sahada = sahada;
+            if (ruh != null) ruh.SahadaAyarla(sahada, !_sahaBilindi);
             if (_sahaBilindi) return;
             _sahaBilindi = true;
             _belirme = sahada ? 1f : 0f;
@@ -52,6 +55,11 @@ namespace Glowbite.Sunum
                 Govde.localScale = _olcek * _belirme;
             }
             _dolanmaAgirlik = Mathf.MoveTowards(_dolanmaAgirlik, _dolaniyor ? 1f : 0f, Time.deltaTime * 5f);
+            if (ruh != null)
+            {
+                ruh.Ilerlet(_dolanmaKonum, Mathf.SmoothStep(0f, 1f, _dolanmaAgirlik));
+                return;
+            }
             if (_dolanmaAgirlik <= 0f) return;
             Transform t = pirpirBone != null ? pirpirBone : transform;
             t.position = Vector3.Lerp(t.position, _dolanmaKonum, Mathf.SmoothStep(0f, 1f, _dolanmaAgirlik));
@@ -65,6 +73,7 @@ namespace Glowbite.Sunum
 
         public Vector3 Konum()
         {
+            if (ruh != null) return ruh.Konum;
             return pirpirBone != null ? pirpirBone.position : transform.position;
         }
 
@@ -89,6 +98,7 @@ namespace Glowbite.Sunum
 
         public void AtesTepkisi(Vector3 hedefDunya)
         {
+            if (ruh != null) { ruh.Ates(hedefDunya); return; }
             if (pirpirBone != null) return;
 
             Vector3 yon = hedefDunya - transform.position;

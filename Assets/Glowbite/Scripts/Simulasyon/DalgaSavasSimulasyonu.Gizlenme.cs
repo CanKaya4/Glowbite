@@ -200,6 +200,8 @@ namespace Glowbite.Simulasyon
                 UykuIlerlet(d, dt, mesafe, olaylar);
                 return true;
             }
+            // Dikenli yüzeyde yürümez: aramaya da toprağın altından gider.
+            if (d.Tur == DusmanTuru.Dikenli && !d.Gomulu) DikenliGomul(d, olaylar);
             // Kilitlenmiş hamle iner; hedefi değişmez.
             if (d.SaldiriHazirliyor && !d.Gomulu) return false;
             if (!Gizli && (mesafe <= Sabitler.FarkEtmeMenzili || KonideMi(d.Konum, d.Yaricap)))
@@ -212,7 +214,11 @@ namespace Glowbite.Simulasyon
             {
                 SimVektor2 ara = d.AramaYeri - d.Konum;
                 float uzak = ara.Uzunluk;
-                return KaziciIlerlet(d, dt, uzak > 1e-4f ? ara / uzak : SimVektor2.Ileri, uzak, olaylar);
+                SimVektor2 altYon = uzak > 1e-4f ? ara / uzak : SimVektor2.Ileri;
+                if (d.Tur != DusmanTuru.Dikenli) return KaziciIlerlet(d, dt, altYon, uzak, olaylar);
+                d.AlgiKalan -= dt;
+                if (d.AlgiKalan <= 0f && !Gizli) d.Algi = DusmanAlgisi.Takip;
+                return DikenliIlerlet(d, dt, altYon, uzak, olaylar);
             }
 
             float aci = Serit(d.Id) * 180f + d.AdimFazi * (d.Id % 2 == 0 ? 75f : -75f);
@@ -284,6 +290,8 @@ namespace Glowbite.Simulasyon
             // Seferin sürüsü kendiliğinden uyanmaz: onu ışık, adım, ses veya vuruş uyandırır.
             d.AlgiKalan = SeferVar ? float.MaxValue : Sabitler.UykuEnUzun;
             d.IsikGecen = 0f;
+            // Uyuyan Dikenli'nin sırtı yüzeydedir: görülür ve pusuya düşürülebilir.
+            if (d.Tur == DusmanTuru.Dikenli) d.Gomulu = d.SaldiriHazirliyor = false;
         }
 
         private void UykuIlerlet(DusmanVarligi d, float dt, float mesafe, List<DalgaOlayi> olaylar)

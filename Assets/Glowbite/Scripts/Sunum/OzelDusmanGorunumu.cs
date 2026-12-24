@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Glowbite.Sunum
 {
     /// <summary>
-    /// Tüküren, Kazıcı ve Anaç'ın hazırlık hareketleri. Kuralı değiştirmez; simülasyonu gösterir.
+    /// Tüküren, Kazıcı, Dikenli ve Anaç'ın hazırlık hareketleri. Kuralı değiştirmez; simülasyonu gösterir.
     /// Model yuvası boşken mevcut böcek yer tutucudur; ayak halkasının rengi türü ayırır.
     /// </summary>
     public sealed class OzelDusmanGorunumu : MonoBehaviour
@@ -58,6 +58,7 @@ namespace Glowbite.Sunum
                 case DusmanTuru.Tukuren: Tukuren(d, yer, oran); break;
                 case DusmanTuru.Kazici: Kazici(d, yer, oran); break;
                 case DusmanTuru.Anac: Anac(d, yer, oran); break;
+                case DusmanTuru.Dikenli: Dikenli(d, yer, oran); break;
             }
         }
 
@@ -106,6 +107,24 @@ namespace Glowbite.Sunum
             if (d.SaldiriHazirliyor) _nokta.Goster(tumsek, _s.KaziciHalkaYaricap, oran);
             else _nokta.Gizle();
         }
+
+        // Yeraltındayken yalnız yürüyen toprak; kilitte ince kızıl halka ve içinde sıçrayan parçacıklar. Dolu daire çizilmez.
+        private void Dikenli(DusmanVarligi d, Vector3 yer, float oran)
+        {
+            ModelGoster(!d.Gomulu);
+            if (!d.Gomulu || !d.SaldiriHazirliyor) _nokta.Gizle();
+            if (!d.Gomulu) return;
+            Vector3 nokta = d.SaldiriHazirliyor ? ZeminYuksekligi.Yer(d.HedefNokta) : yer;
+            if (d.SaldiriHazirliyor) _nokta.Goster(nokta, _s.DikenliYaricap, oran, null, true);
+            _toz += Time.deltaTime;
+            if (_toz < (d.SaldiriHazirliyor ? Mathf.Lerp(0.075f, 0.035f, oran) : 0.10f)) return;
+            _toz = 0f;
+            VurusIsiklari.Aktif?.ToprakTitremesi(nokta, d.SaldiriHazirliyor ? _s.DikenliYaricap * 0.75f : 0.30f, d.SaldiriHazirliyor ? 3 : 2);
+            if (_k.efekt != null && ++_tozSira % 3 == 0) _k.efekt.AyakTozu(nokta + Vector3.up * 0.06f, d.SaldiriHazirliyor);
+        }
+
+        private float _toz;
+        private int _tozSira;
 
         // Üç ayrı titreşim: her birinde gövde atar ve bir halka dışa yürür.
         private void Anac(DusmanVarligi d, Vector3 yer, float oran)

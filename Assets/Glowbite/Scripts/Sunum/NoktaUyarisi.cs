@@ -14,6 +14,8 @@ namespace Glowbite.Sunum
         private static readonly Color Safran = ((Color)new Color32(0xFC, 0xB8, 0x2D, 0xFF)).linear;
 
         private static readonly Color Kizil = new Color(1f, 0.20f, 0.13f);
+        // Doğrusal okunan derin kızıl: ince halkada pembeye kaçmaz.
+        private static readonly Color DerinKizil = new Color(1f, 0.045f, 0.022f);
         private static readonly Color Amber = new Color(1f, 0.56f, 0.18f);
 
         private readonly GameObject _kok;
@@ -29,7 +31,7 @@ namespace Glowbite.Sunum
             Gizle();
         }
 
-        public void Goster(Vector3 nokta, float yaricap, float oran, Vector3? kaynak = null)
+        public void Goster(Vector3 nokta, float yaricap, float oran, Vector3? kaynak = null, bool ince = false)
         {
             _kok.SetActive(true);
             float nabiz = 0.5f + 0.5f * Mathf.Sin(Time.time * 14f);
@@ -39,6 +41,13 @@ namespace Glowbite.Sunum
                 Quaternion egim = ZeminYuksekligi.Egim(nokta.z);
                 _alan.transform.SetPositionAndRotation(ZeminYuksekligi.Oturt(nokta, 0.08f), egim);
                 _dolgu.transform.SetPositionAndRotation(ZeminYuksekligi.Oturt(nokta, 0.09f), egim);
+                if (ince)
+                {
+                    BossBocekGorunumu.IncecikHalka(_alan, yaricap, 0.036f, DerinKizil, 0.70f + 0.28f * nabiz);
+                    BossBocekGorunumu.IncecikHalka(_dolgu, Mathf.Lerp(0.12f, yaricap * 0.86f, oran), 0.022f, DerinKizil, 0.55f);
+                    _gelis.Gizle();
+                    return;
+                }
                 BossBocekGorunumu.IncecikHalka(_alan, yaricap, 0.055f, Color.Lerp(Amber, Kizil, 0.35f + 0.65f * oran), 0.62f + 0.24f * nabiz);
                 BossBocekGorunumu.IncecikHalka(_dolgu, Mathf.Lerp(0.12f, yaricap, oran), 0.035f, Amber, 0.50f);
                 _gelis.Gizle();

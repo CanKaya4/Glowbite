@@ -18,6 +18,7 @@ namespace Glowbite.Sunum
         [System.NonSerialized] public OzelDusmanGorunumu ozel;
         [System.NonSerialized] public AltinBocekGorunumu altin;
         [System.NonSerialized] public GeceAvcisiGorunumu avci;
+        [System.NonSerialized] public KaranlikGuveGorunumu guve;
         /// <summary>Koşucu'nun ayak tozu buradan çıkar; boşsa toz çizilmez.</summary>
         [System.NonSerialized] public SavasVfxYoneticisi efekt;
         /// <summary>Tür ritimli harita: ölüm, toz ve boşta kalma işareti türe göre ayrışır.</summary>
@@ -170,6 +171,7 @@ namespace Glowbite.Sunum
             if (uyariHalkasi != null) uyariHalkasi.SetActive(false);
             HatlariGizle();
             _intikam = false;
+            _uyanisKalan = 0f;
             BlokYaz();
         }
 
@@ -325,10 +327,11 @@ namespace Glowbite.Sunum
 
             if (_hamleHatti != null) _hamleHatti.Guncelle(d);
             UykuIlerlet(d.Algi == DusmanAlgisi.Uyku, dt);
-            if (d.Tur != DusmanTuru.Tokmak) SersemGoster(d.SersemKalan > 0f || ritim && d.Tur == DusmanTuru.Kosucu && d.ToparlanmaKalan > 0.15f && !d.HucumVurdu);
+            if (d.Tur != DusmanTuru.Tokmak) SersemGoster(d.SersemKalan > 0f || d.Tur == DusmanTuru.Dikenli && !d.Gomulu && d.ToparlanmaKalan > 0.1f || ritim && d.Tur == DusmanTuru.Kosucu && d.ToparlanmaKalan > 0.15f && !d.HucumVurdu);
             if (d.Tur == DusmanTuru.Kabuk) KirikZirhGoster(d);
             if (altin != null) altin.Guncelle(d.OmurKalan);
             if (avci != null) avci.Guncelle(d);
+            if (guve != null) guve.Guncelle(d);
 
             if (temasGolgesi != null)
             {
@@ -457,6 +460,11 @@ namespace Glowbite.Sunum
                 float ofke = Mathf.Lerp(0.28f, 0.62f, kusatmaGerilimi) * (0.82f + 0.18f * Mathf.Sin(Time.time * Mathf.Lerp(7f, 15f, kusatmaGerilimi) + _faz * 6.283f));
                 hedef = Mathf.Max(hedef, ofke);
             }
+            if (_uyanisKalan > 0f)
+            {
+                _uyanisKalan -= dt;
+                hedef = Mathf.Max(hedef, 0.72f + 0.28f * Mathf.Cos(_uyanisKalan * 26f));
+            }
             float yeni = Mathf.MoveTowards(_uyari, hedef, dt * (hedef > _uyari ? (damarli ? 14f : 6f) : 4f));
             if (Mathf.Approximately(yeni, _uyari)) return;
             _uyari = yeni;
@@ -478,9 +486,12 @@ namespace Glowbite.Sunum
             if (uyuyor && _ezilmeGecen >= EzilmeSuresi && !DOTween.IsTweening(transform)) OlcekYaz();
         }
 
-        /// <summary>Uyandı: sırtı bir an uyarı rengine çakar, gövde silkinir.</summary>
-        public void Uyan()
+        private float _uyanisKalan;
+
+        /// <summary>Uyandı: sırtı bir an uyarı rengine çakar, gövde silkinir. <paramref name="parlama"/>: kuşatmada ne kadar yanık kalacağı.</summary>
+        public void Uyan(float parlama = 0f)
         {
+            _uyanisKalan = parlama;
             _uyari = 1f;
             _ezilmeGecen = 0f;
             _ezilmeGenlik = HafifEzilme * (OyuncuProfili.AzHareket ? 0.5f : 1f);
@@ -580,7 +591,7 @@ namespace Glowbite.Sunum
             if (ritim)
             {
                 // Hafif gövde anında dağılır; Koşucu hızıyla savrulur; Kabuk ağır ağır devrilir.
-                if (tur == DusmanTuru.Bit || tur == DusmanTuru.Kazici) { _olumSuresi = 0.14f; _olumDevrilme = 55f; savrulma = 0.55f; }
+                if (tur == DusmanTuru.Bit || tur == DusmanTuru.Kazici || tur == DusmanTuru.KaranlikGuve) { _olumSuresi = 0.14f; _olumDevrilme = 55f; savrulma = 0.55f; }
                 else if (tur == DusmanTuru.Kosucu) { _olumSuresi = 0.26f; _olumDevrilme = 72f; savrulma = 1.25f; }
                 else if (tur == DusmanTuru.Kabuk) { _olumSuresi = 0.46f; _olumDevrilme = 64f; savrulma = 0.25f; }
             }

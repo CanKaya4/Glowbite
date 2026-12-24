@@ -76,7 +76,9 @@ namespace Glowbite.Simulasyon
                 if (SeferVar) { DalgaNo++; BekleyenleriBirak(); }
                 KusatmaDalgasiKur();
                 // Büyük haritada yalnız yakındaki sürüler duyar.
-                CevreyiUyandir(JeneratorKonum, SeferVar ? Sabitler.SeferUyanma : float.MaxValue, UyanmaNedeni.Jenerator, olaylar);
+                float uyanma = SeferVar ? Sabitler.SeferUyanma : float.MaxValue;
+                if (Harita.KusatmaAkini) AkinBaslat(uyanma, olaylar);
+                else CevreyiUyandir(JeneratorKonum, uyanma, UyanmaNedeni.Jenerator, olaylar);
                 olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.JeneratorSarjBasladi, 0, OyuncuKonum, JeneratorKonum, (int)(Sabitler.KusatmaSuresi * 1000f)));
             }
 

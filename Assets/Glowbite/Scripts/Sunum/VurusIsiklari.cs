@@ -235,13 +235,14 @@ namespace Glowbite.Sunum
 
         // ---- Yapı taşları ----
 
-        private void Hilal(Vector3 merkez, Vector3 yon, float yaricap, float aci, float yukseklik, float en, float sure, bool ters, Color bas, Color son, Color hale)
+        private void Hilal(Vector3 merkez, Vector3 yon, float yaricap, float aci, float yukseklik, float en, float sure, bool ters, Color bas, Color son, Color hale, float gecikme = 0f)
         {
             yon.y = 0f;
             yon = yon.sqrMagnitude > 0.0001f ? yon.normalized : Vector3.forward;
             const int n = 20;
             Serit s = Yeni(n + 1, sure, 0.004f, en, 0.012f, bas, son, 2.8f, hale);
             s.Supurme = sure * 0.42f;
+            s.Gecen = -gecikme;
             for (int i = 0; i <= n; i++)
             {
                 float u = i / (float)n, a = (ters ? 1f - u : u) - 0.5f;
@@ -330,6 +331,7 @@ namespace Glowbite.Sunum
             for (int i = 0; i < KivilcimTavan; i++) if (_kivilcim[i].Sure > 0f) KivilcimCiz(ref _kivilcim[i], bakis, dt);
             for (int i = 0; i < ParlakTavan; i++) if (_parlak[i].Sure > 0f) ParlakCiz(ref _parlak[i], dt);
             AnlikCiz(bakis);
+            RuhKuyruguCiz(bakis);
 
             _cizer.enabled = _ucgen.Count > 0;
             if (_ucgen.Count == 0) return;

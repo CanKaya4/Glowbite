@@ -136,7 +136,7 @@ namespace Glowbite.Simulasyon
                 bool itildi = d.AsitItmeKalan > 0f;
                 if (itildi) d.AsitItmeKalan -= dt;
                 // Tokmak'ı asit tutmaz; altın ve toprağın altındaki de yanmaz.
-                if (!DalgayaSayilir(d) || d.Gomulu || d.UcusKalan > 0f || d.Tur == DusmanTuru.Tokmak) { d.Asitte = false; continue; }
+                if (!YerdeMi(d) || d.Gomulu || d.UcusKalan > 0f || d.Tur == DusmanTuru.Tokmak) { d.Asitte = false; continue; }
                 bool once = d.Asitte;
                 d.Asitte = AsitIcinde(d.Konum);
                 if (!d.Asitte) continue;
@@ -181,7 +181,7 @@ namespace Glowbite.Simulasyon
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi o = Dusmanlar[i];
-                if (o == d || !DalgayaSayilir(o) || o.Gomulu || SimVektor2.Mesafe(o.Konum, yer) - o.Yaricap > Sabitler.AsitSicramaYaricap) continue;
+                if (o == d || !YerdeMi(o) || o.Gomulu || SimVektor2.Mesafe(o.Konum, yer) - o.Yaricap > Sabitler.AsitSicramaYaricap) continue;
                 isabet++;
                 DusmanaHasarVer(o, Sabitler.AsitSicramaHasari, yer, false, olaylar, 0f, true);
             }
@@ -210,7 +210,7 @@ namespace Glowbite.Simulasyon
                 for (int k = 0; k < Dusmanlar.Count; k++)
                 {
                     DusmanVarligi d = Dusmanlar[k];
-                    if (!DalgayaSayilir(d) || d.Gomulu || d.Tur == DusmanTuru.Tokmak || d.Algi == DusmanAlgisi.Uyku || d.Hucumda || d.UcusKalan > 0f) continue;
+                    if (!YerdeMi(d) || d.Gomulu || d.Tur == DusmanTuru.Tokmak || d.Algi == DusmanAlgisi.Uyku || d.Hucumda || d.UcusKalan > 0f) continue;
                     if (SimVektor2.Mesafe(d.Konum, m.A) > Sabitler.MantarYaricap) continue;
                     m.BeklemeKalan = Sabitler.MantarBekleme;
                     HamleyiBoz(d);
@@ -284,13 +284,13 @@ namespace Glowbite.Simulasyon
             {
                 DusmanVarligi d = Dusmanlar[i];
                 if (!d.Hayatta || d.UcusKalan > 0f || !KopruUstunde(d.Konum, 0f)) continue;
-                if (DalgayaSayilir(d) && !d.Gomulu && d.Tur != DusmanTuru.Tokmak)
+                if (YerdeMi(d) && !d.Gomulu && d.Tur != DusmanTuru.Tokmak)
                 {
                     dusen++;
                     HamleyiBoz(d);
                     DusmanaHasarVer(d, d.Can, d.Konum, true, olaylar, 0f, true);
                 }
-                else if (d.Tur != DusmanTuru.GeceAvcisi) d.Konum = EngellerdenCikar(d.Konum, d.Yaricap);
+                else d.Konum = YereOturt(d, d.Konum);
             }
             // Boşluğa düşenin küresi yakındaki kıyıda kalır: ulaşılamaz XP olmaz.
             for (int i = 0; i < Kristaller.Count; i++)

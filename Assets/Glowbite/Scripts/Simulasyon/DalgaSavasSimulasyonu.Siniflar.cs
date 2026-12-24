@@ -61,6 +61,7 @@ namespace Glowbite.Simulasyon
             Kureler.Clear();
             _sonrakiKureId = 1;
             _yumrukSayaci = 0;
+            _komboBosta = HizPatlamaKalan = 0f;
             _hucumGecen = _hucumSuresi = 0f;
             _hucumVurulan.Clear();
             _geciciKalkan = 0;
@@ -76,6 +77,7 @@ namespace Glowbite.Simulasyon
                 _geciciKalkanKalan -= dt;
                 if (_geciciKalkanKalan <= 0f) _geciciKalkan = 0;
             }
+            PasifIlerlet(dt);
             KureleriIlerlet(dt, olaylar);
         }
 
@@ -143,6 +145,11 @@ namespace Glowbite.Simulasyon
             if (canli)
             {
                 KureVur(k, gelis, olaylar);
+                if (SinifPasifi)
+                {
+                    ZincirBuyusu(k, olaylar);
+                    return false;
+                }
                 if (k.KalanSekme <= 0) return false;
                 k.KalanSekme--;
                 k.Guc *= KureSekmeGucu;
@@ -173,10 +180,10 @@ namespace Glowbite.Simulasyon
             _pusuVurus = false;
         }
 
-        private DusmanVarligi SekmeHedefi(TohumKuresi k)
+        private DusmanVarligi SekmeHedefi(TohumKuresi k, float menzil = KureSekmeMenzili)
         {
             DusmanVarligi en = null;
-            float enKisa = KureSekmeMenzili;
+            float enKisa = menzil;
             for (int i = 0; i < Dusmanlar.Count; i++)
             {
                 DusmanVarligi d = Dusmanlar[i];
@@ -189,15 +196,17 @@ namespace Glowbite.Simulasyon
 
         // ---- Işık Eldiveni ----
 
-        /// <summary>Kombodaki sıradaki yumruk: 1, 2 veya itici 3.</summary>
-        public int SiradakiYumruk => _yumrukSayaci % KomboHerKac + 1;
+        /// <summary>Kombodaki sıradaki yumruk. Sonuncusu iticidir; pasifli haritada kombo dört vuruştur ve Gölge Patlaması ile biter.</summary>
+        public int SiradakiYumruk => _yumrukSayaci % KomboBoyu + 1;
+        public int KomboBoyu => SinifPasifi ? Sabitler.GolgeHerKac : KomboHerKac;
 
         private void YumrukAtisi(float menzil, List<DalgaOlayi> olaylar)
         {
-            if (SiradakiYumruk == KomboHerKac)
+            if (SiradakiYumruk == KomboBoyu)
             {
                 if (!KalabalikYonu(menzil, KomboYayDerece, Sabitler.CekicYakinTemas, out SimVektor2 yon, out DusmanVarligi temsil)) return;
-                KomboVurusu(temsil.Id, yon, menzil, olaylar);
+                if (SinifPasifi) GolgePatlamasi(temsil, yon, menzil, olaylar);
+                else KomboVurusu(temsil.Id, yon, menzil, olaylar);
                 return;
             }
             DusmanVarligi hedef = HedefSec(menzil);
@@ -225,11 +234,14 @@ namespace Glowbite.Simulasyon
         private void YumrukBaslat(int hedefId, SimVektor2 yer, List<DalgaOlayi> olaylar)
         {
             int sira = SiradakiYumruk;
-            _yumrukSayaci++;
+            // Fıçıya inen yumruk pasifli haritada patlamayı harcamaz.
+            if (hedefId != 0 || !SinifPasifi) _yumrukSayaci++;
+            else sira = Math.Min(sira, KomboBoyu - 1);
+            _komboBosta = Sabitler.GolgeKomboSuresi;
             _atesSoguma = EldivenPeriyodu / SaldiriHizCarpani;
             NisanAl(yer);
             AnaDonguBaslat();
-            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YumrukAtildi, hedefId, OyuncuKonum, yer, sira, sira == KomboHerKac));
+            olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YumrukAtildi, hedefId, OyuncuKonum, yer, sira, sira == KomboBoyu));
         }
 
         // ---- Kök Sarsıntısı ----

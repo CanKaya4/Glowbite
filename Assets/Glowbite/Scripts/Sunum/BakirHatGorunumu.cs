@@ -148,21 +148,21 @@ namespace Glowbite.Sunum
             // Atım son saniyelere doğru hafifçe sıklaşır; hiçbir an düz sarı şeride dönmez.
             float nabiz = (!uyari && !boruAkisi) || OyuncuProfili.AzHareket
                 ? 0.5f
-                : 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(4f, 11f, uyari ? _uyari : _sarjOrani));
+                : 0.5f + 0.5f * Mathf.Sin(Time.time * (boruAkisi && !uyari ? Mathf.Lerp(6f, 13f, _sarjOrani) : Mathf.Lerp(4f, 11f, uyari ? _uyari : _sarjOrani)));
             float sonme = _bosalmaKalan / BosalmaSuresi;
-            float dongu = boruAkisi ? Mathf.Lerp(2.1f, 0.72f, _sarjOrani) : AkisDongusu;
-            float kuyrukBoy = boruAkisi ? 0.15f : KivilcimBoyu;
+            float dongu = boruAkisi ? Mathf.Lerp(1.15f, 0.50f, _sarjOrani) : AkisDongusu;
+            float kuyrukBoy = boruAkisi ? 0.24f : KivilcimBoyu;
             // Kıvılcım uyarıda ve kuşatmada sürekli akar, boşalmada bir kez hızla uca koşar.
             float t = bosalma ? (BosalmaSuresi - _bosalmaKalan) / AkisSuresi : Mathf.Repeat(Time.time / dongu, 1f + kuyrukBoy);
             bool akis = bosalma ? t <= 1f + KivilcimBoyu : (uyari || boruAkisi) && !OyuncuProfili.AzHareket;
-            float hatEn = boruAkisi ? HatGenislik * (1f + 0.25f * gerilim) : HatGenislik;
+            float hatEn = boruAkisi ? HatGenislik * (1.10f + 0.40f * nabiz + 0.25f * gerilim) : HatGenislik;
             for (int i = 0; i < _hatlar.Length; i++)
             {
                 _tel[i].enabled = uyari || bosalma || boruAkisi;
                 _tel[i].widthMultiplier = hatEn;
                 if (uyari) Boya(_tel[i], Color.Lerp(Amber, Safran, 0.35f * nabiz), 0.30f + 0.30f * _uyari + 0.15f * nabiz);
                 else if (bosalma) Boya(_tel[i], Color.Lerp(Amber, Kor, sonme), 0.9f * sonme);
-                else if (boruAkisi) Boya(_tel[i], Color.Lerp(Amber, Safran, 0.25f + 0.45f * _sarjOrani), Mathf.Lerp(0.15f, 0.58f, _sarjOrani) + 0.14f * nabiz * gerilim);
+                else if (boruAkisi) Boya(_tel[i], Color.Lerp(Amber, Safran, 0.25f + 0.45f * _sarjOrani), Mathf.Lerp(0.32f, 0.62f, _sarjOrani) + (0.24f + 0.08f * gerilim) * nabiz);
 
                 _uc[i].enabled = akis;
                 _uc[i].widthMultiplier = hatEn;

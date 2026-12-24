@@ -111,6 +111,10 @@ namespace Glowbite.Simulasyon
         public bool IntikamVar;
         /// <summary>Jeneratör yakmadan karanlıkta oyalananı Gece Avcısı kovalar.</summary>
         public bool GeceAvcisi;
+        /// <summary>Her sınıfın ana silahı ritmik bir güçlü vuruş yapar (3. ok, zincir, 3. savurma, 4. yumruk).</summary>
+        public bool SinifPasifi;
+        /// <summary>Uyanan jeneratör yakındaki uyuyanları hep birden kaldırır ve kendine çeker.</summary>
+        public bool KusatmaAkini;
 
         public const float SeferSatir = 0.75f;
 
@@ -230,7 +234,7 @@ namespace Glowbite.Simulasyon
                         Konum = V(-3f, 38.2f),
                         Odul = JeneratorOdulu.EkPolen,
                         Hat = new[] { V(-3f, 38.2f), V(-0.4f, 38.9f), V(3.4f, 38.9f), V(3.4f, 41.6f) },
-                        KusatmaEki = new[] { Tukuren, 2f, Kazici, 1f }
+                        KusatmaEki = new[] { Tukuren, 1f, Kazici, 1f, Dikenli, 1f, Guve, 2f }
                     }
                 },
                 // Tokmak'ın kapısı ve avludan çıkan yedek yolu; başka giriş yoktur, gerisi yuvalardan gelir.
@@ -257,13 +261,13 @@ namespace Glowbite.Simulasyon
                 {
                     Suru(-4.2f, -30.6f, Bit, 3f), Suru(-12.6f, -30f, Bit, 4f), Suru(10.6f, -29.2f, Bit, 3f, Kabuk, 1f), Suru(2.6f, -22.4f, Bit, 3f),
                     Suru(-10.8f, -18.6f, Bit, 3f, Kosucu, 1f), Suru(12.6f, -16.2f, Bit, 5f), Suru(2.8f, -7.2f, Bit, 3f, Kabuk, 1f),
-                    Suru(-4.4f, 4.4f, Bit, 4f), Suru(-11.4f, 6.8f, Kabuk, 1f, Bit, 2f), Suru(12f, 6.2f, Bit, 5f, Kabuk, 1f), Suru(11.2f, 13.6f, Kosucu, 2f),
-                    Suru(-11f, 24.4f, Bit, 5f, Kosucu, 1f), Suru(0f, 24f, Kabuk, 2f, Bit, 2f), Suru(12.6f, 25.6f, Bit, 5f), Suru(1.6f, 37f, Bit, 4f, Kabuk, 1f)
+                    Suru(-4.4f, 4.4f, Bit, 5f), Suru(-11.4f, 6.8f, Kabuk, 1f, Bit, 2f), Suru(12f, 6.2f, Bit, 5f, Kabuk, 1f, Guve, 1f), Suru(11.2f, 13.6f, Kosucu, 1f, Dikenli, 1f),
+                    Suru(-11f, 24.4f, Bit, 5f, Kosucu, 1f, Dikenli, 1f), Suru(0f, 24f, Kabuk, 2f, Bit, 4f, Guve, 2f), Suru(12.6f, 25.6f, Bit, 5f, Guve, 2f), Suru(1.6f, 37f, Bit, 4f, Kabuk, 1f, Guve, 1f)
                 },
                 Gezginler = new[]
                 {
                     new[] { Bit, 3f, Bit, 3f, Kosucu, 1f, Bit, 3f, Tukuren, 1f, Bit, 4f, Kabuk, 1f },
-                    new[] { Bit, 4f, Kosucu, 2f, Tukuren, 1f, Bit, 4f, Kazici, 1f, Kabuk, 1f }
+                    new[] { Bit, 4f, Guve, 1f, Kosucu, 2f, Dikenli, 1f, Tukuren, 1f, Bit, 4f, Guve, 2f, Kazici, 1f, Kabuk, 1f }
                 },
                 // Çevre silahları: yürüyüşte 20–30 sn'de bir karşılaşma. Her asidin yanında kuru yol, köprünün yanında uzun yol vardır.
                 Asitler = new[] { new AsitBirikintisi(V(0.7f, -20.9f), 1.2f), new AsitBirikintisi(V(10.6f, 2.4f), 1.25f), new AsitBirikintisi(V(4.6f, 25.5f), 1.3f) },
@@ -280,6 +284,8 @@ namespace Glowbite.Simulasyon
                 Intikam = V(2.2f, -0.2f),
                 IntikamVar = true,
                 GeceAvcisi = true,
+                SinifPasifi = true,
+                KusatmaAkini = true,
                 AltinAraligi = new[] { -30f, -16f, 4f, 24f },
                 BakirHatlar = Array.Empty<SimVektor2[]>(),
                 AkilliSuru = true,

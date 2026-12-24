@@ -180,7 +180,7 @@ namespace Glowbite.Simulasyon
                     SimVektor2 yeni = SimVektor2.Kisitla(d.Konum + itme * 0.8f,
                         -ArenaYariGenislik + d.Yaricap, ArenaYariGenislik - d.Yaricap,
                         -ArenaYariDerinlik + d.Yaricap, ArenaYariDerinlik - d.Yaricap);
-                    d.Konum = EngellerdenCikar(yeni, d.Yaricap);
+                    d.Konum = YereOturt(d, yeni);
                 }
             }
             olaylar?.Add(new DalgaOlayi(DalgaOlayTuru.YayBicagiSavruldu, (int)aci, merkez, merkez + yon * menzil, isabet, tamTur));

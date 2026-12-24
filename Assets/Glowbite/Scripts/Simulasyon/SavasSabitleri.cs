@@ -420,6 +420,64 @@ namespace Glowbite.Simulasyon
         public float AvciSoguma = 1.6f;
         public float AvciToparlanma = 1.1f;
 
+        // Sınıf pasifleri: kurallar.json "classPassives" (test kilitler). Yalnız SektorHaritasi.SinifPasifi haritalarında.
+        /// <summary>Fener Tüfeği'nin her 3. atışı ağır oktur: hattaki ilk hedeften sonra 4 böceği daha deler.</summary>
+        public int AgirOkHerKac = 3;
+        public float AgirOkCarpani = 1.8f;
+        public int AgirOkDelme = 4;
+        /// <summary>Tohum Asası'nın zinciri: sıçrama başına hasar bu payla azalır.</summary>
+        public int ZincirSicrama = 3;
+        public float ZincirMenzil = 3.2f;
+        public float ZincirGucu = 0.7f;
+        /// <summary>Kök Sopası'nın her 3. vuruşu tam turdur ve fenere bakmaz.</summary>
+        public int KiranHerKac = 3;
+        public float KiranCarpani = 1.4f;
+        public float KiranEkMenzil = 0.35f;
+        public float KiranItme = 1.8f;
+        /// <summary>Işık Eldiveni'nin 4. vuruşu Gölge Patlaması'dır; ara verilirse sayaç başa döner.</summary>
+        public int GolgeHerKac = 4;
+        public float GolgeCarpani = 3.6f;
+        public float GolgeKomboSuresi = 1.5f;
+        public float GolgeHizSuresi = 1.5f;
+        public float GolgeHizCarpani = 1.25f;
+        /// <summary>Güçlü vuruşlar son karşılaşmayı kısaltmasın: Tokmak'ın canı bu haritada bu kadar artar.</summary>
+        public float PasifBossCan = 1.75f;
+
+        // Kuşatma akını: kurallar.json "siegeRush" (test kilitler). Yalnız SektorHaritasi.KusatmaAkini haritalarında.
+        /// <summary>Jeneratöre uyanan böcek en çok bu kadar süre oyuncuya bakmadan jeneratöre koşar.</summary>
+        public float AkinSuresi = 2.5f;
+        public float AkinHizCarpani = 1.3f;
+        public float AkinVaris = 3.4f;
+        public float AkinOyuncuPayi = 2.4f;
+
+        // Dikenli: kurallar.json "spikeburst" (test kilitler). Uyarısı Orman'a özgü istisnadır (DECISIONS.md madde 13).
+        public int DikenliCan = 26;
+        public int DikenliHasar = 12;
+        public float DikenliHiz = 3.3f;
+        public float DikenliKilitMesafe = 1.4f;
+        public float DikenliUyari = 0.75f;
+        public float DikenliYaricap = 1f;
+        /// <summary>Fırladıktan sonra yüzeyde savunmasız kaldığı süre; ardından yeniden gömülür.</summary>
+        public float DikenliAcik = 1.5f;
+        public float DikenliSoguma = 1.2f;
+        public float DikenliIlkBekleme = 0.8f;
+
+        // Karanlık Güve: kurallar.json "darkMoth" (test kilitler). Uyarısı Orman'a özgü istisnadır (DECISIONS.md madde 13).
+        public int GuveCan = 18;
+        public int GuveHasar = 9;
+        public float GuveHiz = 4.2f;
+        /// <summary>Uzaktan bu açıyla yandan açılır.</summary>
+        public float GuveYanAci = 62f;
+        public float GuveDonusDerece = 260f;
+        public float GuveMenzil = 3.6f;
+        public float GuveUyari = 0.6f;
+        public float GuveDalisUzunluk = 4.8f;
+        public float GuveDalisHizi = 14f;
+        public float GuveDalisYari = 0.5f;
+        public float GuveSoguma = 2.4f;
+        public float GuveToparlanma = 0.8f;
+        public float GuveIlkBekleme = 1f;
+
         public float PetHiz = 9f;
         public float PetDolanmaBekleme = 0.8f;
 

@@ -328,6 +328,8 @@ namespace Glowbite.Simulasyon
                 // Kazıcı gömülü doğar; adil doğuş payı en hızlı hâline göre ölçülür.
                 case DusmanTuru.Kazici: return Sabitler.KaziciToprakAltiHiz;
                 case DusmanTuru.Anac: return Sabitler.AnacHiz;
+                case DusmanTuru.Dikenli: return Sabitler.DikenliHiz;
+                case DusmanTuru.KaranlikGuve: return Sabitler.GuveHiz;
                 default: return 1.55f;
             }
         }
@@ -342,6 +344,8 @@ namespace Glowbite.Simulasyon
                 case DusmanTuru.Tukuren: return 0.50f;
                 case DusmanTuru.Kazici: return 0.55f;
                 case DusmanTuru.Anac: return 0.75f;
+                case DusmanTuru.Dikenli: return 0.52f;
+                case DusmanTuru.KaranlikGuve: return 0.42f;
                 default: return 1.35f;
             }
         }
@@ -377,7 +381,7 @@ namespace Glowbite.Simulasyon
                     d.MaxCan = Sabitler.KabukCan; d.XpDegeri = 3; d.TemasHasari = Sabitler.KabukTemasHasar;
                     break;
                 case DusmanTuru.Tokmak:
-                    d.MaxCan = 420; d.XpDegeri = 0; d.TemasHasari = 16; d.SaldiriSoguma = 1.8f;
+                    d.MaxCan = SinifPasifi ? (int)Math.Round(420 * Sabitler.PasifBossCan) : 420; d.XpDegeri = 0; d.TemasHasari = 16; d.SaldiriSoguma = 1.8f;
                     break;
                 case DusmanTuru.Tukuren:
                     d.MaxCan = Sabitler.TukurenCan; d.XpDegeri = 2; d.TemasHasari = Sabitler.TukurenTemasHasar; d.SaldiriSoguma = Sabitler.TukurenIlkBekleme;
@@ -388,6 +392,13 @@ namespace Glowbite.Simulasyon
                     break;
                 case DusmanTuru.Anac:
                     d.MaxCan = Sabitler.AnacCan; d.XpDegeri = 4; d.TemasHasari = Sabitler.AnacTemasHasar; d.SaldiriSoguma = Sabitler.AnacIlkBekleme;
+                    break;
+                case DusmanTuru.Dikenli:
+                    d.MaxCan = Sabitler.DikenliCan; d.XpDegeri = 3; d.TemasHasari = Sabitler.DikenliHasar; d.SaldiriSoguma = Sabitler.DikenliIlkBekleme;
+                    d.Gomulu = true;
+                    break;
+                case DusmanTuru.KaranlikGuve:
+                    d.MaxCan = Sabitler.GuveCan; d.XpDegeri = 2; d.TemasHasari = Sabitler.GuveHasar; d.SaldiriSoguma = Sabitler.GuveIlkBekleme;
                     break;
             }
             if (tur == DusmanTuru.Tokmak) _bossDogdu = true;

@@ -131,7 +131,7 @@ namespace Glowbite.Sunum
                 for (int i = 0; i < _kureler.Count; i++) if (_kureler[i].Id == k.Id) { g = _kureler[i]; break; }
                 if (g == null)
                 {
-                    g = _bosKureler.Count > 0 ? _bosKureler.Pop() : VurusIsiklari.Aktif != null ? MermiKur(VurusIsiklari.Aktif) : KureKur();
+                    g = _bosKureler.Count > 0 ? _bosKureler.Pop() : VurusIsiklari.Aktif != null ? MermiKur(VurusIsiklari.Aktif, sim.SinifPasifi) : KureKur();
                     g.Id = k.Id;
                     // Küre asanın ucundan çıkar, kısa sürede simülasyon hattına oturur.
                     g.Sapma = _sonNamlu - yer;
@@ -150,7 +150,7 @@ namespace Glowbite.Sunum
                 }
                 g.Goruldu = true;
                 g.Sapma *= Mathf.Exp(-14f * dt);
-                if (g.Sarmal != null) MermiUcur(g, k, yer, dt);
+                if (g.Sarmal != null) MermiUcur(g, k, yer, dt, sim.SinifPasifi);
                 else g.Kok.position = yer + g.Sapma;
             }
             for (int i = _kureler.Count - 1; i >= 0; i--)
@@ -166,7 +166,7 @@ namespace Glowbite.Sunum
         }
 
         // Simülasyon hattı düzdür; çizim onun çevresinde hafifçe dalgalanır ve hedefe varırken hatta oturur.
-        private void MermiUcur(KureGorsel g, TohumKuresi k, Vector3 yer, float dt)
+        private void MermiUcur(KureGorsel g, TohumKuresi k, Vector3 yer, float dt, bool buyu)
         {
             g.Yas += dt;
             Vector3 hedef = Yer(k.HedefKonum) + Vector3.up * KureYukseklik;
@@ -185,15 +185,17 @@ namespace Glowbite.Sunum
             // İkinci ince kuyruk birincinin çevresinde helezon çizer.
             float a = g.Yas * 34f * taraf;
             g.SarmalKok.localPosition = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * 0.10f;
-            VurusIsiklari.Aktif?.TohumMermisi(p, g.Kok.forward, 1f + 0.16f * Mathf.Sin(g.Yas * 46f));
+            float nabiz = 1f + 0.16f * Mathf.Sin(g.Yas * 46f);
+            if (buyu) VurusIsiklari.Aktif?.BuyuMermisi(p, g.Kok.forward, nabiz, g.Yas);
+            else VurusIsiklari.Aktif?.TohumMermisi(p, g.Kok.forward, nabiz);
         }
 
-        private KureGorsel MermiKur(VurusIsiklari isiklar)
+        private KureGorsel MermiKur(VurusIsiklari isiklar, bool buyu)
         {
             if (_kuyrukMat == null)
             {
                 _kuyrukMat = new Material(isiklar.Isik);
-                _kuyrukMat.SetColor("_BaseColor", new Color(0.72f, 1.75f, 0.42f, 1f));
+                _kuyrukMat.SetColor("_BaseColor", buyu ? new Color(1.35f, 0.42f, 1.60f, 1f) : new Color(0.72f, 1.75f, 0.42f, 1f));
                 _sarmalMat = new Material(isiklar.Isik);
                 _sarmalMat.SetColor("_BaseColor", new Color(1.85f, 1.55f, 0.70f, 1f));
             }
@@ -201,7 +203,7 @@ namespace Glowbite.Sunum
             kok.SetParent(transform, false);
             var sarmal = new GameObject("Sarmal").transform;
             sarmal.SetParent(kok, false);
-            return new KureGorsel { Kok = kok, SarmalKok = sarmal, Iz = Kuyruk(kok.gameObject, _kuyrukMat, 0.20f, 0.19f, 0.85f), Sarmal = Kuyruk(sarmal.gameObject, _sarmalMat, 0.26f, 0.055f, 0.8f) };
+            return new KureGorsel { Kok = kok, SarmalKok = sarmal, Iz = Kuyruk(kok.gameObject, _kuyrukMat, 0.20f, buyu ? 0.30f : 0.19f, 0.85f), Sarmal = Kuyruk(sarmal.gameObject, _sarmalMat, 0.26f, buyu ? 0.075f : 0.055f, 0.8f) };
         }
 
         /// <summary>Başta dolgun, sona doğru incelerek sönen toplamalı ışık kuyruğu.</summary>
