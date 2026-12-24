@@ -443,6 +443,12 @@ namespace Glowbite.Sunum
             yaricap = (kabukYaricap > 0f ? kabukYaricap : 0.4f) * o;
         }
 
+        /// <summary>Seviye atlama gibi yerel ağır çekimlerde (tutma yokken) animatör hızını ayarlar.</summary>
+        public void AnimasyonHiziAyarla(float hiz)
+        {
+            if (animator != null && _tutmaKalan <= 0f) animator.speed = hiz;
+        }
+
         /// <summary>Çekiç teması: hedef kısa süre donar (Time.timeScale değişmez).</summary>
         public void Tut()
         {

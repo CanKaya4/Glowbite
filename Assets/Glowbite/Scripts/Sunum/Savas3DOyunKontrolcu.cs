@@ -84,7 +84,12 @@ namespace Glowbite.Sunum
         private HasarDarbesi _hasarDarbesi;
         // Darbe anında simülasyon adımı kısa süre atlanır; Time.timeScale'a dokunulmaz (DECISIONS.md madde 6).
         private const float DarbeDurmasi = 0.035f;
+        private const float SeviyeAgirCekimSuresi = 0.22f;
+        private const float OrmanKartAraligi = 0.06f;
         private float _durma;
+        private float _seviyeAgirCekimKalan;
+        private bool OrmanCilasi => _sim != null && _sim.Harita != null && _sim.Harita.KeskinHareket;
+        private readonly HashSet<int> _buKareOlenler = new HashSet<int>();
         private readonly List<DalgaOlayi> _olaylar = new List<DalgaOlayi>(24);
         private readonly Dictionary<int, Dusman3DKontrolcu> _dusmanObjeleri = new Dictionary<int, Dusman3DKontrolcu>();
         private readonly Dictionary<int, XpKristalGorunumu> _xpObjeleri = new Dictionary<int, XpKristalGorunumu>();
@@ -204,6 +209,10 @@ namespace Glowbite.Sunum
             if (isiklar != null) isiklar.Temizle();
             if (_hasarDarbesi != null) _hasarDarbesi.Temizle();
             _durma = 0f;
+            _seviyeAgirCekimKalan = 0f;
+            _buKareOlenler.Clear();
+            AnimasyonHizlariAyarla(1f);
+            ses?.KosuSifirla();
             _damlalar.Temizle();
             _yetenek.Temizle();
             _yetenek.KuleModeli(yuvalar != null ? yuvalar.CepKulesiPrefab : null, geciciKule, geciciKuleMat);
@@ -358,8 +367,35 @@ namespace Glowbite.Sunum
 
         private void Update()
         {
-            if (_sim.Durum != SavasDurumu.DevamEdiyor) return;
+            if (_sim.Durum != SavasDurumu.DevamEdiyor && _seviyeAgirCekimKalan <= 0f)
+            {
+                ses?.MuzikKisikAyarla(_sim.Durum == SavasDurumu.KartSecimi);
+                return;
+            }
 
+            if (_seviyeAgirCekimKalan > 0f)
+            {
+                float unscaledDt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                _seviyeAgirCekimKalan -= unscaledDt;
+                float u = 1f - Mathf.Clamp01(_seviyeAgirCekimKalan / SeviyeAgirCekimSuresi);
+                float agirCarpan = Mathf.Lerp(0.30f, 0.08f, u);
+                float yavasDt = unscaledDt * agirCarpan;
+                AnimasyonHizlariAyarla(agirCarpan);
+                if (mira3D != null) mira3D.Guncelle(_sim.OyuncuKonum, _sim.OyuncuHiz, _sim.GovdeYonu, _sim.FenerKisiti || _sim.Nisanda, yavasDt);
+                DusmanlariEsitle(yavasDt);
+                XpEsitle(yavasDt);
+                if (fener != null) fener.Guncelle(_sim, yavasDt);
+                ses?.MuzikKisikAyarla(true);
+                if (_seviyeAgirCekimKalan <= 0f)
+                {
+                    _seviyeAgirCekimKalan = 0f;
+                    AnimasyonHizlariAyarla(1f);
+                    KartSeciminiAc();
+                }
+                return;
+            }
+
+            MuzikYogunluguGuncelle();
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             HareketNiyeti niyet = girisKontrolcu != null ? girisKontrolcu.OkuVeTuket() : HareketNiyeti.Bos;
             if (kamera != null) niyet = niyet.Dondur(kamera.SapmaDerece);
@@ -375,6 +411,11 @@ namespace Glowbite.Sunum
             }
             else _sim.Adim(dt, niyet, _olaylar);
 
+            _buKareOlenler.Clear();
+            for (int i = 0; i < _olaylar.Count; i++)
+            {
+                if (_olaylar[i].Tur == DalgaOlayTuru.DusmanOldu) _buKareOlenler.Add(_olaylar[i].HedefId);
+            }
             for (int i = 0; i < _olaylar.Count; i++) OlayIsle(_olaylar[i]);
 
             // Koşu bu karede bittiyse sonuç pozu ve kapanan uyarılar ezilmesin.
@@ -404,7 +445,34 @@ namespace Glowbite.Sunum
                 pirpir3D.DolanmaAyarla(_sim.PetDolaniyor, ZeminYuksekligi.Yer(_sim.PetKonum, 1.15f));
             }
             if (mimari != null) mimari.Guncelle(_sim, dt);
+            if (OrmanCilasi && _hasarDarbesi != null)
+            {
+                _hasarDarbesi.DusukCanAyarla(_sim.Durum == SavasDurumu.DevamEdiyor && _sim.OyuncuMaxCan > 0 && _sim.OyuncuCan * 4 < _sim.OyuncuMaxCan);
+            }
             HudGuncelle();
+        }
+
+        private void AnimasyonHizlariAyarla(float hiz)
+        {
+            if (mira3D != null) mira3D.AnimasyonHiziAyarla(hiz);
+            foreach (var kv in _dusmanObjeleri) if (kv.Value != null) kv.Value.AnimasyonHiziAyarla(hiz);
+        }
+
+        private void MuzikYogunluguGuncelle()
+        {
+            if (ses == null) return;
+            ses.MuzikKisikAyarla(_sim.Duraklatildi);
+            int canli = 0;
+            bool bossVar = false;
+            for (int i = 0; i < _sim.Dusmanlar.Count; i++)
+            {
+                DusmanVarligi d = _sim.Dusmanlar[i];
+                if (!d.Hayatta) continue;
+                canli++;
+                if (d.Tur == DusmanTuru.Tokmak) bossVar = true;
+            }
+            float hedef = (_sim.KusatmaSuruyor || bossVar) ? 1f : Mathf.InverseLerp(4f, 12f, canli);
+            ses.MuzikYogunluguAyarla(hedef);
         }
 
         private void SkilBasildi()
@@ -750,12 +818,14 @@ namespace Glowbite.Sunum
                         kamera?.Sars(0.09f, 0.08f);
                     }
                     if (_sim.KapanAcik && isiklar == null) vfx?.YesilKivilcim(ZeminYuksekligi.Yer(o.Hedef), 0.7f);
-                    vfx?.HasarSayisiGoster(ZeminYuksekligi.Yer(o.Hedef), o.Deger, o.Kritik);
+                    bool vurgulu = OrmanCilasi && (o.Kritik || _buKareOlenler.Contains(o.HedefId));
+                    vfx?.HasarSayisiGoster(ZeminYuksekligi.Yer(o.Hedef), o.Deger, o.Kritik, vurgulu);
                     if (_sim.TurRitmi && dk != null && dk.tur == DusmanTuru.Kabuk)
                     {
                         isiklar?.MetalKivilcim(ZeminYuksekligi.Yer(o.Hedef), new Vector3(o.Hedef.X - o.Baslangic.X, 0f, o.Hedef.Y - o.Baslangic.Y));
                         ses?.ZirhCal();
                     }
+                    else if (OrmanCilasi) ses?.SilahIsabetCal(_sim.Silah, o.Kritik);
                     else if (o.Kritik) ses?.CekicIsabetCal();
                     else ses?.IsabetCal();
                     break;
@@ -822,10 +892,10 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.KosucuUyariBasladi:
                     if (!_sim.TurRitmi) break;
-                    // Kısa uyarı üç kanaldan okunur: yanan damar, baştaki yıldız ve kısa ses.
+                    // Kısa uyarı üç kanaldan okunur: yanan damar, baştaki yıldız ve 0,35 sn tıslama sesi.
                     if (_dusmanObjeleri.TryGetValue(o.HedefId, out Dusman3DKontrolcu gerilen) && gerilen != null)
                         isiklar?.HamleUyarisi(gerilen.transform.position + gerilen.transform.forward * 0.45f + Vector3.up * 0.75f);
-                    ses?.UiTikCal();
+                    ses?.KosucuUyariCal();
                     break;
 
                 case DalgaOlayTuru.YakinHamleHazirlandi:
@@ -837,9 +907,17 @@ namespace Glowbite.Sunum
                     vfx?.AyakTozu(ZeminYuksekligi.Yer(o.Baslangic, 0.06f), true);
                     break;
 
+                case DalgaOlayTuru.AsitFirlatildi:
+                    ses?.AsitAtisCal();
+                    break;
+
                 case DalgaOlayTuru.AsitDustu:
                     _damlalar.Sicrama(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.TukurenDamlaYaricap);
-                    ses?.IsabetCal();
+                    ses?.AsitCarpmaCal();
+                    break;
+
+                case DalgaOlayTuru.XpToplandı:
+                    ses?.XpToplaCal();
                     break;
 
                 case DalgaOlayTuru.KaziciCikti:
@@ -883,7 +961,13 @@ namespace Glowbite.Sunum
                     kamera?.Sars(0.3f, 0.25f);
                     if (isiklar != null) isiklar.Catlak(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.SokYaricap, true);
                     else vfx?.SokDalgasi(ZeminYuksekligi.Yer(o.Hedef), _sim.Sabitler.SokYaricap);
-                    ses?.PatlamaCal();
+                    if (OrmanCilasi)
+                    {
+                        _hasarDarbesi?.RahatlamaParlamasi();
+                        isiklar?.KusatmaParlamasi(ZeminYuksekligi.Yer(o.Hedef));
+                        ses?.KusatmaTamamAkorCal();
+                    }
+                    else ses?.PatlamaCal();
                     SokSavur();
                     BannerGoster((_sim.KapiVar ? "KAPI AÇILDI" : "FENER YANDI") + "  •  +" + o.Deger + " CAN", BannerNane);
                     // Bakır hat boşalması ve aydınlanma görünsün.
@@ -897,7 +981,13 @@ namespace Glowbite.Sunum
 
                 case DalgaOlayTuru.SeviyeAtlandi:
                     ses?.SeviyeCal();
-                    KartSeciminiAc();
+                    if (OrmanCilasi)
+                    {
+                        isiklar?.SeviyeHalkasi(ZeminYuksekligi.Yer(_sim.OyuncuKonum));
+                        girisKontrolcu?.Sifirla();
+                        _seviyeAgirCekimKalan = SeviyeAgirCekimSuresi;
+                    }
+                    else KartSeciminiAc();
                     break;
 
                 case DalgaOlayTuru.ZaferKazanildi:
@@ -1034,7 +1124,7 @@ namespace Glowbite.Sunum
                     kristal = vfx != null ? vfx.XpKristaliOlustur(yer) : null;
                     if (kristal != null) _xpObjeleri[x.Id] = kristal;
                 }
-                else kristal.Guncelle(yer, x.Miknatisli, dt);
+                else kristal.Guncelle(yer, x.Miknatisli, ZeminYuksekligi.Yer(_sim.OyuncuKonum), OrmanCilasi, dt);
             }
         }
 
@@ -1082,7 +1172,9 @@ namespace Glowbite.Sunum
             // Panel açıkken parmak bırakışı okunmaz; eski sürükleme seçimden sonra sürmesin.
             if (girisKontrolcu != null) girisKontrolcu.Sifirla();
             mira3D?.Dur();
-            if (kartGorunumu != null) kartGorunumu.Goster(_sim);
+            if (kartGorunumu == null) return;
+            if (OrmanCilasi) kartGorunumu.Goster(_sim, i => ses?.KartAcilisCal(i), OrmanKartAraligi);
+            else kartGorunumu.Goster(_sim);
         }
 
         private void KartSecildi(int index)
@@ -1119,6 +1211,9 @@ namespace Glowbite.Sunum
         private void SonucAc(bool zafer)
         {
             // Koşu kapanışı: giriş, uyarı halkaları ve yürüyen düşmanlar sonuç ekranının altında durur.
+            _seviyeAgirCekimKalan = 0f;
+            AnimasyonHizlariAyarla(1f);
+            _hasarDarbesi?.DusukCanAyarla(false);
             if (girisKontrolcu != null) girisKontrolcu.Sifirla();
             if (kartGorunumu != null) kartGorunumu.Gizle();
             if (duraklatButon != null) duraklatButon.gameObject.SetActive(false);

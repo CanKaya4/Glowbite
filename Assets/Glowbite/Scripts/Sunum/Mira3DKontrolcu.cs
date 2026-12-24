@@ -661,6 +661,12 @@ namespace Glowbite.Sunum
             if (animator != null && animator.isActiveAndEnabled && UstKatman() >= 0) animator.Play(BosHash, _ustKatman, 0f);
         }
 
+        /// <summary>Seviye atlama gibi yerel ağır çekimlerde animatör hızını ayarlar.</summary>
+        public void AnimasyonHiziAyarla(float hiz)
+        {
+            if (animator != null) animator.speed = hiz;
+        }
+
         private void KlipOynat(int hash, float normalizedZaman)
         {
             if (animator == null || !animator.isActiveAndEnabled) return;

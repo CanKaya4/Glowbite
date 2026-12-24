@@ -316,7 +316,9 @@ namespace Glowbite.Sunum
             PirpirYankiYayiGoster(baslangic, hedef, 0.19f);
         }
 
-        public void HasarSayisiGoster(Vector3 konum, int deger, bool kritik)
+        private static readonly Color AltinVurgu = new Color32(0xFF, 0xCA, 0x45, 0xFF);
+
+        public void HasarSayisiGoster(Vector3 konum, int deger, bool kritik, bool vurgulu = false)
         {
             if (efektKatmani != null && !efektKatmani.activeSelf) return;
 
@@ -329,18 +331,31 @@ namespace Glowbite.Sunum
             TextMeshPro tmp = go.AddComponent<TextMeshPro>();
             if (hasarFont != null) tmp.font = hasarFont;
             tmp.text = deger.ToString();
-            tmp.fontSize = kritik ? 4.2f : 3.2f;
+            bool altinVurgu = vurgulu || kritik;
+            tmp.fontSize = vurgulu ? 3.2f * 1.35f : (kritik ? 4.2f : 3.2f);
             tmp.fontStyle = FontStyles.Bold;
-            tmp.color = kritik ? SafranRenk : Color.white;
+            tmp.color = vurgulu ? AltinVurgu : (altinVurgu ? SafranRenk : Color.white);
             tmp.alignment = TextAlignmentOptions.Center;
 
             _aktifEfektler.Add(go);
             // Ekranda yukarı süzülür, sönerken Mira'nın üstünde oyalanmaz.
             Vector3 yukari = cam != null ? cam.transform.up : Vector3.up;
-            go.transform.DOMove(go.transform.position + yukari * 0.8f, 0.5f).SetEase(Ease.OutCubic);
-            go.transform.localScale = Vector3.one * 0.6f;
-            go.transform.DOScale(kritik ? 1.15f : 1.0f, 0.1f).SetEase(Ease.OutBack);
-            DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.3f).SetDelay(0.2f).SetTarget(tmp).OnComplete(() => EfektKaldir(go));
+            go.transform.DOMove(go.transform.position + yukari * (vurgulu ? 1.05f : 0.8f), vurgulu ? 0.56f : 0.5f).SetEase(Ease.OutCubic);
+            if (vurgulu && !OyuncuProfili.AzHareket)
+            {
+                go.transform.localScale = Vector3.one * 0.55f;
+                go.transform.DOScale(1.28f, 0.08f).SetEase(Ease.OutBack)
+                    .OnComplete(() =>
+                    {
+                        if (go != null) go.transform.DOScale(1.0f, 0.12f).SetEase(Ease.InOutQuad);
+                    });
+            }
+            else
+            {
+                go.transform.localScale = Vector3.one * 0.6f;
+                go.transform.DOScale(vurgulu ? 1.05f : (kritik ? 1.15f : 1.0f), 0.1f).SetEase(Ease.OutBack);
+            }
+            DOTween.To(() => tmp.alpha, a => tmp.alpha = a, 0f, 0.3f).SetDelay(vurgulu ? 0.26f : 0.2f).SetTarget(tmp).OnComplete(() => EfektKaldir(go));
         }
 
         public XpKristalGorunumu XpKristaliOlustur(Vector3 konum)

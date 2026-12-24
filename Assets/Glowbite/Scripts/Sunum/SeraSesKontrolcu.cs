@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Glowbite.Sunum
 {
-    public sealed class SeraSesKontrolcu : MonoBehaviour
+    public sealed partial class SeraSesKontrolcu : MonoBehaviour
     {
         [SerializeField] private AudioSource ortamKaynak;
         [SerializeField] private AudioSource efektKaynak;
@@ -46,15 +46,26 @@ namespace Glowbite.Sunum
         [SerializeField] private SesGrubu kapan;
         [SerializeField] private SesGrubu hucum;
 
+        [Header("Dinamik Müzik (Assets/Glowbite/Ses/Muzik)")]
+        [SerializeField] private AudioClip kesifMuzik;
+        [SerializeField] private AudioClip aksiyonMuzik;
+        [SerializeField, Range(0.2f, 5f)] private float muzikGecisSuresi = 1.6f;
+        [SerializeField, Range(0f, 1f)] private float muzikTabanSesi = 0.42f;
+
         // Dosyasız iki tok ses: bir kez hesaplanır. Yalnız ince ark dilini kullanan harita ister.
-        private SesGrubu _darbe = new SesGrubu { ses = 0.95f, perde = 1f, perdeOynama = 0.05f, ara = 0.12f };
-        private SesGrubu _zirh = new SesGrubu { ses = 0.62f, perde = 1f, perdeOynama = 0.08f, ara = 0.07f };
+        private SesGrubu _darbe = new SesGrubu { ses = 0.95f, perde = 1f, perdeOynama = 0.08f, ara = 0.12f };
+        private SesGrubu _zirh = new SesGrubu { ses = 0.64f, perde = 1f, perdeOynama = 0.08f, ara = 0.07f };
 
         // Her ses kendi kaynağında çalar: perde değişimi süren diğer sesleri bükmez.
-        private const int KanalSayisi = 8;
+        private const int KanalSayisi = 12;
+        private const float AntiSpamArasi = 0.04f;
+        private const float MinPerdeCarpan = 0.92f;
+        private const float MaxPerdeCarpan = 1.08f;
+        private const float MinSesCarpan = 0.93f;
+        private const float MaxSesCarpan = 1.05f;
         private const float HafifIsabetArasi = 0.06f;
         // Aynı anda başlayan seslerin toplam düzeyi. Aşan ses kısılır: kalabalık vuruş yığılıp patlamaz.
-        private const float SesButcesi = 1.1f;
+        private const float SesButcesi = 1.25f;
         private const float ButcePenceresi = 0.14f;
         private const float PatlamaOnceligi = 0.12f;
         private readonly AudioSource[] _kanal = new AudioSource[KanalSayisi];
@@ -64,9 +75,8 @@ namespace Glowbite.Sunum
         private float _patlamaBitis;
         private int _siradaki;
         private float _sonHafifIsabet = -1f;
-
-        private int _atisSayac;
-        private static readonly float[] PitchSerisi = { 0.96f, 1.04f, 1.0f };
+        private float _sonUiTik = -1f;
+        private float _sonEskiAtis = -1f;
 
         private const float OrtamTabanSesi = 0.28f;
 
@@ -86,6 +96,7 @@ namespace Glowbite.Sunum
             if (ortamKaynak != null) ortamKaynak.volume = OrtamTabanSesi * Ayarlar.Muzik;
             if (efektKaynak != null) efektKaynak.volume = Ayarlar.Efekt;
             for (int i = 0; i < _kanal.Length; i++) if (_kanal[i] != null) _kanal[i].volume = _kanalSes[i] * Ayarlar.Efekt;
+            _muzik.SesDuzeyiUygula();
         }
 
         private void Start()
@@ -97,64 +108,65 @@ namespace Glowbite.Sunum
                 ortamKaynak.volume = OrtamTabanSesi * Ayarlar.Muzik;
                 ortamKaynak.Play();
             }
+            _muzik.Baslat(transform, kesifMuzik, aksiyonMuzik, muzikTabanSesi, muzikGecisSuresi);
         }
 
-        public void SavurmaCal() => Cal(ref savurma);
+        private void Update()
+        {
+            _muzik.Guncelle(Time.unscaledDeltaTime);
+        }
+
+        public void SavurmaCal()
+        {
+            if (!Cal(ref savurma)) SopaSavurmaFallbackCal();
+        }
 
         /// <summary>Mira darbe aldı: alçalan tok gövde ve kısa kumaş çatırtısı.</summary>
         public void DarbeCal()
         {
-            if (_darbe.klipler == null) _darbe.klipler = new[] { TokSes("MiraDarbesi", 0.26f, 150f, 46f, 15f, 0.45f, 0f) };
+            if (_darbe.klipler == null) _darbe.klipler = new[] { Kaydet(SesSentezleyici.TokSes("MiraDarbesi", 0.26f, 150f, 46f, 15f, 0.45f, 0f)) };
             Cal(ref _darbe);
         }
 
-        /// <summary>Kabuk'a isabet: diğer böceklerden ağır, metal tınılı tok vuruş.</summary>
+        /// <summary>Kabuk'a isabet: diğer böceklerden ağır, metal tınılı tok zırh vuruşu.</summary>
         public void ZirhCal()
         {
-            if (_zirh.klipler == null) _zirh.klipler = new[] { TokSes("KabukVurusu1", 0.24f, 118f, 72f, 19f, 0.28f, 0.34f), TokSes("KabukVurusu2", 0.24f, 104f, 66f, 18f, 0.30f, 0.30f) };
-            Cal(ref _zirh);
-        }
-
-        // Alçalan sinüs gövde + ilk milisaniyelerde gürültü + isteğe bağlı uyumsuz metal tınısı.
-        private static AudioClip TokSes(string ad, float sure, float basHz, float sonHz, float sonum, float gurultu, float metal)
-        {
-            const int Hz = 44100;
-            int n = Mathf.RoundToInt(sure * Hz);
-            var v = new float[n];
-            var rnd = new System.Random(ad.GetHashCode());
-            float faz = 0f, alcak = 0f;
-            for (int i = 0; i < n; i++)
+            if (_zirh.klipler == null)
             {
-                float t = i / (float)Hz;
-                faz += Mathf.Lerp(sonHz, basHz, Mathf.Exp(-t * 26f)) / Hz;
-                alcak += ((float)rnd.NextDouble() * 2f - 1f - alcak) * 0.22f;
-                float s = Mathf.Sin(faz * Mathf.PI * 2f) * Mathf.Exp(-t * sonum) + alcak * gurultu * 2.2f * Mathf.Exp(-t * 70f);
-                if (metal > 0f)
-                    s += metal * Mathf.Exp(-t * 30f) * (Mathf.Sin(t * 641f * 6.2832f) + 0.7f * Mathf.Sin(t * 1187f * 6.2832f) + 0.4f * Mathf.Sin(t * 1933f * 6.2832f)) * 0.5f;
-                // Baştaki 1 ms ve sondaki 10 ms yumuşar: tıkırtı kalmaz.
-                v[i] = (float)System.Math.Tanh(s * 1.5f) * 0.85f * Mathf.Min(1f, t * 1000f) * Mathf.Min(1f, (sure - t) * 100f);
+                _zirh.klipler = new[]
+                {
+                    Kaydet(SesSentezleyici.TokSes("KabukVurusu1", 0.24f, 118f, 72f, 19f, 0.28f, 0.34f)),
+                    Kaydet(SesSentezleyici.TokSes("KabukVurusu2", 0.24f, 104f, 66f, 18f, 0.30f, 0.30f)),
+                    Kaydet(SesSentezleyici.TokSes("KabukVurusu3", 0.25f, 96f, 60f, 17f, 0.32f, 0.36f))
+                };
             }
-            AudioClip k = AudioClip.Create(ad, n, 1, Hz, false);
-            k.SetData(v, 0);
-            return k;
+            Cal(ref _zirh);
         }
 
         private void OnDestroy()
         {
-            if (_darbe.klipler != null) foreach (AudioClip k in _darbe.klipler) Destroy(k);
-            if (_zirh.klipler != null) foreach (AudioClip k in _zirh.klipler) Destroy(k);
+            _muzik.Durdur();
+            UretilenKlipleriTemizle();
         }
 
         public void TohumCal()
         {
-            if (!Cal(ref tohumAtis)) YayCal();
+            if (!Cal(ref tohumAtis)) TohumAtisFallbackCal();
         }
 
-        public void TohumIsabetCal() => Cal(ref tohumIsabet);
+        public void TohumIsabetCal()
+        {
+            if (!Cal(ref tohumIsabet)) TohumIsabetFallbackCal();
+        }
 
         public void YumrukCal(bool agir)
         {
-            if (agir || !Cal(ref yumruk)) CekicIsabetCal();
+            if (agir)
+            {
+                EldivenCal(true);
+                return;
+            }
+            if (!Cal(ref yumruk)) EldivenCal(false);
         }
 
         public void SarsintiCal()
@@ -172,18 +184,18 @@ namespace Glowbite.Sunum
 
         public void YayCal()
         {
-            if (!Cal(ref yayAtis)) EskiAtis();
+            if (!Cal(ref yayAtis)) TohumAtisFallbackCal();
         }
 
         public void AtesCal()
         {
-            if (!Cal(ref igneAtisYeni)) EskiAtis();
+            if (!Cal(ref igneAtisYeni)) TufekAtisFallbackCal();
         }
 
         /// <summary>Çekiç, yay bıçağı ve ağır darbe: aynı salınımda kaç düşman vurulursa vurulsun tek tok.</summary>
         public void CekicIsabetCal()
         {
-            if (!Cal(ref cekicIsabet)) { IsabetCal(); return; }
+            if (!Cal(ref cekicIsabet)) { SopaDarbeFallbackCal(); return; }
             Cal(ref kabukCatirti);
         }
 
@@ -209,12 +221,13 @@ namespace Glowbite.Sunum
 
         public void SeviyeCal() => Cal(ref seviye);
 
-        /// <summary>Klip yoksa false döner; arada kalan istek çalınmaz ama karşılanmış sayılır.</summary>
-        private bool Cal(ref SesGrubu g)
+        /// <summary>Klip yoksa false döner; 0,04 sn anti-spam içinde kalan istek çalınmaz ama karşılanmış sayılır.</summary>
+        private bool Cal(ref SesGrubu g, float ozelPerde = 0f)
         {
             if (g.klipler == null || g.klipler.Length == 0) return false;
             float simdi = Time.unscaledTime;
-            if (g.SonCalis > 0f && simdi - g.SonCalis < g.ara) return true;
+            float minAra = Mathf.Max(AntiSpamArasi, g.ara);
+            if (g.SonCalis > 0f && simdi - g.SonCalis < minAra) return true;
 
             int no = Random.Range(0, g.klipler.Length);
             if (no == g.SonKlip) no = (no + 1) % g.klipler.Length;
@@ -222,6 +235,16 @@ namespace Glowbite.Sunum
             g.SonKlip = no;
             g.SonCalis = simdi;
 
+            float perde = ozelPerde > 0f ? ozelPerde : g.perde * Random.Range(MinPerdeCarpan, MaxPerdeCarpan);
+            float sesCarpan = Random.Range(MinSesCarpan, MaxSesCarpan);
+            KanalCal(g.klipler[no], g.ses * sesCarpan, perde, g.gecikme, g.kesim);
+            return true;
+        }
+
+        private void KanalCal(AudioClip klip, float ses, float perde, float gecikme, float kesim)
+        {
+            if (klip == null) return;
+            float simdi = Time.unscaledTime;
             int k = _siradaki;
             _siradaki = (_siradaki + 1) % KanalSayisi;
             KanalKur(k);
@@ -230,17 +253,16 @@ namespace Glowbite.Sunum
             {
                 if (i != k && _kanal[i] != null && _kanal[i].isPlaying && simdi - _kanalBas[i] < ButcePenceresi) suren += _kanalSes[i];
             }
-            _kanalSes[k] = Mathf.Min(g.ses, Mathf.Max(g.ses * 0.3f, SesButcesi - suren));
-            _kanalBas[k] = simdi + g.gecikme;
+            _kanalSes[k] = Mathf.Min(ses, Mathf.Max(ses * 0.3f, SesButcesi - suren));
+            _kanalBas[k] = simdi + gecikme;
             _kanal[k].Stop();
-            _kanal[k].clip = g.klipler[no];
+            _kanal[k].clip = klip;
             _kanal[k].volume = _kanalSes[k] * Ayarlar.Efekt;
-            _kanal[k].pitch = g.perde * Random.Range(1f - g.perdeOynama, 1f + g.perdeOynama);
-            _suzgec[k].enabled = g.kesim > 0f;
-            if (g.kesim > 0f) _suzgec[k].cutoffFrequency = g.kesim;
-            if (g.gecikme > 0f) _kanal[k].PlayDelayed(g.gecikme);
+            _kanal[k].pitch = perde;
+            _suzgec[k].enabled = kesim > 0f;
+            if (kesim > 0f) _suzgec[k].cutoffFrequency = kesim;
+            if (gecikme > 0f) _kanal[k].PlayDelayed(gecikme);
             else _kanal[k].Play();
-            return true;
         }
 
         // Süzgeç aynı nesnedeki bütün kaynakları etkiler; her kanal bu yüzden ayrı çocuktur.
@@ -257,28 +279,35 @@ namespace Glowbite.Sunum
 
         private void EskiAtis()
         {
-            if (efektKaynak == null || igneAtis == null) return;
-            efektKaynak.pitch = PitchSerisi[_atisSayac % PitchSerisi.Length];
-            _atisSayac++;
-            efektKaynak.PlayOneShot(igneAtis, 0.55f);
+            if (igneAtis == null) return;
+            float simdi = Time.unscaledTime;
+            if (_sonEskiAtis > 0f && simdi - _sonEskiAtis < AntiSpamArasi) return;
+            _sonEskiAtis = simdi;
+            KanalCal(igneAtis, 0.55f * Random.Range(MinSesCarpan, MaxSesCarpan), Random.Range(MinPerdeCarpan, MaxPerdeCarpan), 0f, 0f);
         }
 
         /// <summary>Hafif isabet. Patlama anında susar: tok gövdenin üstüne tıkırtı binmez.</summary>
         public void IsabetCal()
         {
             if (Time.unscaledTime < _patlamaBitis || Cal(ref hafifIsabet)) return;
-            if (efektKaynak == null || isabetKirilma == null) return;
-            if (Time.unscaledTime - _sonHafifIsabet < HafifIsabetArasi) return;
-            _sonHafifIsabet = Time.unscaledTime;
-            efektKaynak.pitch = Random.Range(0.95f, 1.06f);
-            efektKaynak.PlayOneShot(isabetKirilma, 0.72f);
+            if (isabetKirilma == null) return;
+            float simdi = Time.unscaledTime;
+            if (_sonHafifIsabet > 0f && simdi - _sonHafifIsabet < Mathf.Max(AntiSpamArasi, HafifIsabetArasi)) return;
+            _sonHafifIsabet = simdi;
+            KanalCal(isabetKirilma, 0.72f * Random.Range(MinSesCarpan, MaxSesCarpan), Random.Range(MinPerdeCarpan, MaxPerdeCarpan), 0f, 0f);
         }
 
         public void UiTikCal()
         {
-            if (efektKaynak == null || pirincTik == null) return;
-            efektKaynak.pitch = 1f;
-            efektKaynak.PlayOneShot(pirincTik, 0.45f);
+            float simdi = Time.unscaledTime;
+            if (_sonUiTik > 0f && simdi - _sonUiTik < AntiSpamArasi) return;
+            _sonUiTik = simdi;
+            if (pirincTik != null)
+            {
+                KanalCal(pirincTik, 0.45f * Random.Range(MinSesCarpan, MaxSesCarpan), Random.Range(MinPerdeCarpan, MaxPerdeCarpan), 0f, 0f);
+                return;
+            }
+            UiTikFallbackCal();
         }
     }
 }

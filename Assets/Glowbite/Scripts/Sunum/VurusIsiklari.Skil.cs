@@ -217,15 +217,40 @@ namespace Glowbite.Sunum
             Dalga(merkez, yon.sqrMagnitude > 0.0001f ? yon.normalized : Vector3.forward, aci, yaricap, sure, en, renk, hale, gecikme);
         }
 
-        private void Dalga(Vector3 merkez, Vector3 yon, float aci, float yaricap, float sure, float en, Color renk, Color hale, float gecikme)
+        /// <summary>Seviye atlama: Mira'dan dışa açılan ince altın halka ve sıcak kıvılcımlar.</summary>
+        public void SeviyeHalkasi(Vector3 mira)
+        {
+            Vector3 p = mira + Vector3.up * 0.55f;
+            Dalga(mira, Vector3.forward, 360f, 3.6f, 0.34f, 0.048f, Altin, AltinHale, 0f, 0.10f);
+            Dalga(mira, Vector3.forward, 360f, 2.4f, 0.28f, 0.026f, Camgobegi, AltinHale, 0.06f, 0.12f);
+            Parla(p, new Color(1.9f, 1.55f, 0.72f, 0.68f), 1.35f, 0.18f);
+            KivilcimSac(p, Vector3.up * 0.8f, 14, Altin, 4.6f, 0.032f);
+        }
+
+        /// <summary>Kuşatma tamamlanınca genişleyen yumuşak rahatlatıcı altın-nane halka.</summary>
+        public void KusatmaParlamasi(Vector3 merkez)
+        {
+            Vector3 p = merkez + Vector3.up * 0.45f;
+            Dalga(merkez, Vector3.forward, 360f, 4.8f, 0.52f, 0.055f, Yosun, AltinHale, 0f, 0.12f);
+            Dalga(merkez, Vector3.forward, 360f, 3.2f, 0.42f, 0.032f, Altin, YosunHale, 0.08f, 0.14f);
+            Parla(p, new Color(1.35f, 1.85f, 1.15f, 0.55f), 2.1f, 0.36f);
+            YaprakSac(p, Vector3.up * 0.6f, 10, 2.8f, 0.04f);
+        }
+
+        private void Dalga(Vector3 merkez, Vector3 yon, float aci, float yaricap, float sure, float en, Color renk, Color hale, float gecikme, float acilis = 0.14f)
         {
             const int n = NoktaTavan - 1;
-            Serit s = Yeni(n + 1, sure, 0.004f, en, 0.004f, renk, renk, 2.6f, hale);
+            bool tamHalka = aci >= 359f;
+            Serit s = Yeni(n + 1, sure, tamHalka ? en * 0.85f : 0.004f, en, tamHalka ? en * 0.85f : 0.004f, renk, renk, 2.6f, hale);
             s.Gecen = -gecikme;
             s.Merkez = merkez;
-            s.Acilis = 0.14f;
+            s.Acilis = acilis;
             s.Yukseklik = 0.22f;
-            for (int i = 0; i <= n; i++) s.Yol[i] = merkez + Quaternion.AngleAxis((i / (float)n - 0.5f) * aci, Vector3.up) * yon * yaricap;
+            for (int i = 0; i <= n; i++)
+            {
+                float u = tamHalka && i == n ? 0f : i / (float)n;
+                s.Yol[i] = merkez + Quaternion.AngleAxis((u - 0.5f) * aci, Vector3.up) * yon * yaricap;
+            }
         }
 
         // Kameraya bakan dört sivri kol: iki uzun, iki kısa.

@@ -7,6 +7,9 @@ namespace Glowbite.Sunum
     public sealed class XpKristalGorunumu : MonoBehaviour
     {
         private const float IzSuresi = 0.26f;
+        private const float YaylanmaSuresi = 0.08f;
+        private const float EmilimSuresi = 0.18f;
+        private const float YaylanmaMesafesi = 0.42f;
         private static readonly Vector3 GovdeOlcek = new Vector3(0.18f, 0.28f, 0.18f);
         private static readonly Color IzBas = new Color(1f, 1f, 1f, 0.95f);
         private static readonly Color IzSon = new Color(0.55f, 1f, 0.9f, 0f);
@@ -18,6 +21,10 @@ namespace Glowbite.Sunum
         private float _faz;
         private float _donus;
         private float _akis;
+        private bool _yaylanmaBasladi;
+        private float _yaylanmaGecen;
+        private Vector3 _miknatisBas;
+        private Vector3 _yayYon;
 
         public static XpKristalGorunumu Olustur(Vector3 yer, Mesh elmas, Material govdeMat, Material isiltiMat, Material izMat)
         {
@@ -53,10 +60,50 @@ namespace Glowbite.Sunum
             return k;
         }
 
-        public void Guncelle(Vector3 yer, bool akiyor, float dt)
+        public void Guncelle(Vector3 yer, bool akiyor, float dt) =>
+            Guncelle(yer, akiyor, yer, false, dt);
+
+        public void Guncelle(Vector3 yer, bool akiyor, Vector3 miraYer, bool yaylan, float dt)
         {
-            if (akiyor && _akis <= 0f) _iz.widthMultiplier = ZeminYuksekligi.Duz ? 0.24f : 0.08f;
-            transform.position = yer;
+            if (akiyor && _akis <= 0f)
+            {
+                _iz.widthMultiplier = ZeminYuksekligi.Duz ? 0.24f : 0.08f;
+                if (yaylan && !_yaylanmaBasladi)
+                {
+                    _yaylanmaBasladi = true;
+                    _yaylanmaGecen = 0f;
+                    _miknatisBas = yer;
+                    Vector3 fark = yer - miraYer;
+                    fark.y = 0f;
+                    _yayYon = fark.sqrMagnitude > 0.0001f ? fark.normalized : Vector3.forward;
+                }
+            }
+
+            Vector3 cizimYer = yer;
+            float esneme = 1f;
+            if (akiyor && _yaylanmaBasladi)
+            {
+                _yaylanmaGecen += dt;
+                float hareketYay = OyuncuProfili.AzHareket ? 0.35f : 1f;
+                if (_yaylanmaGecen < YaylanmaSuresi)
+                {
+                    float u = _yaylanmaGecen / YaylanmaSuresi;
+                    float dis = Mathf.Sin(u * Mathf.PI * 0.5f) * YaylanmaMesafesi * hareketYay;
+                    float ziplama = Mathf.Sin(u * Mathf.PI) * 0.14f * hareketYay;
+                    cizimYer = _miknatisBas + _yayYon * dis + Vector3.up * ziplama;
+                    esneme = 1f + 0.18f * Mathf.Sin(u * Mathf.PI);
+                }
+                else if (_yaylanmaGecen < YaylanmaSuresi + EmilimSuresi)
+                {
+                    float v = Mathf.Clamp01((_yaylanmaGecen - YaylanmaSuresi) / EmilimSuresi);
+                    float easeIn = v * v * v;
+                    Vector3 tepe = _miknatisBas + _yayYon * (YaylanmaMesafesi * hareketYay);
+                    cizimYer = Vector3.Lerp(tepe, yer, easeIn);
+                    esneme = Mathf.Lerp(1.06f, 0.92f, easeIn);
+                }
+            }
+
+            transform.position = cizimYer;
             _akis = Mathf.MoveTowards(_akis, akiyor ? 1f : 0f, dt * 8f);
             float t = Time.time + _faz;
             float hareket = OyuncuProfili.AzHareket ? 0.4f : 1f;
@@ -66,6 +113,7 @@ namespace Glowbite.Sunum
             float salinim = 13f * hareket * (1f - _akis);
             _govde.localPosition = new Vector3(0f, yukseklik, 0f);
             _govde.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.9f) * salinim, _donus, Mathf.Cos(t * 1.5f) * salinim);
+            _govde.localScale = GovdeOlcek * esneme;
             _iz.transform.localPosition = _govde.localPosition;
             _iz.emitting = akiyor;
             if (_isilti != null) _isilti.localScale = Vector3.one * (0.95f + 0.1f * Mathf.Sin(t * 2.6f) * hareket);

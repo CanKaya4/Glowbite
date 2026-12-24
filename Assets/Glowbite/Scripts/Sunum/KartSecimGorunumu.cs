@@ -89,7 +89,7 @@ namespace Glowbite.Sunum
 
         private bool Hazir => Time.unscaledTime - _acilisZamani >= SecimKorumaSn;
 
-        public void Goster(DalgaSavasSimulasyonu sim)
+        public void Goster(DalgaSavasSimulasyonu sim, Action<int> kartAcildiSesi = null, float kartAraligi = 0.035f)
         {
             gameObject.SetActive(true);
             _acilisZamani = Time.unscaledTime;
@@ -132,9 +132,11 @@ namespace Glowbite.Sunum
                 k.buton.KorumayiSifirla();
                 t.localScale = Vector3.one * 0.88f;
                 k.grup.alpha = 0f;
-                float gecikme = i * 0.035f;
-                t.DOScale(1f, 0.11f).SetDelay(gecikme).SetEase(Ease.OutCubic).SetUpdate(true);
-                k.grup.DOFade(1f, 0.11f).SetDelay(gecikme).SetUpdate(true);
+                float gecikme = i * kartAraligi;
+                int kartIdx = i;
+                Tween olcekTween = t.DOScale(1f, 0.14f).SetDelay(gecikme).SetEase(Ease.OutBack).SetUpdate(true);
+                if (kartAcildiSesi != null) olcekTween.OnStart(() => kartAcildiSesi(kartIdx));
+                k.grup.DOFade(1f, 0.12f).SetDelay(gecikme).SetUpdate(true);
             }
 
             PinleriGuncelle(sim);
@@ -203,6 +205,11 @@ namespace Glowbite.Sunum
 
         public void Gizle()
         {
+            for (int i = 0; i < kartlar.Length; i++)
+            {
+                if (kartlar[i].buton != null) kartlar[i].buton.transform.DOKill();
+                if (kartlar[i].grup != null) kartlar[i].grup.DOKill();
+            }
             gameObject.SetActive(false);
         }
 

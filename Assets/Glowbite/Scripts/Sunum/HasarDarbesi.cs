@@ -12,11 +12,17 @@ namespace Glowbite.Sunum
         public const float Sure = 0.22f;
         private const float Cikis = 0.03f, Guc = 0.74f;
         private static readonly Color Kizil = new Color(0.42f, 0.015f, 0.05f, 1f);
+        private static readonly Color RahatlamaRenk = new Color(0.55f, 0.92f, 0.72f, 1f);
+        private const float DusukCanNabizAlt = 0.06f, DusukCanNabizUst = 0.18f, DusukCanFrekans = 1.15f;
+        private const float RahatlamaCikis = 0.12f, RahatlamaSonme = 0.55f, RahatlamaTepe = 0.30f;
 
         private Image _cerceve;
         private Texture2D _doku;
         private Sprite _gorsel;
         private float _gecen = -1f, _tepe;
+        private bool _dusukCan;
+        private float _nabizFaz;
+        private float _rahatlamaGecen = -1f;
 
         public static HasarDarbesi Olustur(Canvas tuval)
         {
@@ -50,19 +56,89 @@ namespace Glowbite.Sunum
             Boya(0f);
         }
 
+        /// <summary>Can %25 altındayken çok hafif kenar nabzı.</summary>
+        public void DusukCanAyarla(bool aktif)
+        {
+            if (_dusukCan == aktif) return;
+            _dusukCan = aktif;
+            if (aktif && _cerceve != null) _cerceve.enabled = true;
+            else if (!aktif && _gecen < 0f && _rahatlamaGecen < 0f && _cerceve != null) _cerceve.enabled = false;
+        }
+
+        /// <summary>Kuşatma tamamlanınca kısa rahatlatıcı altın-nane kenar parlaması.</summary>
+        public void RahatlamaParlamasi()
+        {
+            _rahatlamaGecen = 0f;
+            if (_cerceve != null) _cerceve.enabled = true;
+        }
+
         public void Temizle()
         {
             _gecen = -1f;
+            _dusukCan = false;
+            _nabizFaz = 0f;
+            _rahatlamaGecen = -1f;
             if (_cerceve != null) _cerceve.enabled = false;
         }
 
         private void Update()
         {
-            if (_gecen < 0f) return;
-            _gecen += Time.unscaledDeltaTime;
-            if (_gecen >= Sure) { Temizle(); return; }
-            float sonme = Mathf.Clamp01((_gecen - Cikis) / (Sure - Cikis));
-            Boya(_gecen < Cikis ? _gecen / Cikis : (1f - sonme) * (1f - sonme));
+            float dt = Time.unscaledDeltaTime;
+            float hasarAlfa = 0f;
+            if (_gecen >= 0f)
+            {
+                _gecen += dt;
+                if (_gecen >= Sure) _gecen = -1f;
+                else
+                {
+                    float sonme = Mathf.Clamp01((_gecen - Cikis) / (Sure - Cikis));
+                    hasarAlfa = _tepe * (_gecen < Cikis ? _gecen / Cikis : (1f - sonme) * (1f - sonme));
+                }
+            }
+
+            float nabizAlfa = 0f;
+            if (_dusukCan)
+            {
+                _nabizFaz += dt * DusukCanFrekans * Mathf.PI * 2f;
+                float s = 0.5f + 0.5f * Mathf.Sin(_nabizFaz);
+                nabizAlfa = Mathf.Lerp(DusukCanNabizAlt, DusukCanNabizUst, s) * (OyuncuProfili.AzHareket ? 0.5f : 1f);
+            }
+
+            float rahatlamaAlfa = 0f;
+            if (_rahatlamaGecen >= 0f)
+            {
+                _rahatlamaGecen += dt;
+                float toplam = RahatlamaCikis + RahatlamaSonme;
+                if (_rahatlamaGecen >= toplam) _rahatlamaGecen = -1f;
+                else if (_rahatlamaGecen < RahatlamaCikis) rahatlamaAlfa = RahatlamaTepe * (_rahatlamaGecen / RahatlamaCikis);
+                else
+                {
+                    float u = Mathf.Clamp01((_rahatlamaGecen - RahatlamaCikis) / RahatlamaSonme);
+                    rahatlamaAlfa = RahatlamaTepe * (1f - u) * (1f - u);
+                }
+                if (OyuncuProfili.AzHareket) rahatlamaAlfa *= 0.55f;
+            }
+
+            float kizilAlfa = Mathf.Max(hasarAlfa, nabizAlfa);
+            if (kizilAlfa <= 0.001f && rahatlamaAlfa <= 0.001f)
+            {
+                if (_cerceve != null && _cerceve.enabled) _cerceve.enabled = false;
+                return;
+            }
+
+            if (_cerceve != null && !_cerceve.enabled) _cerceve.enabled = true;
+            if (rahatlamaAlfa > kizilAlfa)
+            {
+                Color c = RahatlamaRenk;
+                c.a = rahatlamaAlfa;
+                _cerceve.color = c;
+            }
+            else
+            {
+                Color c = Kizil;
+                c.a = kizilAlfa;
+                _cerceve.color = c;
+            }
         }
 
         private void Boya(float guc)
